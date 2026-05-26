@@ -1353,8 +1353,8 @@ function Screen12Single({
     setLoading(true);
     try {
       const r = await callClaude<Omit<WardrobeItem, "id" | "thumb">>({
-        system: `You are a fashion analyst expert in colour theory and Kibbe styling. Analyse a clothing item photo against the user's colour season and Kibbe type. The user already labelled the category as "${category}" — use it. Return ONLY valid JSON:\n{\n  "category": "${category}",\n  "colour": string,\n  "colourHex": string,\n  "paletteScore": number (0-100),\n  "kibbeScore": number (0-100),\n  "paletteNote": string,\n  "kibbeNote": string\n}`,
-        user: `User colour season: ${colour.season}. Kibbe type: ${kibbe.type}. Analyse this ${category}.`,
+        system: `${STRICT_SCORING_PROMPT}\n\nThe user already labelled the category as "${category}" — use it. Return ONLY valid JSON:\n{\n  "category": "${category}",\n  "colour": string,\n  "colourHex": string,\n  "paletteScore": number (0-100),\n  "kibbeScore": number (0-100),\n  "paletteNote": string (one short sentence),\n  "kibbeNote": string (one short sentence)\n}`,
+        user: `User colour season: ${colour.season}. Kibbe type: ${kibbe.type}. Score this ${category} critically.`,
         imageBase64: img.data,
         imageMediaType: img.mime,
       });
