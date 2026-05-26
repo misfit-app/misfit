@@ -1260,7 +1260,7 @@ function Screen13({ onPhoto }: { onPhoto: (img: { data: string; mime: string; ur
   const onPick = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     if (!f) return;
-    const img = await fileToBase64(f);
+    const img = await fileToBase64Flatlay(f);
     onPhoto(img);
   };
   return (
