@@ -113,7 +113,10 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <Outlet />
+      <div className="app-shell">
+        <Outlet />
+      </div>
+      <Toaster position="bottom-center" theme="dark" />
     </QueryClientProvider>
   );
 }
