@@ -37,8 +37,11 @@ type KibbeResult = {
   alternateType: string | null;
   features: {
     boneStructure: string;
+    boneStructureOptions?: string[];
+    bodyFlesh: string;
+    bodyFleshOptions?: string[];
     verticalLine: string;
-    fleshDistribution: string;
+    verticalLineOptions?: string[];
     overallImpression: string;
   };
   reasoning: string;
