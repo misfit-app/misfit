@@ -76,7 +76,7 @@ type Screen =
   | "01" | "02" | "03"
   | "04a" | "04b" | "04c" | "04d"
   | "05" | "06" | "07" | "08" | "09" | "10"
-  | "11" | "12" | "13" | "14" | "15" | "16" | "17";
+  | "11" | "12" | "12s" | "13" | "14" | "15" | "16" | "17";
 
 // Constant lists
 const SEASONS_BY_GROUP: Record<string, string[]> = {
@@ -157,6 +157,7 @@ function App() {
   // Wardrobe
   const [wardrobe, setWardrobe] = useState<WardrobeItem[]>([]);
   const [pendingItems, setPendingItems] = useState<WardrobeItem[]>([]);
+  const [flatlayImage, setFlatlayImage] = useState<{ data: string; mime: string; url: string } | null>(null);
 
   // Confirmation states for screens 06/07
   const [colourConfirmed, setColourConfirmed] = useState<Record<string, boolean>>({});
@@ -338,9 +339,10 @@ function App() {
     case "16":
       content = <ScreenWardrobe items={wardrobe} onAdd={() => goto("12")} />;
       break;
-    case "12": content = <Screen12 onFlatlay={() => goto("13")} onSingle={() => goto("13")} />; break;
-    case "13": content = <Screen13 onShoot={() => triggerFlatlay(() => goto("14"), setPendingItems, colour, kibbe)} />; break;
-    case "14": content = <Screen14 items={pendingItems} onDone={() => goto("15")} />; break;
+    case "12": content = <Screen12 onFlatlay={() => goto("13")} onSingle={() => goto("12s")} />; break;
+    case "12s": content = <Screen12Single colour={colour} kibbe={kibbe} onDone={(item) => { setWardrobe((w) => [item, ...w]); goto("16"); }} onCancel={() => goto("12")} />; break;
+    case "13": content = <Screen13 onPhoto={(img) => { setFlatlayImage(img); goto("14"); }} />; break;
+    case "14": content = <Screen14 image={flatlayImage} items={pendingItems} setItems={setPendingItems} colour={colour} kibbe={kibbe} onDone={() => goto("15")} />; break;
     case "15": content = <Screen15 items={pendingItems} setItems={setPendingItems} onSave={() => { setWardrobe((w) => [...pendingItems, ...w]); setPendingItems([]); goto("16"); }} />; break;
     case "17": content = colour && kibbe ? <Screen17 colour={colour} kibbe={kibbe} wardrobe={wardrobe} onRetakeColour={() => { setColourKnown(false); goto("04b"); }} onRetakeKibbe={() => { setKibbeKnown(false); goto("04c"); }} /> : null; break;
   }
@@ -1230,13 +1232,20 @@ function Screen12({ onFlatlay, onSingle }: { onFlatlay: () => void; onSingle: ()
   );
 }
 
-function Screen13({ onShoot }: { onShoot: () => void }) {
+function Screen13({ onPhoto }: { onPhoto: (img: { data: string; mime: string; url: string }) => void }) {
+  const inputRef = useRef<HTMLInputElement | null>(null);
   const tips = [
     ["ti-sun", "Good light", "natural, no shadows"],
     ["ti-layout-grid", "No overlapping", "each piece visible"],
     ["ti-background", "Plain surface", "white floor or bed"],
     ["ti-camera", "Shoot overhead", "directly above"],
   ];
+  const onPick = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const img = await fileToBase64(f);
+    onPhoto(img);
+  };
   return (
     <div className="screen">
       <h1 className="h1">Before you shoot</h1>
@@ -1255,25 +1264,149 @@ function Screen13({ onShoot }: { onShoot: () => void }) {
         Max 8 items per photo for best detection.
       </div>
       <div style={{ marginTop: "auto" }}>
-        <button className="btn btn-primary-light" onClick={onShoot}>Take flat-lay photo</button>
+        <input ref={inputRef} type="file" accept="image/*" capture="environment" style={{ display: "none" }} onChange={onPick} />
+        <button className="btn btn-primary-light" onClick={() => inputRef.current?.click()}>Take flat-lay photo</button>
       </div>
     </div>
   );
 }
 
-function Screen14({ items, onDone }: { items: WardrobeItem[]; onDone: () => void }) {
+function Screen12Single({
+  colour, kibbe, onDone, onCancel,
+}: {
+  colour: ColourResult | null;
+  kibbe: KibbeResult | null;
+  onDone: (item: WardrobeItem) => void;
+  onCancel: () => void;
+}) {
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const [img, setImg] = useState<{ data: string; mime: string; url: string } | null>(null);
+  const [category, setCategory] = useState("Top");
+  const [loading, setLoading] = useState(false);
+  const categories = ["Top", "Bottom", "Dress", "Outerwear", "Shoes", "Accessories"];
+
+  const onPick = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    setImg(await fileToBase64(f));
+  };
+
+  const onAnalyse = async () => {
+    if (!img || !colour || !kibbe) return;
+    setLoading(true);
+    try {
+      const r = await callClaude<Omit<WardrobeItem, "id" | "thumb">>({
+        system: `You are a fashion analyst expert in colour theory and Kibbe styling. Analyse a clothing item photo against the user's colour season and Kibbe type. The user already labelled the category as "${category}" — use it. Return ONLY valid JSON:\n{\n  "category": "${category}",\n  "colour": string,\n  "colourHex": string,\n  "paletteScore": number (0-100),\n  "kibbeScore": number (0-100),\n  "paletteNote": string,\n  "kibbeNote": string\n}`,
+        user: `User colour season: ${colour.season}. Kibbe type: ${kibbe.type}. Analyse this ${category}.`,
+        imageBase64: img.data,
+        imageMediaType: img.mime,
+      });
+      onDone({ ...r, id: crypto.randomUUID(), thumb: img.url, category, colourHex: r.colourHex || "#888" });
+    } catch (e) {
+      toast(((e as Error).message || "Unknown error").slice(0, 100));
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="screen">
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <button onClick={onCancel} style={{ fontSize: 14, color: "#888" }}>← Back</button>
+        <div className="eyebrow light">Single item</div>
+      </div>
+      <h1 className="h1">Add one item</h1>
+
+      <input ref={inputRef} type="file" accept="image/*" capture="environment" style={{ display: "none" }} onChange={onPick} />
+      <div
+        onClick={() => inputRef.current?.click()}
+        className="upload-zone"
+        style={{ marginTop: 16, minHeight: 220, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", overflow: "hidden" }}
+      >
+        {img ? (
+          <img src={img.url} alt="" style={{ maxWidth: "100%", maxHeight: 280, objectFit: "contain" }} />
+        ) : (
+          <div style={{ textAlign: "center", color: "#888" }}>
+            <i className="ti ti-camera" style={{ fontSize: 36 }} />
+            <div style={{ marginTop: 8, fontSize: 13 }}>Tap to take or choose a photo</div>
+          </div>
+        )}
+      </div>
+
+      <div style={{ marginTop: 18, fontSize: 11, textTransform: "uppercase", letterSpacing: "0.08em", color: "#888" }}>Category</div>
+      <div style={{ display: "flex", flexWrap: "wrap", marginTop: 8 }}>
+        {categories.map((c) => (
+          <button
+            key={c}
+            onClick={() => setCategory(c)}
+            className={`chip ${category === c ? "active" : ""}`}
+          >
+            {c}
+          </button>
+        ))}
+      </div>
+
+      <div style={{ marginTop: "auto", paddingTop: 24 }}>
+        <button
+          className={`btn ${img && !loading ? "btn-primary-light" : "btn-disabled"}`}
+          disabled={!img || loading}
+          onClick={onAnalyse}
+        >
+          {loading ? "Analysing…" : "Analyse this item"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Screen14({
+  image, items, setItems, colour, kibbe, onDone,
+}: {
+  image: { data: string; mime: string; url: string } | null;
+  items: WardrobeItem[];
+  setItems: React.Dispatch<React.SetStateAction<WardrobeItem[]>>;
+  colour: ColourResult | null;
+  kibbe: KibbeResult | null;
+  onDone: () => void;
+}) {
   const steps = ["Detecting items", "Cropping each item", "Scoring palette & Kibbe fit", "Saving to wardrobe"];
   const [active, setActive] = useState(0);
+  const startedRef = useRef(false);
+
   useEffect(() => {
     const t = setInterval(() => setActive((a) => Math.min(a + 1, steps.length - 1)), 800);
     return () => clearInterval(t);
   }, []);
+
   useEffect(() => {
-    if (items.length > 0) {
-      const t = setTimeout(onDone, 1800);
+    if (startedRef.current) return;
+    startedRef.current = true;
+    setItems([]);
+    if (!colour || !kibbe || !image) {
+      const t = setTimeout(onDone, 1200);
       return () => clearTimeout(t);
     }
-  }, [items, onDone]);
+    (async () => {
+      // Simulated detection: run API Call 4 once per detected item, all on
+      // the same uploaded flat-lay image. The model returns one item's data
+      // per call; we run a few to mimic multi-item detection.
+      const detections = 4;
+      for (let i = 0; i < detections; i++) {
+        try {
+          const r = await callClaude<Omit<WardrobeItem, "id" | "thumb">>({
+            system: `You are a fashion analyst expert in colour theory and Kibbe styling. Look at this flat-lay photo and pick item #${i + 1} (different from the others). Analyse it against the user's colour season and Kibbe type. Return ONLY valid JSON for that single item:\n{\n  "category": "Top" | "Bottom" | "Dress" | "Outerwear" | "Shoes" | "Accessories",\n  "colour": string,\n  "colourHex": string,\n  "paletteScore": number (0-100),\n  "kibbeScore": number (0-100),\n  "paletteNote": string,\n  "kibbeNote": string\n}`,
+            user: `User colour season: ${colour.season}. Kibbe type: ${kibbe.type}. Analyse item ${i + 1} from this flat-lay.`,
+            imageBase64: image.data,
+            imageMediaType: image.mime,
+          });
+          setItems((arr) => [...arr, { ...r, id: crypto.randomUUID(), thumb: image.url, colourHex: r.colourHex || "#888" }]);
+        } catch (e) {
+          toast(((e as Error).message || "Unknown error").slice(0, 100));
+          break;
+        }
+      }
+      setTimeout(onDone, 600);
+    })();
+  }, [image, colour, kibbe, onDone, setItems]);
 
   return (
     <div className="screen dark">
@@ -1428,49 +1561,3 @@ function BottomNav({
   );
 }
 
-// ──────────────────────────────────────────────────────────────────────────
-// Flat-lay: fake the photo step, then run real API calls for 4 stub items.
-// (No camera permission flow in this demo — we synthesise 4 items and call
-// the scoring API for each with a tiny generated colour swatch.)
-async function triggerFlatlay(
-  onDone: () => void,
-  setItems: React.Dispatch<React.SetStateAction<WardrobeItem[]>>,
-  colour: ColourResult | null,
-  kibbe: KibbeResult | null,
-) {
-  onDone();
-  setItems([]);
-  if (!colour || !kibbe) return;
-
-  // We don't have a real flat-lay so simulate 4 items locally — and run a
-  // single API call per item using a tiny solid colour image as placeholder.
-  const stubs = [
-    { hex: "#3b5b7a", name: "Navy" },
-    { hex: "#c8a878", name: "Camel" },
-    { hex: "#1a1a1a", name: "Black" },
-    { hex: "#e8c2a0", name: "Blush" },
-  ];
-
-  for (const stub of stubs) {
-    try {
-      // generate a tiny base64 PNG of solid colour
-      const canvas = document.createElement("canvas");
-      canvas.width = canvas.height = 64;
-      const ctx = canvas.getContext("2d")!;
-      ctx.fillStyle = stub.hex;
-      ctx.fillRect(0, 0, 64, 64);
-      const dataUrl = canvas.toDataURL("image/png");
-      const base64 = dataUrl.split(",")[1];
-
-      const r = await callClaude<Omit<WardrobeItem, "id" | "thumb">>({
-        system: `You are a fashion analyst expert in colour theory and Kibbe styling. Analyse a clothing item photo against the user's colour season and Kibbe type. Return ONLY valid JSON, no other text:\n{\n  "category": "Top" | "Bottom" | "Dress" | "Outerwear" | "Shoes" | "Accessories",\n  "colour": string,\n  "colourHex": string,\n  "paletteScore": number (0-100),\n  "kibbeScore":   number (0-100),\n  "paletteNote":  string,\n  "kibbeNote":    string\n}`,
-        user: `User colour season: ${colour.season}. Kibbe type: ${kibbe.type}. Analyse this item.`,
-        imageBase64: base64,
-        imageMediaType: "image/png",
-      });
-      setItems((arr) => [...arr, { ...r, id: crypto.randomUUID(), thumb: dataUrl, colourHex: r.colourHex || stub.hex }]);
-    } catch (e) {
-      toast(((e as Error).message || "Unknown error").slice(0, 100));
-    }
-  }
-}
