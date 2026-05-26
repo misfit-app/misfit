@@ -53,6 +53,12 @@ type StyleMeaning = {
   narrative: string;
   wearMore: string[];
   avoid: string[];
+  kibbeDescription: string;
+  colourDescription: string;
+  kibbeKeywords: string[];
+  colourKeywords: string[];
+  finalSeason?: string;
+  finalType?: string;
 };
 type WardrobeItem = {
   id: string;
