@@ -19,7 +19,15 @@ type ColourResult = {
   season: string;
   confidence: Confidence;
   alternateSeason: string | null;
-  features: { skinUndertone: string; eyeColour: string; hairColour: string };
+  features: {
+    skinUndertone: string;
+    skinUndertoneOptions?: string[];
+    eyeColour: string;
+    eyeColourOptions?: string[];
+    hairColour: string;
+    hairColourOptions?: string[];
+  };
+  featureSwatches?: { skinUndertone: string; eyeColour: string; hairColour: string };
   palette: string[];
   reasoning: string;
 };
