@@ -15,16 +15,20 @@ export const Route = createFileRoute("/api/claude")({
       POST: async ({ request }) => {
         const apiKey = process.env.ANTHROPIC_API_KEY;
         if (!apiKey) {
-          return new Response(JSON.stringify({ error: "Missing API key" }), {
-            status: 500,
-            headers: { "content-type": "application/json" },
-          });
+          console.error("[claude] ANTHROPIC_API_KEY is not set");
+          return new Response(
+            JSON.stringify({ error: "Server is missing ANTHROPIC_API_KEY" }),
+            { status: 500, headers: { "content-type": "application/json" } },
+          );
         }
         let body: Body;
         try {
           body = (await request.json()) as Body;
         } catch {
-          return new Response(JSON.stringify({ error: "bad request" }), { status: 400 });
+          return new Response(JSON.stringify({ error: "Bad request body" }), {
+            status: 400,
+            headers: { "content-type": "application/json" },
+          });
         }
 
         const content: Array<Record<string, unknown>> = [];
@@ -40,29 +44,52 @@ export const Route = createFileRoute("/api/claude")({
         }
         content.push({ type: "text", text: body.user });
 
-        const res = await fetch("https://api.anthropic.com/v1/messages", {
-          method: "POST",
-          headers: {
-            "content-type": "application/json",
-            "x-api-key": apiKey,
-            "anthropic-version": "2023-06-01",
-          },
-          body: JSON.stringify({
-            model: MODEL,
-            max_tokens: 2048,
-            system: body.system,
-            messages: [{ role: "user", content }],
-          }),
-        });
+        let res: Response;
+        try {
+          res = await fetch("https://api.anthropic.com/v1/messages", {
+            method: "POST",
+            headers: {
+              "content-type": "application/json",
+              "x-api-key": apiKey,
+              "anthropic-version": "2023-06-01",
+            },
+            body: JSON.stringify({
+              model: MODEL,
+              max_tokens: 2048,
+              system: body.system,
+              messages: [{ role: "user", content }],
+            }),
+          });
+        } catch (e) {
+          console.error("[claude] fetch threw", e);
+          return new Response(
+            JSON.stringify({ error: `Network error contacting Anthropic: ${(e as Error).message}` }),
+            { status: 502, headers: { "content-type": "application/json" } },
+          );
+        }
 
         if (!res.ok) {
           const text = await res.text();
-          console.error("anthropic error", res.status, text);
-          return new Response(JSON.stringify({ error: "upstream" }), { status: 502 });
+          console.error("[claude] Anthropic error", res.status, res.statusText, text);
+          let detail = text;
+          try {
+            const parsed = JSON.parse(text);
+            detail = parsed?.error?.message || JSON.stringify(parsed);
+          } catch {
+            /* keep raw */
+          }
+          return new Response(
+            JSON.stringify({ error: `Anthropic ${res.status}: ${detail}` }),
+            { status: 502, headers: { "content-type": "application/json" } },
+          );
         }
+
         const data = (await res.json()) as { content?: Array<{ type: string; text?: string }> };
-        const text = (data.content || []).filter((c) => c.type === "text").map((c) => c.text).join("");
-        // strip code fences and find JSON
+        const text = (data.content || [])
+          .filter((c) => c.type === "text")
+          .map((c) => c.text)
+          .join("");
+
         let json: unknown = null;
         try {
           const cleaned = text.replace(/```json\s*|\s*```/g, "").trim();
@@ -70,8 +97,11 @@ export const Route = createFileRoute("/api/claude")({
           const end = cleaned.lastIndexOf("}");
           json = JSON.parse(cleaned.slice(start, end + 1));
         } catch (e) {
-          console.error("parse fail", text);
-          return new Response(JSON.stringify({ error: "parse" }), { status: 502 });
+          console.error("[claude] Failed to parse model JSON", e, "raw:", text);
+          return new Response(
+            JSON.stringify({ error: `Could not parse model response: ${text.slice(0, 200)}` }),
+            { status: 502, headers: { "content-type": "application/json" } },
+          );
         }
         return new Response(JSON.stringify(json), {
           headers: { "content-type": "application/json" },

@@ -89,8 +89,19 @@ async function callClaude<T>(payload: {
     headers: { "content-type": "application/json" },
     body: JSON.stringify(payload),
   });
-  if (!res.ok) throw new Error("bad");
-  return (await res.json()) as T;
+  const text = await res.text();
+  if (!res.ok) {
+    let msg = text;
+    try {
+      const parsed = JSON.parse(text);
+      msg = parsed?.error || text;
+    } catch {
+      /* keep raw */
+    }
+    console.error("[callClaude] failed", res.status, msg);
+    throw new Error(msg || `Request failed (${res.status})`);
+  }
+  return JSON.parse(text) as T;
 }
 
 function fileToBase64(file: File): Promise<{ data: string; mime: string; url: string }> {
@@ -208,8 +219,9 @@ function App() {
       });
       setMeaning(m);
       routeAfterAnalysis(c, k);
-    } catch {
-      toast("Something went wrong — tap to try again.", {
+    } catch (e) {
+      const msg = (e as Error).message || "Unknown error";
+      toast(msg.slice(0, 100), {
         action: { label: "Retry", onClick: () => fireAnalysis() },
       });
       goto("04a");
@@ -1308,8 +1320,8 @@ async function triggerFlatlay(
         imageMediaType: "image/png",
       });
       setItems((arr) => [...arr, { ...r, id: crypto.randomUUID(), thumb: dataUrl, colourHex: r.colourHex || stub.hex }]);
-    } catch {
-      toast("Something went wrong — tap to try again.");
+    } catch (e) {
+      toast(((e as Error).message || "Unknown error").slice(0, 100));
     }
   }
 }
