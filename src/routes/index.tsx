@@ -93,6 +93,22 @@ const KIBBE_BY_GROUP: Record<string, string[]> = {
   Romantic: ["Romantic", "Theatrical Romantic"],
 };
 
+const STRICT_SCORING_PROMPT = `You are a strict and honest colour season and Kibbe analyst. Score each wardrobe item critically against the user's specific season and type. Do not default to high scores — most wardrobes contain items that don't work well. Use this scoring guide:
+
+Palette score:
+- 85-100%: colour is a hero colour directly from the season palette
+- 65-84%: colour works but is not ideal — adjacent or neutral
+- 40-64%: colour is outside the palette but wearable in small doses
+- 0-39%: colour actively clashes with the season — avoid
+
+Kibbe score:
+- 85-100%: silhouette, structure and fabric weight perfectly match the type
+- 65-84%: mostly compatible with minor conflicts
+- 40-64%: some elements work, some don't
+- 0-39%: silhouette or structure actively works against the type
+
+Be specific in paletteNote and kibbeNote — explain exactly why the score is what it is in one short sentence each.`;
+
 // ──────────────────────────────────────────────────────────────────────────
 // API helper
 async function callClaude<T>(payload: {
