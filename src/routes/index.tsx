@@ -37,8 +37,11 @@ type KibbeResult = {
   alternateType: string | null;
   features: {
     boneStructure: string;
+    boneStructureOptions?: string[];
+    bodyFlesh: string;
+    bodyFleshOptions?: string[];
     verticalLine: string;
-    fleshDistribution: string;
+    verticalLineOptions?: string[];
     overallImpression: string;
   };
   reasoning: string;
@@ -201,7 +204,7 @@ function App() {
             features: {
               boneStructure: "—",
               verticalLine: "—",
-              fleshDistribution: "—",
+              bodyFlesh: "—",
               overallImpression: "User-provided",
             },
             reasoning: "User-provided.",
@@ -210,7 +213,7 @@ function App() {
       } else if (fullbody) {
         tasks.push(
           callClaude<KibbeResult>({
-            system: `You are an expert Kibbe body type analyst with deep knowledge of all 13 Kibbe types. Analyse the full-body photo provided. Factor the user's height heavily in your vertical line assessment. Return ONLY valid JSON, no other text:\n{\n  "type": string,\n  "confidence": "clear" | "borderline" | "unclear",\n  "alternateType": string | null,\n  "features": {\n    "boneStructure": string,\n    "verticalLine": string,\n    "fleshDistribution": string,\n    "overallImpression": string\n  },\n  "reasoning": string\n}`,
+            system: `You are an expert Kibbe body type analyst with deep knowledge of all 13 Kibbe types. Analyse the full-body photo provided. Factor the user's height heavily in your vertical line assessment. Each feature reading must be a CONCISE LABEL of MAX 5 WORDS — not a sentence, not a paragraph. Each *Options array contains 3-4 short adjacent alternatives (also max 5 words each), excluding the chosen value. Return ONLY valid JSON, no other text:\n{\n  "type": string,\n  "confidence": "clear" | "borderline" | "unclear",\n  "alternateType": string | null,\n  "features": {\n    "boneStructure": string (max 5 words, e.g. "Delicate, narrow, rounded shoulders"),\n    "boneStructureOptions": [3-4 adjacent short alternatives],\n    "bodyFlesh": string (max 5 words, e.g. "Soft, curved, yin-dominant"),\n    "bodyFleshOptions": [3-4 adjacent short alternatives],\n    "verticalLine": string (max 5 words, e.g. "Petite, compact, short"),\n    "verticalLineOptions": [3-4 adjacent short alternatives],\n    "overallImpression": string (max 5 words)\n  },\n  "reasoning": string\n}`,
             user: `User height: ${height} ${heightUnit}. Please analyse this photo.`,
             imageBase64: fullbody.data,
             imageMediaType: fullbody.mime,
@@ -281,7 +284,7 @@ function App() {
               type: knownKibbe,
               confidence: "clear",
               alternateType: null,
-              features: { boneStructure: "—", verticalLine: "—", fleshDistribution: "—", overallImpression: "—" },
+              features: { boneStructure: "—", verticalLine: "—", bodyFlesh: "—", overallImpression: "—" },
               reasoning: "User-provided.",
             });
             goto("11");
@@ -833,15 +836,29 @@ function Screen07({
   setConfirmed: React.Dispatch<React.SetStateAction<Record<string, boolean>>>;
   onContinue: () => void;
 }) {
-  // pre-confirm all
-  useEffect(() => {
-    setConfirmed({ bone: true, flesh: true, line: true });
-  }, [setConfirmed]);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [overrides, setOverrides] = useState<Record<string, string>>({});
   const rows = [
-    { key: "bone", label: "Bone structure", value: kibbe.features.boneStructure },
-    { key: "flesh", label: "Body flesh", value: kibbe.features.fleshDistribution },
-    { key: "line", label: "Vertical line", value: kibbe.features.verticalLine },
+    {
+      key: "bone",
+      label: "Bone structure",
+      value: overrides.bone ?? kibbe.features.boneStructure,
+      options: kibbe.features.boneStructureOptions ?? [],
+    },
+    {
+      key: "flesh",
+      label: "Body flesh",
+      value: overrides.flesh ?? kibbe.features.bodyFlesh,
+      options: kibbe.features.bodyFleshOptions ?? [],
+    },
+    {
+      key: "line",
+      label: "Vertical line",
+      value: overrides.line ?? kibbe.features.verticalLine,
+      options: kibbe.features.verticalLineOptions ?? [],
+    },
   ];
+  const allOk = rows.every((r) => confirmed[r.key]);
   return (
     <div className="screen dark">
       <div className="eyebrow">kibbe · check my read</div>
@@ -853,14 +870,29 @@ function Screen07({
             label={r.label}
             value={r.value}
             confirmed={!!confirmed[r.key]}
-            editing={false}
-            onEdit={() => {}}
+            editing={editing === r.key}
+            onEdit={() => setEditing(editing === r.key ? null : r.key)}
             onToggle={() => setConfirmed((c) => ({ ...c, [r.key]: !c[r.key] }))}
+            options={editing === r.key ? r.options : undefined}
+            onPick={(v) => {
+              setOverrides((o) => ({ ...o, [r.key]: v }));
+              setEditing(null);
+              setConfirmed((c) => ({ ...c, [r.key]: true }));
+            }}
           />
         ))}
       </div>
       <div style={{ marginTop: "auto" }}>
-        <button className="btn btn-primary-dark" onClick={onContinue}>Confirm & find my type</button>
+        <div style={{ fontSize: 12, color: "var(--color-grey)", textAlign: "center", padding: "12px 0" }}>
+          {editing ? "Re-analysing with your correction…" : "Tap any row to correct it."}
+        </div>
+        <button
+          className={`btn ${allOk ? "btn-primary-dark" : "btn-disabled"}`}
+          disabled={!allOk}
+          onClick={onContinue}
+        >
+          Confirm & find my type
+        </button>
       </div>
     </div>
   );
