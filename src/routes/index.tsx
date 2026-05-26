@@ -204,7 +204,7 @@ function App() {
             features: {
               boneStructure: "—",
               verticalLine: "—",
-              fleshDistribution: "—",
+              bodyFlesh: "—",
               overallImpression: "User-provided",
             },
             reasoning: "User-provided.",
