@@ -793,11 +793,15 @@ function Screen06({
   colour,
   confirmed,
   setConfirmed,
+  overrides,
+  setOverrides,
   onContinue,
 }: {
   colour: ColourResult;
   confirmed: Record<string, boolean>;
   setConfirmed: React.Dispatch<React.SetStateAction<Record<string, boolean>>>;
+  overrides: Record<string, string>;
+  setOverrides: React.Dispatch<React.SetStateAction<Record<string, string>>>;
   onContinue: () => void;
 }) {
   const [editing, setEditing] = useState<string | null>(null);
@@ -805,7 +809,7 @@ function Screen06({
     {
       key: "skin",
       label: "Skin undertone",
-      value: colour.features.skinUndertone,
+      value: overrides.skin ?? colour.features.skinUndertone,
       desc: "Warm / cool / neutral cast",
       swatch: colour.featureSwatches?.skinUndertone,
       options: colour.features.skinUndertoneOptions ?? [],
@@ -813,14 +817,14 @@ function Screen06({
     {
       key: "eye",
       label: "Eye colour",
-      value: colour.features.eyeColour,
+      value: overrides.eye ?? colour.features.eyeColour,
       swatch: colour.featureSwatches?.eyeColour ?? colour.palette[0],
       options: colour.features.eyeColourOptions ?? [],
     },
     {
       key: "hair",
       label: "Natural hair",
-      value: colour.features.hairColour,
+      value: overrides.hair ?? colour.features.hairColour,
       swatch: colour.featureSwatches?.hairColour ?? colour.palette[2],
       options: colour.features.hairColourOptions ?? [],
     },
@@ -844,7 +848,11 @@ function Screen06({
             onEdit={() => setEditing(editing === r.key ? null : r.key)}
             onToggle={() => setConfirmed((c) => ({ ...c, [r.key]: !c[r.key] }))}
             options={editing === r.key ? r.options : undefined}
-            onPick={() => { setEditing(null); setConfirmed((c) => ({ ...c, [r.key]: true })); }}
+            onPick={(v) => {
+              setOverrides((o) => ({ ...o, [r.key]: v }));
+              setEditing(null);
+              setConfirmed((c) => ({ ...c, [r.key]: true }));
+            }}
           />
         ))}
       </div>
@@ -857,7 +865,78 @@ function Screen06({
           disabled={!allOk}
           onClick={onContinue}
         >
-          {allOk ? "Confirm all to continue" : "Confirm all to continue"}
+          Confirm all to continue
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Screen07({
+  kibbe, confirmed, setConfirmed, overrides, setOverrides, onContinue,
+}: {
+  kibbe: KibbeResult;
+  confirmed: Record<string, boolean>;
+  setConfirmed: React.Dispatch<React.SetStateAction<Record<string, boolean>>>;
+  overrides: Record<string, string>;
+  setOverrides: React.Dispatch<React.SetStateAction<Record<string, string>>>;
+  onContinue: () => void;
+}) {
+  const [editing, setEditing] = useState<string | null>(null);
+  const rows = [
+    {
+      key: "bone",
+      label: "Bone structure",
+      value: overrides.bone ?? kibbe.features.boneStructure,
+      options: kibbe.features.boneStructureOptions ?? [],
+    },
+    {
+      key: "flesh",
+      label: "Body flesh",
+      value: overrides.flesh ?? kibbe.features.bodyFlesh,
+      options: kibbe.features.bodyFleshOptions ?? [],
+    },
+    {
+      key: "line",
+      label: "Vertical line",
+      value: overrides.line ?? kibbe.features.verticalLine,
+      options: kibbe.features.verticalLineOptions ?? [],
+    },
+  ];
+  const allOk = rows.every((r) => confirmed[r.key]);
+  return (
+    <div className="screen dark">
+      <div className="eyebrow">kibbe · check my read</div>
+      <h1 className="h1">Does this look right?</h1>
+      <div style={{ marginTop: 20 }}>
+        {rows.map((r) => (
+          <CheckRow
+            key={r.key}
+            label={r.label}
+            value={r.value}
+            confirmed={!!confirmed[r.key]}
+            editing={editing === r.key}
+            onEdit={() => setEditing(editing === r.key ? null : r.key)}
+            onToggle={() => setConfirmed((c) => ({ ...c, [r.key]: !c[r.key] }))}
+            options={editing === r.key ? r.options : undefined}
+            onPick={(v) => {
+              setOverrides((o) => ({ ...o, [r.key]: v }));
+              setEditing(null);
+              setConfirmed((c) => ({ ...c, [r.key]: true }));
+            }}
+          />
+        ))}
+      </div>
+      <div style={{ marginTop: "auto" }}>
+        <div style={{ fontSize: 12, color: "var(--color-grey)", textAlign: "center", padding: "12px 0" }}>
+          {editing ? "Re-analysing with your correction…" : "Tap any row to correct it."}
+        </div>
+        <button
+          className={`btn ${allOk ? "btn-primary-dark" : "btn-disabled"}`}
+          disabled={!allOk}
+          onClick={onContinue}
+        >
+          Confirm & find my type
         </button>
       </div>
     </div>
