@@ -89,8 +89,19 @@ async function callClaude<T>(payload: {
     headers: { "content-type": "application/json" },
     body: JSON.stringify(payload),
   });
-  if (!res.ok) throw new Error("bad");
-  return (await res.json()) as T;
+  const text = await res.text();
+  if (!res.ok) {
+    let msg = text;
+    try {
+      const parsed = JSON.parse(text);
+      msg = parsed?.error || text;
+    } catch {
+      /* keep raw */
+    }
+    console.error("[callClaude] failed", res.status, msg);
+    throw new Error(msg || `Request failed (${res.status})`);
+  }
+  return JSON.parse(text) as T;
 }
 
 function fileToBase64(file: File): Promise<{ data: string; mime: string; url: string }> {
