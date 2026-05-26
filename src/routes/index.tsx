@@ -763,9 +763,28 @@ function Screen06({
 }) {
   const [editing, setEditing] = useState<string | null>(null);
   const rows = [
-    { key: "skin", label: "Skin undertone", value: colour.features.skinUndertone, desc: "Warm / cool / neutral cast" },
-    { key: "eye", label: "Eye colour", value: colour.features.eyeColour, swatch: colour.palette[0] },
-    { key: "hair", label: "Natural hair", value: colour.features.hairColour, swatch: colour.palette[2] },
+    {
+      key: "skin",
+      label: "Skin undertone",
+      value: colour.features.skinUndertone,
+      desc: "Warm / cool / neutral cast",
+      swatch: colour.featureSwatches?.skinUndertone,
+      options: colour.features.skinUndertoneOptions ?? [],
+    },
+    {
+      key: "eye",
+      label: "Eye colour",
+      value: colour.features.eyeColour,
+      swatch: colour.featureSwatches?.eyeColour ?? colour.palette[0],
+      options: colour.features.eyeColourOptions ?? [],
+    },
+    {
+      key: "hair",
+      label: "Natural hair",
+      value: colour.features.hairColour,
+      swatch: colour.featureSwatches?.hairColour ?? colour.palette[2],
+      options: colour.features.hairColourOptions ?? [],
+    },
   ];
   const allOk = rows.every((r) => confirmed[r.key]);
 
@@ -785,7 +804,7 @@ function Screen06({
             editing={editing === r.key}
             onEdit={() => setEditing(editing === r.key ? null : r.key)}
             onToggle={() => setConfirmed((c) => ({ ...c, [r.key]: !c[r.key] }))}
-            options={editing === r.key ? ["Warm", "Cool", "Neutral", "Olive"] : undefined}
+            options={editing === r.key ? r.options : undefined}
             onPick={() => { setEditing(null); setConfirmed((c) => ({ ...c, [r.key]: true })); }}
           />
         ))}
