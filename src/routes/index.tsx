@@ -1448,6 +1448,7 @@ function Screen14({
     colourHex: string;
     description: string;
     position: string;
+    bbox?: { x: number; y: number; w: number; h: number };
   };
   type Phase = "detect" | "review" | "manual" | "score" | "done";
   const [phase, setPhase] = useState<Phase>("detect");
@@ -1460,7 +1461,7 @@ function Screen14({
     setPhase("detect");
     try {
       const r = await callClaude<{ itemCount: number; items: Detected[] }>({
-        system: `You are analysing a flat-lay photo of clothing items laid out on a surface. Your job is to identify and count EVERY individual clothing item visible in the image — do not miss any. Be thorough: scan the entire image systematically from top-left to bottom-right. Count items before responding to make sure you haven't missed any. Each item should be a distinct piece of clothing. If items are partially overlapping, still count each one separately.\n\nReturn ONLY valid JSON:\n{\n  "itemCount": number,\n  "items": [\n    {\n      "id": number,\n      "category": "Top" | "Bottom" | "Dress" | "Outerwear" | "Shoes" | "Accessories",\n      "colour": string,\n      "colourHex": string,\n      "description": string (max 4 words),\n      "position": "describe where in the image this item is located, e.g. top-left, center, bottom-right"\n    }\n  ]\n}`,
+        system: `You are analysing a flat-lay photo of clothing items laid out on a surface. Your job is to identify and count EVERY individual clothing item visible in the image — do not miss any. Be thorough: scan the entire image systematically from top-left to bottom-right. Count items before responding. Each item should be a distinct piece of clothing. If items are partially overlapping, still count each one separately.\n\nFor EACH item, also return a tight bounding box around it in fractional image coordinates (0 = top/left edge, 1 = bottom/right edge). Be accurate — the box should hug the item.\n\nReturn ONLY valid JSON:\n{\n  "itemCount": number,\n  "items": [\n    {\n      "id": number,\n      "category": "Top" | "Bottom" | "Dress" | "Outerwear" | "Shoes" | "Accessories",\n      "colour": string,\n      "colourHex": string,\n      "description": string (max 4 words),\n      "position": "e.g. top-left, center, bottom-right",\n      "bbox": { "x": number, "y": number, "w": number, "h": number }\n    }\n  ]\n}`,
         user: forcedCount
           ? `The user says there are ${forcedCount} items in this photo. Look more carefully and find all ${forcedCount} items.`
           : `Identify every clothing item in this flat-lay.`,
@@ -1482,12 +1483,20 @@ function Screen14({
     for (const d of detected) {
       try {
         const r = await callClaude<Omit<WardrobeItem, "id" | "thumb">>({
-          system: `You are a fashion analyst expert in colour theory and Kibbe styling. Score one specific item from a flat-lay photo against the user's colour season and Kibbe type. Return ONLY valid JSON:\n{\n  "category": "${d.category}",\n  "colour": "${d.colour}",\n  "colourHex": "${d.colourHex}",\n  "paletteScore": number (0-100),\n  "kibbeScore": number (0-100),\n  "paletteNote": string,\n  "kibbeNote": string\n}`,
+          system: `${STRICT_SCORING_PROMPT}\n\nScore one specific item from a flat-lay photo. Return ONLY valid JSON:\n{\n  "category": "${d.category}",\n  "colour": "${d.colour}",\n  "colourHex": "${d.colourHex}",\n  "paletteScore": number (0-100),\n  "kibbeScore": number (0-100),\n  "paletteNote": string (one short sentence),\n  "kibbeNote": string (one short sentence)\n}`,
           user: `User colour season: ${colour.season}. Kibbe type: ${kibbe.type}. Score the item described as "${d.description}" (${d.category}, ${d.colour}) located at ${d.position}.`,
           imageBase64: image.data,
           imageMediaType: image.mime,
         });
-        setItems((arr) => [...arr, { ...r, id: crypto.randomUUID(), thumb: image.url, category: d.category, colour: d.colour, colourHex: r.colourHex || d.colourHex || "#888" }]);
+        let thumb = image.url;
+        if (d.bbox && typeof d.bbox.x === "number" && typeof d.bbox.w === "number") {
+          try {
+            thumb = await cropFromImage(image.url, d.bbox);
+          } catch {
+            thumb = image.url;
+          }
+        }
+        setItems((arr) => [...arr, { ...r, id: crypto.randomUUID(), thumb, category: d.category, colour: d.colour, colourHex: r.colourHex || d.colourHex || "#888" }]);
       } catch (e) {
         toast(((e as Error).message || "Unknown error").slice(0, 100));
         break;
