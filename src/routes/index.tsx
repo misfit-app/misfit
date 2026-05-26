@@ -1320,8 +1320,8 @@ async function triggerFlatlay(
         imageMediaType: "image/png",
       });
       setItems((arr) => [...arr, { ...r, id: crypto.randomUUID(), thumb: dataUrl, colourHex: r.colourHex || stub.hex }]);
-    } catch {
-      toast("Something went wrong — tap to try again.");
+    } catch (e) {
+      toast(((e as Error).message || "Unknown error").slice(0, 100));
     }
   }
 }
