@@ -73,7 +73,7 @@ type WardrobeItem = {
 };
 
 type Screen =
-  | "01" | "02" | "03"
+  | "01" | "02"
   | "04a" | "04b" | "04c" | "04d"
   | "05" | "06" | "07" | "08" | "09" | "10"
   | "11" | "12" | "12s" | "13" | "14" | "15" | "16" | "17";
@@ -281,8 +281,7 @@ function App() {
   let content: React.ReactNode = null;
   switch (screen) {
     case "01": content = <Screen01 onStart={() => goto("02")} />; break;
-    case "02": content = <Screen02 onNext={() => goto("03")} />; break;
-    case "03": content = <Screen03 onNext={() => goto("04a")} />; break;
+    case "02": content = <Screen02 onNext={() => goto("04a")} />; break;
     case "04a":
     case "04b":
     case "04c":
@@ -433,6 +432,12 @@ function Screen02({ onNext }: { onNext: () => void }) {
     ["02", "Kibbe body type", "From your full-body photo"],
     ["03", "Wardrobe scoring", "Every item scored against both"],
   ];
+  const privacy: [string, string][] = [
+    ["check", "Deleted immediately after analysis."],
+    ["check", "We store your results, not photos."],
+    ["x", "Never used to train AI without consent."],
+    ["x", "Never sold or shared."],
+  ];
   return (
     <div className="screen dark" style={{ justifyContent: "space-between" }}>
       <div>
@@ -449,39 +454,22 @@ function Screen02({ onNext }: { onNext: () => void }) {
             </div>
           ))}
         </div>
-      </div>
-      <button className="btn btn-primary-dark" onClick={onNext}>Continue</button>
-    </div>
-  );
-}
-
-function Screen03({ onNext }: { onNext: () => void }) {
-  const rows: [string, string][] = [
-    ["check", "Deleted immediately after analysis"],
-    ["check", "We store your results, not photos"],
-    ["x", "Never used to train AI without consent"],
-    ["x", "Never sold or shared"],
-  ];
-  return (
-    <div className="screen" style={{ justifyContent: "space-between" }}>
-      <div>
-        <div style={{ background: "var(--color-primary)", padding: 20, display: "flex", gap: 14, alignItems: "center" }}>
-          <i className="ti ti-shield-check" style={{ fontSize: 28 }} />
-          <div style={{ fontWeight: 700, fontSize: 18 }}>Your photos stay yours</div>
-        </div>
-        <div style={{ marginTop: 24, display: "flex", flexDirection: "column", gap: 16 }}>
-          {rows.map(([icon, text], i) => (
+        <div style={{ height: 1, background: "#222", margin: "32px 0 24px" }} />
+        <div style={{ color: "var(--color-cream)", fontSize: 15, fontWeight: 700, marginBottom: 16 }}>Your privacy, clearly.</div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          {privacy.map(([icon, text], i) => (
             <div key={i} style={{ display: "flex", gap: 12, alignItems: "center" }}>
-              <i className={`ti ti-${icon}`} style={{ fontSize: 20, color: icon === "check" ? "#3a8a00" : "#aa3333" }} />
-              <div style={{ fontSize: 15 }}>{text}</div>
+              <i className={`ti ti-${icon}`} style={{ fontSize: 18, color: icon === "check" ? "var(--color-primary)" : "#aa3333" }} />
+              <div style={{ fontSize: 13, color: "var(--color-cream)" }}>{text}</div>
             </div>
           ))}
         </div>
       </div>
-      <button className="btn btn-primary-light" onClick={onNext}>Got it, let's go</button>
+      <button className="btn btn-primary-dark" onClick={onNext} style={{ marginTop: 32 }}>Got it, let's go</button>
     </div>
   );
 }
+
 
 function Screen04(props: {
   variant: "04a" | "04b" | "04c" | "04d";
