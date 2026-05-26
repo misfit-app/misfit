@@ -53,6 +53,12 @@ type StyleMeaning = {
   narrative: string;
   wearMore: string[];
   avoid: string[];
+  kibbeDescription: string;
+  colourDescription: string;
+  kibbeKeywords: string[];
+  colourKeywords: string[];
+  finalSeason?: string;
+  finalType?: string;
 };
 type WardrobeItem = {
   id: string;
@@ -155,6 +161,10 @@ function App() {
   // Confirmation states for screens 06/07
   const [colourConfirmed, setColourConfirmed] = useState<Record<string, boolean>>({});
   const [kibbeConfirmed, setKibbeConfirmed] = useState<Record<string, boolean>>({});
+  // Per-row overrides chosen by the user
+  const [colourOverrides, setColourOverrides] = useState<Record<string, string>>({});
+  const [kibbeOverrides, setKibbeOverrides] = useState<Record<string, string>>({});
+  const [meaningLoading, setMeaningLoading] = useState(false);
 
   const goto = (s: Screen) => {
     window.scrollTo(0, 0);
@@ -223,12 +233,6 @@ function App() {
       const [c, k] = (await Promise.all(tasks)) as [ColourResult, KibbeResult];
       setColour(c);
       setKibbe(k);
-      // Style meaning
-      const m = await callClaude<StyleMeaning>({
-        system: `You are a personal stylist expert in colour theory and Kibbe body typing. Given the user's colour season and Kibbe type, write a personalised style narrative. Return ONLY valid JSON, no other text:\n{\n  "headline": string,\n  "palette": {\n    "hero":     [3 hex codes],\n    "neutrals": [3 hex codes],\n    "avoid":    [2 hex codes]\n  },\n  "silhouette": {\n    "lines":   string,\n    "fabrics": string,\n    "avoid":   string\n  },\n  "narrative": string,\n  "wearMore": [3 strings],\n  "avoid":    [2 strings]\n}`,
-        user: `Colour season: ${c.season} (confidence: ${c.confidence}). Kibbe type: ${k.type} (confidence: ${k.confidence}). Generate style meaning.`,
-      });
-      setMeaning(m);
       routeAfterAnalysis(c, k);
     } catch (e) {
       const msg = (e as Error).message || "Unknown error";
@@ -238,6 +242,38 @@ function App() {
       goto("04a");
     }
   };
+
+  // Compute final feature values (override if user picked one, else original AI value)
+  const finalColourFeatures = colour ? {
+    skinUndertone: colourOverrides.skin ?? colour.features.skinUndertone,
+    eyeColour: colourOverrides.eye ?? colour.features.eyeColour,
+    hairColour: colourOverrides.hair ?? colour.features.hairColour,
+  } : null;
+  const finalKibbeFeatures = kibbe ? {
+    boneStructure: kibbeOverrides.bone ?? kibbe.features.boneStructure,
+    bodyFlesh: kibbeOverrides.flesh ?? kibbe.features.bodyFlesh,
+    verticalLine: kibbeOverrides.line ?? kibbe.features.verticalLine,
+  } : null;
+
+  // API Call 3 — re-determine final type/season from confirmed features, then meaning.
+  const runMeaning = async () => {
+    if (!colour || !kibbe || !finalColourFeatures || !finalKibbeFeatures) return;
+    setMeaningLoading(true);
+    try {
+      const m = await callClaude<StyleMeaning>({
+        system: `You are a personal stylist expert in colour theory and Kibbe body typing. The user has confirmed/corrected the underlying feature readings. FIRST, re-determine the final colour season and final Kibbe type using the CONFIRMED features (not the original AI guesses) — return them as finalSeason and finalType. THEN write a personalised style narrative grounded in those confirmed features. Return ONLY valid JSON, no other text:\n{\n  "finalSeason": string,\n  "finalType": string,\n  "headline": string,\n  "palette": { "hero": [3 hex codes], "neutrals": [3 hex codes], "avoid": [2 hex codes] },\n  "silhouette": { "lines": string, "fabrics": string, "avoid": string },\n  "narrative": string,\n  "wearMore": [3 strings],\n  "avoid": [2 strings],\n  "kibbeDescription": string (exactly 2 sentences: what the type means + its key clothing principle),\n  "colourDescription": string (exactly 2 sentences: what the season means + its key palette characteristic),\n  "kibbeKeywords": [3 single-word tags],\n  "colourKeywords": [3 single-word tags]\n}`,
+        user: `Colour season: ${colour.season} (confidence: ${colour.confidence}). Confirmed features: skin undertone ${finalColourFeatures.skinUndertone}, eye colour ${finalColourFeatures.eyeColour}, hair colour ${finalColourFeatures.hairColour}. Kibbe type: ${kibbe.type} (confidence: ${kibbe.confidence}). Confirmed features: bone structure ${finalKibbeFeatures.boneStructure}, body flesh ${finalKibbeFeatures.bodyFlesh}, vertical line ${finalKibbeFeatures.verticalLine}. Generate style meaning based on these confirmed values.`,
+      });
+      setMeaning(m);
+      if (m.finalSeason) setColour({ ...colour, season: m.finalSeason });
+      if (m.finalType) setKibbe({ ...kibbe, type: m.finalType });
+    } catch (e) {
+      toast(((e as Error).message || "Failed to generate meaning").slice(0, 100));
+    } finally {
+      setMeaningLoading(false);
+    }
+  };
+
 
   // ──────────────────────────────────────────────────────────────────────
   // Render
@@ -293,9 +329,9 @@ function App() {
       );
       break;
     case "05": content = <Screen05 fire={fireAnalysis} ready={!!colour && !!kibbe} onContinue={() => colour && kibbe && routeAfterAnalysis(colour, kibbe)} />; break;
-    case "06": content = colour ? <Screen06 colour={colour} confirmed={colourConfirmed} setConfirmed={setColourConfirmed} onContinue={() => kibbe?.confidence === "unclear" ? goto("08") : goto("07")} /> : null; break;
-    case "07": content = kibbe ? <Screen07 kibbe={kibbe} confirmed={kibbeConfirmed} setConfirmed={setKibbeConfirmed} onContinue={() => goto("08")} /> : null; break;
-    case "08": content = colour && kibbe ? <Screen08 colour={colour} kibbe={kibbe} onContinue={() => goto("09")} /> : null; break;
+    case "06": content = colour ? <Screen06 colour={colour} confirmed={colourConfirmed} setConfirmed={setColourConfirmed} overrides={colourOverrides} setOverrides={setColourOverrides} onContinue={() => { if (kibbe?.confidence === "unclear") { runMeaning(); goto("08"); } else { goto("07"); } }} /> : null; break;
+    case "07": content = kibbe ? <Screen07 kibbe={kibbe} confirmed={kibbeConfirmed} setConfirmed={setKibbeConfirmed} overrides={kibbeOverrides} setOverrides={setKibbeOverrides} onContinue={() => { runMeaning(); goto("08"); }} /> : null; break;
+    case "08": content = colour && kibbe ? <Screen08 colour={colour} kibbe={kibbe} meaning={meaning} loading={meaningLoading} onContinue={() => goto("09")} /> : null; break;
     case "09": content = meaning ? <Screen09 meaning={meaning} onContinue={() => goto("10")} /> : null; break;
     case "10": content = <Screen10 onContinue={() => goto("11")} />; break;
     case "11":
@@ -757,11 +793,15 @@ function Screen06({
   colour,
   confirmed,
   setConfirmed,
+  overrides,
+  setOverrides,
   onContinue,
 }: {
   colour: ColourResult;
   confirmed: Record<string, boolean>;
   setConfirmed: React.Dispatch<React.SetStateAction<Record<string, boolean>>>;
+  overrides: Record<string, string>;
+  setOverrides: React.Dispatch<React.SetStateAction<Record<string, string>>>;
   onContinue: () => void;
 }) {
   const [editing, setEditing] = useState<string | null>(null);
@@ -769,7 +809,7 @@ function Screen06({
     {
       key: "skin",
       label: "Skin undertone",
-      value: colour.features.skinUndertone,
+      value: overrides.skin ?? colour.features.skinUndertone,
       desc: "Warm / cool / neutral cast",
       swatch: colour.featureSwatches?.skinUndertone,
       options: colour.features.skinUndertoneOptions ?? [],
@@ -777,14 +817,14 @@ function Screen06({
     {
       key: "eye",
       label: "Eye colour",
-      value: colour.features.eyeColour,
+      value: overrides.eye ?? colour.features.eyeColour,
       swatch: colour.featureSwatches?.eyeColour ?? colour.palette[0],
       options: colour.features.eyeColourOptions ?? [],
     },
     {
       key: "hair",
       label: "Natural hair",
-      value: colour.features.hairColour,
+      value: overrides.hair ?? colour.features.hairColour,
       swatch: colour.featureSwatches?.hairColour ?? colour.palette[2],
       options: colour.features.hairColourOptions ?? [],
     },
@@ -808,7 +848,11 @@ function Screen06({
             onEdit={() => setEditing(editing === r.key ? null : r.key)}
             onToggle={() => setConfirmed((c) => ({ ...c, [r.key]: !c[r.key] }))}
             options={editing === r.key ? r.options : undefined}
-            onPick={() => { setEditing(null); setConfirmed((c) => ({ ...c, [r.key]: true })); }}
+            onPick={(v) => {
+              setOverrides((o) => ({ ...o, [r.key]: v }));
+              setEditing(null);
+              setConfirmed((c) => ({ ...c, [r.key]: true }));
+            }}
           />
         ))}
       </div>
@@ -821,7 +865,7 @@ function Screen06({
           disabled={!allOk}
           onClick={onContinue}
         >
-          {allOk ? "Confirm all to continue" : "Confirm all to continue"}
+          Confirm all to continue
         </button>
       </div>
     </div>
@@ -829,15 +873,16 @@ function Screen06({
 }
 
 function Screen07({
-  kibbe, confirmed, setConfirmed, onContinue,
+  kibbe, confirmed, setConfirmed, overrides, setOverrides, onContinue,
 }: {
   kibbe: KibbeResult;
   confirmed: Record<string, boolean>;
   setConfirmed: React.Dispatch<React.SetStateAction<Record<string, boolean>>>;
+  overrides: Record<string, string>;
+  setOverrides: React.Dispatch<React.SetStateAction<Record<string, string>>>;
   onContinue: () => void;
 }) {
   const [editing, setEditing] = useState<string | null>(null);
-  const [overrides, setOverrides] = useState<Record<string, string>>({});
   const rows = [
     {
       key: "bone",
@@ -903,12 +948,49 @@ function ConfBadge({ c }: { c: Confidence }) {
   return <span className={`badge ${map[c]}`}>{c}</span>;
 }
 
-function Screen08({ colour, kibbe, onContinue }: { colour: ColourResult; kibbe: KibbeResult; onContinue: () => void }) {
+function KeywordPills({ items, dark }: { items: string[]; dark?: boolean }) {
   return (
-    <div className="screen" style={{ padding: 0 }}>
+    <div style={{ marginTop: 12, display: "flex", gap: 6, flexWrap: "wrap" }}>
+      {items.map((k) => (
+        <span
+          key={k}
+          style={{
+            display: "inline-block",
+            padding: "4px 10px",
+            borderRadius: 999,
+            fontSize: 10,
+            letterSpacing: "0.08em",
+            textTransform: "uppercase",
+            fontWeight: 700,
+            background: dark ? "#1f1f1f" : "#f0f0eb",
+            color: dark ? "var(--color-primary)" : "#333",
+          }}
+        >
+          {k}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function Screen08({
+  colour,
+  kibbe,
+  meaning,
+  loading,
+  onContinue,
+}: {
+  colour: ColourResult;
+  kibbe: KibbeResult;
+  meaning: StyleMeaning | null;
+  loading: boolean;
+  onContinue: () => void;
+}) {
+  return (
+    <div className="screen" style={{ padding: 0, minHeight: "100vh", display: "flex", flexDirection: "column" }}>
       <div className="eyebrow" style={{ color: "var(--color-grey)", padding: "20px 20px 0" }}>Your results</div>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", marginTop: 16 }}>
-        <div style={{ background: "var(--color-dark)", color: "var(--color-cream)", padding: 20, minHeight: 360 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", marginTop: 16, flex: 1, alignItems: "stretch" }}>
+        <div style={{ background: "var(--color-dark)", color: "var(--color-cream)", padding: 20, minHeight: "100%" }}>
           <div className="eyebrow">Kibbe</div>
           <div className="serif-italic" style={{ fontSize: 28, lineHeight: 1.1, marginTop: 10 }}>{kibbe.type}</div>
           <div style={{ marginTop: 12 }}><ConfBadge c={kibbe.confidence} /></div>
@@ -917,17 +999,19 @@ function Screen08({ colour, kibbe, onContinue }: { colour: ColourResult; kibbe: 
               Between {kibbe.type} & {kibbe.alternateType} — proportions lean either way.
             </div>
           )}
-          <div style={{ marginTop: 14, fontSize: 13, color: "#bbb" }}>{kibbe.features.overallImpression}</div>
-          <div style={{ marginTop: 14, display: "flex", gap: 6, flexWrap: "wrap" }}>
-            <span className="chip" style={{ background: "#1f1f1f", color: "#c8e600" }}>{kibbe.features.boneStructure?.split(" ")[0]}</span>
-            <span className="chip" style={{ background: "#1f1f1f", color: "#c8e600" }}>{kibbe.features.verticalLine?.split(" ")[0]}</span>
+          <div style={{ marginTop: 14, fontSize: 13, color: "#ddd", lineHeight: 1.5 }}>
+            {loading && !meaning ? "Reading your style…" : meaning?.kibbeDescription || kibbe.features.overallImpression}
           </div>
+          {meaning?.kibbeKeywords && <KeywordPills items={meaning.kibbeKeywords} dark />}
         </div>
-        <div style={{ background: "#fff", padding: 20, minHeight: 360 }}>
+        <div style={{ background: "#fff", padding: 20, minHeight: "100%" }}>
           <div className="eyebrow light">Colour</div>
           <div className="serif-italic" style={{ fontSize: 26, lineHeight: 1.1, marginTop: 10 }}>{colour.season}</div>
           <div style={{ marginTop: 12 }}><ConfBadge c={colour.confidence} /></div>
-          <div style={{ marginTop: 14, fontSize: 13, color: "#555" }}>{colour.features.skinUndertone}</div>
+          <div style={{ marginTop: 14, fontSize: 13, color: "#555", lineHeight: 1.5 }}>
+            {loading && !meaning ? "Reading your palette…" : meaning?.colourDescription || colour.features.skinUndertone}
+          </div>
+          {meaning?.colourKeywords && <KeywordPills items={meaning.colourKeywords} />}
           <div style={{ marginTop: 14, display: "flex", flexWrap: "wrap", gap: 8 }}>
             {colour.palette.slice(0, 6).map((c) => (
               <div key={c} className="swatch" style={{ background: c }} />
@@ -935,8 +1019,14 @@ function Screen08({ colour, kibbe, onContinue }: { colour: ColourResult; kibbe: 
           </div>
         </div>
       </div>
-      <div style={{ background: "#fff", padding: 20, marginTop: "auto" }}>
-        <button className="btn btn-primary-dark" onClick={onContinue}>What does this mean?</button>
+      <div style={{ background: "#fff", padding: 20 }}>
+        <button
+          className={`btn ${meaning ? "btn-primary-dark" : "btn-disabled"}`}
+          disabled={!meaning}
+          onClick={onContinue}
+        >
+          {meaning ? "What does this mean?" : "Generating…"}
+        </button>
       </div>
     </div>
   );
