@@ -233,12 +233,6 @@ function App() {
       const [c, k] = (await Promise.all(tasks)) as [ColourResult, KibbeResult];
       setColour(c);
       setKibbe(k);
-      // Style meaning
-      const m = await callClaude<StyleMeaning>({
-        system: `You are a personal stylist expert in colour theory and Kibbe body typing. Given the user's colour season and Kibbe type, write a personalised style narrative. Return ONLY valid JSON, no other text:\n{\n  "headline": string,\n  "palette": {\n    "hero":     [3 hex codes],\n    "neutrals": [3 hex codes],\n    "avoid":    [2 hex codes]\n  },\n  "silhouette": {\n    "lines":   string,\n    "fabrics": string,\n    "avoid":   string\n  },\n  "narrative": string,\n  "wearMore": [3 strings],\n  "avoid":    [2 strings]\n}`,
-        user: `Colour season: ${c.season} (confidence: ${c.confidence}). Kibbe type: ${k.type} (confidence: ${k.confidence}). Generate style meaning.`,
-      });
-      setMeaning(m);
       routeAfterAnalysis(c, k);
     } catch (e) {
       const msg = (e as Error).message || "Unknown error";
