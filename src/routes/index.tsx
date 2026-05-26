@@ -281,8 +281,7 @@ function App() {
   let content: React.ReactNode = null;
   switch (screen) {
     case "01": content = <Screen01 onStart={() => goto("02")} />; break;
-    case "02": content = <Screen02 onNext={() => goto("03")} />; break;
-    case "03": content = <Screen03 onNext={() => goto("04a")} />; break;
+    case "02": content = <Screen02 onNext={() => goto("04a")} />; break;
     case "04a":
     case "04b":
     case "04c":
