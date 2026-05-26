@@ -243,6 +243,38 @@ function App() {
     }
   };
 
+  // Compute final feature values (override if user picked one, else original AI value)
+  const finalColourFeatures = colour ? {
+    skinUndertone: colourOverrides.skin ?? colour.features.skinUndertone,
+    eyeColour: colourOverrides.eye ?? colour.features.eyeColour,
+    hairColour: colourOverrides.hair ?? colour.features.hairColour,
+  } : null;
+  const finalKibbeFeatures = kibbe ? {
+    boneStructure: kibbeOverrides.bone ?? kibbe.features.boneStructure,
+    bodyFlesh: kibbeOverrides.flesh ?? kibbe.features.bodyFlesh,
+    verticalLine: kibbeOverrides.line ?? kibbe.features.verticalLine,
+  } : null;
+
+  // API Call 3 — re-determine final type/season from confirmed features, then meaning.
+  const runMeaning = async () => {
+    if (!colour || !kibbe || !finalColourFeatures || !finalKibbeFeatures) return;
+    setMeaningLoading(true);
+    try {
+      const m = await callClaude<StyleMeaning>({
+        system: `You are a personal stylist expert in colour theory and Kibbe body typing. The user has confirmed/corrected the underlying feature readings. FIRST, re-determine the final colour season and final Kibbe type using the CONFIRMED features (not the original AI guesses) — return them as finalSeason and finalType. THEN write a personalised style narrative grounded in those confirmed features. Return ONLY valid JSON, no other text:\n{\n  "finalSeason": string,\n  "finalType": string,\n  "headline": string,\n  "palette": { "hero": [3 hex codes], "neutrals": [3 hex codes], "avoid": [2 hex codes] },\n  "silhouette": { "lines": string, "fabrics": string, "avoid": string },\n  "narrative": string,\n  "wearMore": [3 strings],\n  "avoid": [2 strings],\n  "kibbeDescription": string (exactly 2 sentences: what the type means + its key clothing principle),\n  "colourDescription": string (exactly 2 sentences: what the season means + its key palette characteristic),\n  "kibbeKeywords": [3 single-word tags],\n  "colourKeywords": [3 single-word tags]\n}`,
+        user: `Colour season: ${colour.season} (confidence: ${colour.confidence}). Confirmed features: skin undertone ${finalColourFeatures.skinUndertone}, eye colour ${finalColourFeatures.eyeColour}, hair colour ${finalColourFeatures.hairColour}. Kibbe type: ${kibbe.type} (confidence: ${kibbe.confidence}). Confirmed features: bone structure ${finalKibbeFeatures.boneStructure}, body flesh ${finalKibbeFeatures.bodyFlesh}, vertical line ${finalKibbeFeatures.verticalLine}. Generate style meaning based on these confirmed values.`,
+      });
+      setMeaning(m);
+      if (m.finalSeason) setColour({ ...colour, season: m.finalSeason });
+      if (m.finalType) setKibbe({ ...kibbe, type: m.finalType });
+    } catch (e) {
+      toast(((e as Error).message || "Failed to generate meaning").slice(0, 100));
+    } finally {
+      setMeaningLoading(false);
+    }
+  };
+
+
   // ──────────────────────────────────────────────────────────────────────
   // Render
   let content: React.ReactNode = null;
