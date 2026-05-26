@@ -339,9 +339,10 @@ function App() {
     case "16":
       content = <ScreenWardrobe items={wardrobe} onAdd={() => goto("12")} />;
       break;
-    case "12": content = <Screen12 onFlatlay={() => goto("13")} onSingle={() => goto("13")} />; break;
-    case "13": content = <Screen13 onShoot={() => triggerFlatlay(() => goto("14"), setPendingItems, colour, kibbe)} />; break;
-    case "14": content = <Screen14 items={pendingItems} onDone={() => goto("15")} />; break;
+    case "12": content = <Screen12 onFlatlay={() => goto("13")} onSingle={() => goto("12s")} />; break;
+    case "12s": content = <Screen12Single colour={colour} kibbe={kibbe} onDone={(item) => { setWardrobe((w) => [item, ...w]); goto("16"); }} onCancel={() => goto("12")} />; break;
+    case "13": content = <Screen13 onPhoto={(img) => { setFlatlayImage(img); goto("14"); }} />; break;
+    case "14": content = <Screen14 image={flatlayImage} items={pendingItems} setItems={setPendingItems} colour={colour} kibbe={kibbe} onDone={() => goto("15")} />; break;
     case "15": content = <Screen15 items={pendingItems} setItems={setPendingItems} onSave={() => { setWardrobe((w) => [...pendingItems, ...w]); setPendingItems([]); goto("16"); }} />; break;
     case "17": content = colour && kibbe ? <Screen17 colour={colour} kibbe={kibbe} wardrobe={wardrobe} onRetakeColour={() => { setColourKnown(false); goto("04b"); }} onRetakeKibbe={() => { setKibbeKnown(false); goto("04c"); }} /> : null; break;
   }
