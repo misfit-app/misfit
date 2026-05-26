@@ -134,6 +134,35 @@ function fileToBase64(file: File): Promise<{ data: string; mime: string; url: st
   });
 }
 
+// For flat-lay: keep full resolution, but cap longest side at 2000px so we
+// don't hit API payload limits. Uses bicubic-quality canvas downscale.
+async function fileToBase64Flatlay(
+  file: File,
+): Promise<{ data: string; mime: string; url: string }> {
+  const original = await fileToBase64(file);
+  const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const i = new Image();
+    i.onload = () => resolve(i);
+    i.onerror = () => reject(new Error("Could not load image"));
+    i.src = original.url;
+  });
+  const longest = Math.max(img.naturalWidth, img.naturalHeight);
+  if (longest <= 2000) return original;
+  const scale = 2000 / longest;
+  const w = Math.round(img.naturalWidth * scale);
+  const h = Math.round(img.naturalHeight * scale);
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return original;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(img, 0, 0, w, h);
+  const url = canvas.toDataURL("image/jpeg", 0.95);
+  return { data: url.split(",")[1] || "", mime: "image/jpeg", url };
+}
+
 // ──────────────────────────────────────────────────────────────────────────
 function App() {
   const [screen, setScreen] = useState<Screen>("01");
@@ -1231,7 +1260,7 @@ function Screen13({ onPhoto }: { onPhoto: (img: { data: string; mime: string; ur
   const onPick = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     if (!f) return;
-    const img = await fileToBase64(f);
+    const img = await fileToBase64Flatlay(f);
     onPhoto(img);
   };
   return (
@@ -1356,82 +1385,157 @@ function Screen14({
   kibbe: KibbeResult | null;
   onDone: () => void;
 }) {
-  const steps = ["Detecting items", "Cropping each item", "Scoring palette & Kibbe fit", "Saving to wardrobe"];
-  const [active, setActive] = useState(0);
+  type Detected = {
+    id: number;
+    category: string;
+    colour: string;
+    colourHex: string;
+    description: string;
+    position: string;
+  };
+  type Phase = "detect" | "review" | "manual" | "score" | "done";
+  const [phase, setPhase] = useState<Phase>("detect");
+  const [detected, setDetected] = useState<Detected[]>([]);
+  const [manualCount, setManualCount] = useState("");
   const startedRef = useRef(false);
 
-  useEffect(() => {
-    const t = setInterval(() => setActive((a) => Math.min(a + 1, steps.length - 1)), 800);
-    return () => clearInterval(t);
-  }, []);
+  const runDetection = async (forcedCount?: number) => {
+    if (!colour || !kibbe || !image) return;
+    setPhase("detect");
+    try {
+      const r = await callClaude<{ itemCount: number; items: Detected[] }>({
+        system: `You are analysing a flat-lay photo of clothing items laid out on a surface. Your job is to identify and count EVERY individual clothing item visible in the image — do not miss any. Be thorough: scan the entire image systematically from top-left to bottom-right. Count items before responding to make sure you haven't missed any. Each item should be a distinct piece of clothing. If items are partially overlapping, still count each one separately.\n\nReturn ONLY valid JSON:\n{\n  "itemCount": number,\n  "items": [\n    {\n      "id": number,\n      "category": "Top" | "Bottom" | "Dress" | "Outerwear" | "Shoes" | "Accessories",\n      "colour": string,\n      "colourHex": string,\n      "description": string (max 4 words),\n      "position": "describe where in the image this item is located, e.g. top-left, center, bottom-right"\n    }\n  ]\n}`,
+        user: forcedCount
+          ? `The user says there are ${forcedCount} items in this photo. Look more carefully and find all ${forcedCount} items.`
+          : `Identify every clothing item in this flat-lay.`,
+        imageBase64: image.data,
+        imageMediaType: image.mime,
+      });
+      setDetected(r.items || []);
+      setPhase("review");
+    } catch (e) {
+      toast(((e as Error).message || "Unknown error").slice(0, 100));
+      setPhase("review");
+    }
+  };
+
+  const runScoring = async () => {
+    if (!colour || !kibbe || !image) return;
+    setPhase("score");
+    setItems([]);
+    for (const d of detected) {
+      try {
+        const r = await callClaude<Omit<WardrobeItem, "id" | "thumb">>({
+          system: `You are a fashion analyst expert in colour theory and Kibbe styling. Score one specific item from a flat-lay photo against the user's colour season and Kibbe type. Return ONLY valid JSON:\n{\n  "category": "${d.category}",\n  "colour": "${d.colour}",\n  "colourHex": "${d.colourHex}",\n  "paletteScore": number (0-100),\n  "kibbeScore": number (0-100),\n  "paletteNote": string,\n  "kibbeNote": string\n}`,
+          user: `User colour season: ${colour.season}. Kibbe type: ${kibbe.type}. Score the item described as "${d.description}" (${d.category}, ${d.colour}) located at ${d.position}.`,
+          imageBase64: image.data,
+          imageMediaType: image.mime,
+        });
+        setItems((arr) => [...arr, { ...r, id: crypto.randomUUID(), thumb: image.url, category: d.category, colour: d.colour, colourHex: r.colourHex || d.colourHex || "#888" }]);
+      } catch (e) {
+        toast(((e as Error).message || "Unknown error").slice(0, 100));
+        break;
+      }
+    }
+    setPhase("done");
+    setTimeout(onDone, 500);
+  };
 
   useEffect(() => {
     if (startedRef.current) return;
     startedRef.current = true;
-    setItems([]);
     if (!colour || !kibbe || !image) {
       const t = setTimeout(onDone, 1200);
       return () => clearTimeout(t);
     }
-    (async () => {
-      // Simulated detection: run API Call 4 once per detected item, all on
-      // the same uploaded flat-lay image. The model returns one item's data
-      // per call; we run a few to mimic multi-item detection.
-      const detections = 4;
-      for (let i = 0; i < detections; i++) {
-        try {
-          const r = await callClaude<Omit<WardrobeItem, "id" | "thumb">>({
-            system: `You are a fashion analyst expert in colour theory and Kibbe styling. Look at this flat-lay photo and pick item #${i + 1} (different from the others). Analyse it against the user's colour season and Kibbe type. Return ONLY valid JSON for that single item:\n{\n  "category": "Top" | "Bottom" | "Dress" | "Outerwear" | "Shoes" | "Accessories",\n  "colour": string,\n  "colourHex": string,\n  "paletteScore": number (0-100),\n  "kibbeScore": number (0-100),\n  "paletteNote": string,\n  "kibbeNote": string\n}`,
-            user: `User colour season: ${colour.season}. Kibbe type: ${kibbe.type}. Analyse item ${i + 1} from this flat-lay.`,
-            imageBase64: image.data,
-            imageMediaType: image.mime,
-          });
-          setItems((arr) => [...arr, { ...r, id: crypto.randomUUID(), thumb: image.url, colourHex: r.colourHex || "#888" }]);
-        } catch (e) {
-          toast(((e as Error).message || "Unknown error").slice(0, 100));
-          break;
-        }
-      }
-      setTimeout(onDone, 600);
-    })();
-  }, [image, colour, kibbe, onDone, setItems]);
+    runDetection();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
+  if (phase === "review") {
+    return (
+      <div className="screen dark">
+        <div className="eyebrow">Detection check</div>
+        <h1 className="h1">We found {detected.length} items</h1>
+        <div style={{ marginTop: 8, color: "#aaa", fontSize: 14 }}>Does that look right?</div>
+        <div style={{ marginTop: 16, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+          {detected.map((d) => (
+            <div key={d.id} style={{ background: "#1a1a1a", padding: 10, fontSize: 12 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <span style={{ width: 12, height: 12, background: d.colourHex, display: "inline-block" }} />
+                <span style={{ color: "#fff", fontWeight: 700 }}>{d.category}</span>
+              </div>
+              <div style={{ color: "#aaa", marginTop: 4 }}>{d.description}</div>
+              <div style={{ color: "#666", marginTop: 2, fontSize: 10 }}>{d.position}</div>
+            </div>
+          ))}
+        </div>
+        <div style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: 10 }}>
+          <button className="btn btn-primary-light" onClick={runScoring}>Yes, continue</button>
+          <button className="btn" style={{ background: "#1a1a1a", color: "#fff" }} onClick={() => setPhase("manual")}>I can see more</button>
+        </div>
+      </div>
+    );
+  }
+
+  if (phase === "manual") {
+    return (
+      <div className="screen dark">
+        <div className="eyebrow">Recount</div>
+        <h1 className="h1">How many items are in the photo?</h1>
+        <input
+          type="number"
+          min={1}
+          value={manualCount}
+          onChange={(e) => setManualCount(e.target.value)}
+          placeholder="e.g. 6"
+          style={{ marginTop: 18, width: "100%", padding: "14px 16px", background: "#1a1a1a", border: "1px solid #333", color: "#fff", fontSize: 16 }}
+        />
+        <div style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: 10 }}>
+          <button
+            className={`btn ${manualCount ? "btn-primary-light" : "btn-disabled"}`}
+            disabled={!manualCount}
+            onClick={() => { startedRef.current = true; runDetection(Number(manualCount)); }}
+          >
+            Re-analyse
+          </button>
+          <button className="btn" style={{ background: "#1a1a1a", color: "#fff" }} onClick={() => setPhase("review")}>Cancel</button>
+        </div>
+      </div>
+    );
+  }
+
+  const label = phase === "detect" ? "Detecting items" : phase === "score" ? `Scoring item ${items.length + 1} of ${detected.length}` : "Done";
   return (
     <div className="screen dark">
       <div className="eyebrow">Analysing flat-lay</div>
-      <h1 className="h1">Detecting & scoring</h1>
+      <h1 className="h1">{phase === "detect" ? "Finding every item…" : "Scoring each item…"}</h1>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10, marginTop: 16 }}>
-        {Array.from({ length: 6 }).map((_, i) => {
-          const detected = i < items.length;
+        {Array.from({ length: Math.max(6, detected.length) }).map((_, i) => {
+          const isDetected = i < items.length;
           return (
             <div
               key={i}
               style={{
                 aspectRatio: "1",
-                background: detected ? "#1a2a0a" : "#1a1a1a",
+                background: isDetected ? "#1a2a0a" : "#1a1a1a",
                 position: "relative",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
               }}
             >
-              <i className="ti ti-shirt" style={{ fontSize: 26, color: detected ? "var(--color-primary)" : "rgba(255,255,255,0.18)" }} />
-              {detected && (
+              <i className="ti ti-shirt" style={{ fontSize: 26, color: isDetected ? "var(--color-primary)" : "rgba(255,255,255,0.18)" }} />
+              {isDetected && (
                 <span style={{ position: "absolute", top: 6, right: 6, width: 6, height: 6, borderRadius: "50%", background: "var(--color-primary)" }} />
               )}
             </div>
           );
         })}
       </div>
-      <div style={{ marginTop: 24, display: "flex", flexDirection: "column", gap: 10 }}>
-        {steps.map((s, i) => (
-          <div key={s} style={{ display: "flex", gap: 10, alignItems: "center" }}>
-            <i className={`ti ${i < active ? "ti-check" : i === active ? "ti-loader-2" : "ti-circle"}`} style={{
-              color: i < active ? "var(--color-primary)" : i === active ? "#fff" : "#444", fontSize: 16,
-            }} />
-            <div style={{ color: i === active ? "#fff" : i < active ? "#aaa" : "#666", fontWeight: i === active ? 700 : 400, fontSize: 14 }}>{s}</div>
-          </div>
-        ))}
+      <div style={{ marginTop: 24, color: "#aaa", fontSize: 14, display: "flex", alignItems: "center", gap: 8 }}>
+        <i className="ti ti-loader-2" />
+        {label}
       </div>
     </div>
   );
