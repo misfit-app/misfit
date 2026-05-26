@@ -1175,13 +1175,24 @@ function ScreenWardrobe({ items, onAdd }: { items: WardrobeItem[]; onAdd: () => 
 }
 
 function ItemCard({ item, onRemove }: { item: WardrobeItem; onRemove?: () => void }) {
+  const [imgFailed, setImgFailed] = useState(false);
+  const showImg = item.thumb && !imgFailed;
   return (
     <div style={{ background: "#fff", border: "1px solid #ececeb", padding: 10, position: "relative" }}>
       {onRemove && (
-        <button onClick={onRemove} style={{ position: "absolute", top: 4, right: 6, fontSize: 16, color: "#888" }}>×</button>
+        <button onClick={onRemove} style={{ position: "absolute", top: 4, right: 6, fontSize: 16, color: "#888", zIndex: 2, background: "rgba(255,255,255,0.8)", width: 22, height: 22, borderRadius: "50%" }}>×</button>
       )}
-      <div style={{ background: item.colourHex, height: 110, display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <i className="ti ti-shirt" style={{ fontSize: 38, color: "rgba(255,255,255,0.7)" }} />
+      <div style={{ background: item.colourHex, aspectRatio: "3 / 4", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+        {showImg ? (
+          <img
+            src={item.thumb}
+            alt={`${item.colour} ${item.category}`}
+            onError={() => setImgFailed(true)}
+            style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+          />
+        ) : (
+          <i className="ti ti-shirt" style={{ fontSize: 38, color: "rgba(255,255,255,0.7)" }} />
+        )}
       </div>
       <div style={{ fontSize: 12, marginTop: 8, fontWeight: 600 }}>{item.colour} {item.category}</div>
       <div style={{ display: "flex", gap: 4, marginTop: 6 }}>
@@ -1200,6 +1211,35 @@ function ItemCard({ item, onRemove }: { item: WardrobeItem; onRemove?: () => voi
       </div>
     </div>
   );
+}
+
+// Crop a region from a base64 image data URL. bbox is in 0..1 fractional coords.
+async function cropFromImage(
+  imageUrl: string,
+  bbox: { x: number; y: number; w: number; h: number },
+): Promise<string> {
+  const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const i = new Image();
+    i.onload = () => resolve(i);
+    i.onerror = () => reject(new Error("crop image load failed"));
+    i.src = imageUrl;
+  });
+  const W = img.naturalWidth;
+  const H = img.naturalHeight;
+  // Clamp + pad ~4% for breathing room
+  const pad = 0.04;
+  const x = Math.max(0, (bbox.x - pad)) * W;
+  const y = Math.max(0, (bbox.y - pad)) * H;
+  const w = Math.min(1 - bbox.x + pad, bbox.w + pad * 2) * W;
+  const h = Math.min(1 - bbox.y + pad, bbox.h + pad * 2) * H;
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(w));
+  canvas.height = Math.max(1, Math.round(h));
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return imageUrl;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(img, x, y, w, h, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL("image/jpeg", 0.9);
 }
 
 function Screen12({ onFlatlay, onSingle }: { onFlatlay: () => void; onSingle: () => void }) {
