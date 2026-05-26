@@ -157,6 +157,7 @@ function App() {
   // Wardrobe
   const [wardrobe, setWardrobe] = useState<WardrobeItem[]>([]);
   const [pendingItems, setPendingItems] = useState<WardrobeItem[]>([]);
+  const [flatlayImage, setFlatlayImage] = useState<{ data: string; mime: string; url: string } | null>(null);
 
   // Confirmation states for screens 06/07
   const [colourConfirmed, setColourConfirmed] = useState<Record<string, boolean>>({});
