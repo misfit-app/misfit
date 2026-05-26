@@ -219,8 +219,9 @@ function App() {
       });
       setMeaning(m);
       routeAfterAnalysis(c, k);
-    } catch {
-      toast("Something went wrong — tap to try again.", {
+    } catch (e) {
+      const msg = (e as Error).message || "Unknown error";
+      toast(msg.slice(0, 100), {
         action: { label: "Retry", onClick: () => fireAnalysis() },
       });
       goto("04a");
