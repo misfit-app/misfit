@@ -284,7 +284,7 @@ function App() {
               type: knownKibbe,
               confidence: "clear",
               alternateType: null,
-              features: { boneStructure: "—", verticalLine: "—", fleshDistribution: "—", overallImpression: "—" },
+              features: { boneStructure: "—", verticalLine: "—", bodyFlesh: "—", overallImpression: "—" },
               reasoning: "User-provided.",
             });
             goto("11");
