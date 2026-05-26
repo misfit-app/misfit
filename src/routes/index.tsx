@@ -93,6 +93,22 @@ const KIBBE_BY_GROUP: Record<string, string[]> = {
   Romantic: ["Romantic", "Theatrical Romantic"],
 };
 
+const STRICT_SCORING_PROMPT = `You are a strict and honest colour season and Kibbe analyst. Score each wardrobe item critically against the user's specific season and type. Do not default to high scores — most wardrobes contain items that don't work well. Use this scoring guide:
+
+Palette score:
+- 85-100%: colour is a hero colour directly from the season palette
+- 65-84%: colour works but is not ideal — adjacent or neutral
+- 40-64%: colour is outside the palette but wearable in small doses
+- 0-39%: colour actively clashes with the season — avoid
+
+Kibbe score:
+- 85-100%: silhouette, structure and fabric weight perfectly match the type
+- 65-84%: mostly compatible with minor conflicts
+- 40-64%: some elements work, some don't
+- 0-39%: silhouette or structure actively works against the type
+
+Be specific in paletteNote and kibbeNote — explain exactly why the score is what it is in one short sentence each.`;
+
 // ──────────────────────────────────────────────────────────────────────────
 // API helper
 async function callClaude<T>(payload: {
@@ -1175,13 +1191,24 @@ function ScreenWardrobe({ items, onAdd }: { items: WardrobeItem[]; onAdd: () => 
 }
 
 function ItemCard({ item, onRemove }: { item: WardrobeItem; onRemove?: () => void }) {
+  const [imgFailed, setImgFailed] = useState(false);
+  const showImg = item.thumb && !imgFailed;
   return (
     <div style={{ background: "#fff", border: "1px solid #ececeb", padding: 10, position: "relative" }}>
       {onRemove && (
-        <button onClick={onRemove} style={{ position: "absolute", top: 4, right: 6, fontSize: 16, color: "#888" }}>×</button>
+        <button onClick={onRemove} style={{ position: "absolute", top: 4, right: 6, fontSize: 16, color: "#888", zIndex: 2, background: "rgba(255,255,255,0.8)", width: 22, height: 22, borderRadius: "50%" }}>×</button>
       )}
-      <div style={{ background: item.colourHex, height: 110, display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <i className="ti ti-shirt" style={{ fontSize: 38, color: "rgba(255,255,255,0.7)" }} />
+      <div style={{ background: item.colourHex, aspectRatio: "3 / 4", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+        {showImg ? (
+          <img
+            src={item.thumb}
+            alt={`${item.colour} ${item.category}`}
+            onError={() => setImgFailed(true)}
+            style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+          />
+        ) : (
+          <i className="ti ti-shirt" style={{ fontSize: 38, color: "rgba(255,255,255,0.7)" }} />
+        )}
       </div>
       <div style={{ fontSize: 12, marginTop: 8, fontWeight: 600 }}>{item.colour} {item.category}</div>
       <div style={{ display: "flex", gap: 4, marginTop: 6 }}>
@@ -1200,6 +1227,35 @@ function ItemCard({ item, onRemove }: { item: WardrobeItem; onRemove?: () => voi
       </div>
     </div>
   );
+}
+
+// Crop a region from a base64 image data URL. bbox is in 0..1 fractional coords.
+async function cropFromImage(
+  imageUrl: string,
+  bbox: { x: number; y: number; w: number; h: number },
+): Promise<string> {
+  const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const i = new Image();
+    i.onload = () => resolve(i);
+    i.onerror = () => reject(new Error("crop image load failed"));
+    i.src = imageUrl;
+  });
+  const W = img.naturalWidth;
+  const H = img.naturalHeight;
+  // Clamp + pad ~4% for breathing room
+  const pad = 0.04;
+  const x = Math.max(0, (bbox.x - pad)) * W;
+  const y = Math.max(0, (bbox.y - pad)) * H;
+  const w = Math.min(1 - bbox.x + pad, bbox.w + pad * 2) * W;
+  const h = Math.min(1 - bbox.y + pad, bbox.h + pad * 2) * H;
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(w));
+  canvas.height = Math.max(1, Math.round(h));
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return imageUrl;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(img, x, y, w, h, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL("image/jpeg", 0.9);
 }
 
 function Screen12({ onFlatlay, onSingle }: { onFlatlay: () => void; onSingle: () => void }) {
@@ -1313,8 +1369,8 @@ function Screen12Single({
     setLoading(true);
     try {
       const r = await callClaude<Omit<WardrobeItem, "id" | "thumb">>({
-        system: `You are a fashion analyst expert in colour theory and Kibbe styling. Analyse a clothing item photo against the user's colour season and Kibbe type. The user already labelled the category as "${category}" — use it. Return ONLY valid JSON:\n{\n  "category": "${category}",\n  "colour": string,\n  "colourHex": string,\n  "paletteScore": number (0-100),\n  "kibbeScore": number (0-100),\n  "paletteNote": string,\n  "kibbeNote": string\n}`,
-        user: `User colour season: ${colour.season}. Kibbe type: ${kibbe.type}. Analyse this ${category}.`,
+        system: `${STRICT_SCORING_PROMPT}\n\nThe user already labelled the category as "${category}" — use it. Return ONLY valid JSON:\n{\n  "category": "${category}",\n  "colour": string,\n  "colourHex": string,\n  "paletteScore": number (0-100),\n  "kibbeScore": number (0-100),\n  "paletteNote": string (one short sentence),\n  "kibbeNote": string (one short sentence)\n}`,
+        user: `User colour season: ${colour.season}. Kibbe type: ${kibbe.type}. Score this ${category} critically.`,
         imageBase64: img.data,
         imageMediaType: img.mime,
       });
@@ -1392,6 +1448,7 @@ function Screen14({
     colourHex: string;
     description: string;
     position: string;
+    bbox?: { x: number; y: number; w: number; h: number };
   };
   type Phase = "detect" | "review" | "manual" | "score" | "done";
   const [phase, setPhase] = useState<Phase>("detect");
@@ -1404,7 +1461,7 @@ function Screen14({
     setPhase("detect");
     try {
       const r = await callClaude<{ itemCount: number; items: Detected[] }>({
-        system: `You are analysing a flat-lay photo of clothing items laid out on a surface. Your job is to identify and count EVERY individual clothing item visible in the image — do not miss any. Be thorough: scan the entire image systematically from top-left to bottom-right. Count items before responding to make sure you haven't missed any. Each item should be a distinct piece of clothing. If items are partially overlapping, still count each one separately.\n\nReturn ONLY valid JSON:\n{\n  "itemCount": number,\n  "items": [\n    {\n      "id": number,\n      "category": "Top" | "Bottom" | "Dress" | "Outerwear" | "Shoes" | "Accessories",\n      "colour": string,\n      "colourHex": string,\n      "description": string (max 4 words),\n      "position": "describe where in the image this item is located, e.g. top-left, center, bottom-right"\n    }\n  ]\n}`,
+        system: `You are analysing a flat-lay photo of clothing items laid out on a surface. Your job is to identify and count EVERY individual clothing item visible in the image — do not miss any. Be thorough: scan the entire image systematically from top-left to bottom-right. Count items before responding. Each item should be a distinct piece of clothing. If items are partially overlapping, still count each one separately.\n\nFor EACH item, also return a tight bounding box around it in fractional image coordinates (0 = top/left edge, 1 = bottom/right edge). Be accurate — the box should hug the item.\n\nReturn ONLY valid JSON:\n{\n  "itemCount": number,\n  "items": [\n    {\n      "id": number,\n      "category": "Top" | "Bottom" | "Dress" | "Outerwear" | "Shoes" | "Accessories",\n      "colour": string,\n      "colourHex": string,\n      "description": string (max 4 words),\n      "position": "e.g. top-left, center, bottom-right",\n      "bbox": { "x": number, "y": number, "w": number, "h": number }\n    }\n  ]\n}`,
         user: forcedCount
           ? `The user says there are ${forcedCount} items in this photo. Look more carefully and find all ${forcedCount} items.`
           : `Identify every clothing item in this flat-lay.`,
@@ -1426,12 +1483,20 @@ function Screen14({
     for (const d of detected) {
       try {
         const r = await callClaude<Omit<WardrobeItem, "id" | "thumb">>({
-          system: `You are a fashion analyst expert in colour theory and Kibbe styling. Score one specific item from a flat-lay photo against the user's colour season and Kibbe type. Return ONLY valid JSON:\n{\n  "category": "${d.category}",\n  "colour": "${d.colour}",\n  "colourHex": "${d.colourHex}",\n  "paletteScore": number (0-100),\n  "kibbeScore": number (0-100),\n  "paletteNote": string,\n  "kibbeNote": string\n}`,
+          system: `${STRICT_SCORING_PROMPT}\n\nScore one specific item from a flat-lay photo. Return ONLY valid JSON:\n{\n  "category": "${d.category}",\n  "colour": "${d.colour}",\n  "colourHex": "${d.colourHex}",\n  "paletteScore": number (0-100),\n  "kibbeScore": number (0-100),\n  "paletteNote": string (one short sentence),\n  "kibbeNote": string (one short sentence)\n}`,
           user: `User colour season: ${colour.season}. Kibbe type: ${kibbe.type}. Score the item described as "${d.description}" (${d.category}, ${d.colour}) located at ${d.position}.`,
           imageBase64: image.data,
           imageMediaType: image.mime,
         });
-        setItems((arr) => [...arr, { ...r, id: crypto.randomUUID(), thumb: image.url, category: d.category, colour: d.colour, colourHex: r.colourHex || d.colourHex || "#888" }]);
+        let thumb = image.url;
+        if (d.bbox && typeof d.bbox.x === "number" && typeof d.bbox.w === "number") {
+          try {
+            thumb = await cropFromImage(image.url, d.bbox);
+          } catch {
+            thumb = image.url;
+          }
+        }
+        setItems((arr) => [...arr, { ...r, id: crypto.randomUUID(), thumb, category: d.category, colour: d.colour, colourHex: r.colourHex || d.colourHex || "#888" }]);
       } catch (e) {
         toast(((e as Error).message || "Unknown error").slice(0, 100));
         break;
