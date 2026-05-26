@@ -19,7 +19,15 @@ type ColourResult = {
   season: string;
   confidence: Confidence;
   alternateSeason: string | null;
-  features: { skinUndertone: string; eyeColour: string; hairColour: string };
+  features: {
+    skinUndertone: string;
+    skinUndertoneOptions?: string[];
+    eyeColour: string;
+    eyeColourOptions?: string[];
+    hairColour: string;
+    hairColourOptions?: string[];
+  };
+  featureSwatches?: { skinUndertone: string; eyeColour: string; hairColour: string };
   palette: string[];
   reasoning: string;
 };
@@ -177,7 +185,7 @@ function App() {
       } else if (selfie) {
         tasks.push(
           callClaude<ColourResult>({
-            system: `You are an expert colour season analyst trained in 12-season and 16-season colour theory. Analyse the portrait photo — focus only on natural features: skin undertone, eye colour, natural hair colour. DO NOT let clothing colour influence your assessment. Return ONLY valid JSON, no other text:\n{\n  "season": string,\n  "confidence": "clear" | "borderline" | "unclear",\n  "alternateSeason": string | null,\n  "features": {\n    "skinUndertone": string,\n    "eyeColour": string,\n    "hairColour": string\n  },\n  "palette": [array of 6 hex colour codes],\n  "reasoning": string\n}`,
+            system: `You are an expert colour season analyst trained in 12-season and 16-season colour theory. Analyse the portrait photo — focus only on natural features: skin undertone, eye colour, natural hair colour. DO NOT let clothing colour influence your assessment.\n\nFor each feature, return your best reading PLUS 3-4 ADJACENT alternatives that are plausible given what you see — not the full range of all possibilities. Think of it as a confidence range: options the person might reasonably correct you to. For example, if you read Medium brown hair, offer Light brown / Dark blonde / Dark brown — not Platinum blonde or Black. If you read Warm undertone, offer Neutral-warm / Neutral — not Cool or Olive. The original reading should NOT appear in the options array (only the alternatives).\n\nAllowed values:\n- Skin undertone: Warm | Cool | Neutral | Neutral-warm | Neutral-cool | Olive\n- Eye colour: Blue | Blue-grey | Grey | Green | Hazel-green | Hazel-brown | Light brown | Medium brown | Dark brown | Black-brown\n- Hair colour: Platinum blonde | Light blonde | Dark blonde | Light brown | Medium brown | Dark brown | Black | Red | Auburn\n\nAlso return a representative hex colour for each feature based on what you actually see in the photo (e.g. warm peachy skin = #E8B89A, cool = #C8BAD8, olive = #8B9B6A; eye colour hex matching the iris; hair colour hex matching the natural hair).\n\nReturn ONLY valid JSON, no other text:\n{\n  "season": string,\n  "confidence": "clear" | "borderline" | "unclear",\n  "alternateSeason": string | null,\n  "features": {\n    "skinUndertone": string,\n    "skinUndertoneOptions": [3-4 adjacent strings],\n    "eyeColour": string,\n    "eyeColourOptions": [3-4 adjacent strings],\n    "hairColour": string,\n    "hairColourOptions": [3-4 adjacent strings]\n  },\n  "featureSwatches": {\n    "skinUndertone": string (hex),\n    "eyeColour": string (hex),\n    "hairColour": string (hex)\n  },\n  "palette": [array of 6 hex colour codes],\n  "reasoning": string\n}`,
             user: "Please analyse the colour season from this portrait photo.",
             imageBase64: selfie.data,
             imageMediaType: selfie.mime,
@@ -755,9 +763,28 @@ function Screen06({
 }) {
   const [editing, setEditing] = useState<string | null>(null);
   const rows = [
-    { key: "skin", label: "Skin undertone", value: colour.features.skinUndertone, desc: "Warm / cool / neutral cast" },
-    { key: "eye", label: "Eye colour", value: colour.features.eyeColour, swatch: colour.palette[0] },
-    { key: "hair", label: "Natural hair", value: colour.features.hairColour, swatch: colour.palette[2] },
+    {
+      key: "skin",
+      label: "Skin undertone",
+      value: colour.features.skinUndertone,
+      desc: "Warm / cool / neutral cast",
+      swatch: colour.featureSwatches?.skinUndertone,
+      options: colour.features.skinUndertoneOptions ?? [],
+    },
+    {
+      key: "eye",
+      label: "Eye colour",
+      value: colour.features.eyeColour,
+      swatch: colour.featureSwatches?.eyeColour ?? colour.palette[0],
+      options: colour.features.eyeColourOptions ?? [],
+    },
+    {
+      key: "hair",
+      label: "Natural hair",
+      value: colour.features.hairColour,
+      swatch: colour.featureSwatches?.hairColour ?? colour.palette[2],
+      options: colour.features.hairColourOptions ?? [],
+    },
   ];
   const allOk = rows.every((r) => confirmed[r.key]);
 
@@ -777,7 +804,7 @@ function Screen06({
             editing={editing === r.key}
             onEdit={() => setEditing(editing === r.key ? null : r.key)}
             onToggle={() => setConfirmed((c) => ({ ...c, [r.key]: !c[r.key] }))}
-            options={editing === r.key ? ["Warm", "Cool", "Neutral", "Olive"] : undefined}
+            options={editing === r.key ? r.options : undefined}
             onPick={() => { setEditing(null); setConfirmed((c) => ({ ...c, [r.key]: true })); }}
           />
         ))}
