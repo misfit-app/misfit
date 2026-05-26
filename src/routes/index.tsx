@@ -943,87 +943,54 @@ function Screen07({
   );
 }
 
-function Screen07({
-  kibbe, confirmed, setConfirmed, onContinue,
-}: {
-  kibbe: KibbeResult;
-  confirmed: Record<string, boolean>;
-  setConfirmed: React.Dispatch<React.SetStateAction<Record<string, boolean>>>;
-  onContinue: () => void;
-}) {
-  const [editing, setEditing] = useState<string | null>(null);
-  const [overrides, setOverrides] = useState<Record<string, string>>({});
-  const rows = [
-    {
-      key: "bone",
-      label: "Bone structure",
-      value: overrides.bone ?? kibbe.features.boneStructure,
-      options: kibbe.features.boneStructureOptions ?? [],
-    },
-    {
-      key: "flesh",
-      label: "Body flesh",
-      value: overrides.flesh ?? kibbe.features.bodyFlesh,
-      options: kibbe.features.bodyFleshOptions ?? [],
-    },
-    {
-      key: "line",
-      label: "Vertical line",
-      value: overrides.line ?? kibbe.features.verticalLine,
-      options: kibbe.features.verticalLineOptions ?? [],
-    },
-  ];
-  const allOk = rows.every((r) => confirmed[r.key]);
-  return (
-    <div className="screen dark">
-      <div className="eyebrow">kibbe · check my read</div>
-      <h1 className="h1">Does this look right?</h1>
-      <div style={{ marginTop: 20 }}>
-        {rows.map((r) => (
-          <CheckRow
-            key={r.key}
-            label={r.label}
-            value={r.value}
-            confirmed={!!confirmed[r.key]}
-            editing={editing === r.key}
-            onEdit={() => setEditing(editing === r.key ? null : r.key)}
-            onToggle={() => setConfirmed((c) => ({ ...c, [r.key]: !c[r.key] }))}
-            options={editing === r.key ? r.options : undefined}
-            onPick={(v) => {
-              setOverrides((o) => ({ ...o, [r.key]: v }));
-              setEditing(null);
-              setConfirmed((c) => ({ ...c, [r.key]: true }));
-            }}
-          />
-        ))}
-      </div>
-      <div style={{ marginTop: "auto" }}>
-        <div style={{ fontSize: 12, color: "var(--color-grey)", textAlign: "center", padding: "12px 0" }}>
-          {editing ? "Re-analysing with your correction…" : "Tap any row to correct it."}
-        </div>
-        <button
-          className={`btn ${allOk ? "btn-primary-dark" : "btn-disabled"}`}
-          disabled={!allOk}
-          onClick={onContinue}
-        >
-          Confirm & find my type
-        </button>
-      </div>
-    </div>
-  );
-}
-
 function ConfBadge({ c }: { c: Confidence }) {
   const map = { clear: "badge-clear", borderline: "badge-borderline", unclear: "badge-unclear" } as const;
   return <span className={`badge ${map[c]}`}>{c}</span>;
 }
 
-function Screen08({ colour, kibbe, onContinue }: { colour: ColourResult; kibbe: KibbeResult; onContinue: () => void }) {
+function KeywordPills({ items, dark }: { items: string[]; dark?: boolean }) {
   return (
-    <div className="screen" style={{ padding: 0 }}>
+    <div style={{ marginTop: 12, display: "flex", gap: 6, flexWrap: "wrap" }}>
+      {items.map((k) => (
+        <span
+          key={k}
+          style={{
+            display: "inline-block",
+            padding: "4px 10px",
+            borderRadius: 999,
+            fontSize: 10,
+            letterSpacing: "0.08em",
+            textTransform: "uppercase",
+            fontWeight: 700,
+            background: dark ? "#1f1f1f" : "#f0f0eb",
+            color: dark ? "var(--color-primary)" : "#333",
+          }}
+        >
+          {k}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function Screen08({
+  colour,
+  kibbe,
+  meaning,
+  loading,
+  onContinue,
+}: {
+  colour: ColourResult;
+  kibbe: KibbeResult;
+  meaning: StyleMeaning | null;
+  loading: boolean;
+  onContinue: () => void;
+}) {
+  return (
+    <div className="screen" style={{ padding: 0, minHeight: "100vh", display: "flex", flexDirection: "column" }}>
       <div className="eyebrow" style={{ color: "var(--color-grey)", padding: "20px 20px 0" }}>Your results</div>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", marginTop: 16 }}>
-        <div style={{ background: "var(--color-dark)", color: "var(--color-cream)", padding: 20, minHeight: 360 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", marginTop: 16, flex: 1, alignItems: "stretch" }}>
+        <div style={{ background: "var(--color-dark)", color: "var(--color-cream)", padding: 20, minHeight: "100%" }}>
           <div className="eyebrow">Kibbe</div>
           <div className="serif-italic" style={{ fontSize: 28, lineHeight: 1.1, marginTop: 10 }}>{kibbe.type}</div>
           <div style={{ marginTop: 12 }}><ConfBadge c={kibbe.confidence} /></div>
@@ -1032,17 +999,19 @@ function Screen08({ colour, kibbe, onContinue }: { colour: ColourResult; kibbe: 
               Between {kibbe.type} & {kibbe.alternateType} — proportions lean either way.
             </div>
           )}
-          <div style={{ marginTop: 14, fontSize: 13, color: "#bbb" }}>{kibbe.features.overallImpression}</div>
-          <div style={{ marginTop: 14, display: "flex", gap: 6, flexWrap: "wrap" }}>
-            <span className="chip" style={{ background: "#1f1f1f", color: "#c8e600" }}>{kibbe.features.boneStructure?.split(" ")[0]}</span>
-            <span className="chip" style={{ background: "#1f1f1f", color: "#c8e600" }}>{kibbe.features.verticalLine?.split(" ")[0]}</span>
+          <div style={{ marginTop: 14, fontSize: 13, color: "#ddd", lineHeight: 1.5 }}>
+            {loading && !meaning ? "Reading your style…" : meaning?.kibbeDescription || kibbe.features.overallImpression}
           </div>
+          {meaning?.kibbeKeywords && <KeywordPills items={meaning.kibbeKeywords} dark />}
         </div>
-        <div style={{ background: "#fff", padding: 20, minHeight: 360 }}>
+        <div style={{ background: "#fff", padding: 20, minHeight: "100%" }}>
           <div className="eyebrow light">Colour</div>
           <div className="serif-italic" style={{ fontSize: 26, lineHeight: 1.1, marginTop: 10 }}>{colour.season}</div>
           <div style={{ marginTop: 12 }}><ConfBadge c={colour.confidence} /></div>
-          <div style={{ marginTop: 14, fontSize: 13, color: "#555" }}>{colour.features.skinUndertone}</div>
+          <div style={{ marginTop: 14, fontSize: 13, color: "#555", lineHeight: 1.5 }}>
+            {loading && !meaning ? "Reading your palette…" : meaning?.colourDescription || colour.features.skinUndertone}
+          </div>
+          {meaning?.colourKeywords && <KeywordPills items={meaning.colourKeywords} />}
           <div style={{ marginTop: 14, display: "flex", flexWrap: "wrap", gap: 8 }}>
             {colour.palette.slice(0, 6).map((c) => (
               <div key={c} className="swatch" style={{ background: c }} />
@@ -1050,8 +1019,14 @@ function Screen08({ colour, kibbe, onContinue }: { colour: ColourResult; kibbe: 
           </div>
         </div>
       </div>
-      <div style={{ background: "#fff", padding: 20, marginTop: "auto" }}>
-        <button className="btn btn-primary-dark" onClick={onContinue}>What does this mean?</button>
+      <div style={{ background: "#fff", padding: 20 }}>
+        <button
+          className={`btn ${meaning ? "btn-primary-dark" : "btn-disabled"}`}
+          disabled={!meaning}
+          onClick={onContinue}
+        >
+          {meaning ? "What does this mean?" : "Generating…"}
+        </button>
       </div>
     </div>
   );
