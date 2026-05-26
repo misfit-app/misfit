@@ -134,6 +134,35 @@ function fileToBase64(file: File): Promise<{ data: string; mime: string; url: st
   });
 }
 
+// For flat-lay: keep full resolution, but cap longest side at 2000px so we
+// don't hit API payload limits. Uses bicubic-quality canvas downscale.
+async function fileToBase64Flatlay(
+  file: File,
+): Promise<{ data: string; mime: string; url: string }> {
+  const original = await fileToBase64(file);
+  const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const i = new Image();
+    i.onload = () => resolve(i);
+    i.onerror = () => reject(new Error("Could not load image"));
+    i.src = original.url;
+  });
+  const longest = Math.max(img.naturalWidth, img.naturalHeight);
+  if (longest <= 2000) return original;
+  const scale = 2000 / longest;
+  const w = Math.round(img.naturalWidth * scale);
+  const h = Math.round(img.naturalHeight * scale);
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return original;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(img, 0, 0, w, h);
+  const url = canvas.toDataURL("image/jpeg", 0.95);
+  return { data: url.split(",")[1] || "", mime: "image/jpeg", url };
+}
+
 // ──────────────────────────────────────────────────────────────────────────
 function App() {
   const [screen, setScreen] = useState<Screen>("01");
