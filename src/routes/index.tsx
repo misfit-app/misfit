@@ -407,7 +407,18 @@ function App() {
     }} onCancel={() => goto("12")} />; break;
     case "13": content = <Screen13 onPhoto={(img) => { setFlatlayImage(img); goto("14"); }} />; break;
     case "14": content = <Screen14 image={flatlayImage} items={pendingItems} setItems={setPendingItems} colour={colour} kibbe={kibbe} onDone={() => goto("15")} />; break;
-    case "15": content = <Screen15 items={pendingItems} setItems={setPendingItems} userKibbeType={kibbe?.type} onSave={() => { setWardrobe((w) => [...pendingItems, ...w]); setPendingItems([]); goto("16"); }} />; break;
+    case "15": content = <Screen15 items={pendingItems} setItems={setPendingItems} userKibbeType={kibbe?.type} onSave={() => {
+      const snapshot = pendingItems.map((i) => ({ ...i }));
+      setWardrobe((w) => [...snapshot, ...w]);
+      // Continue any in-flight product-image renders against wardrobe state.
+      for (const it of snapshot) {
+        if (it.rendering) {
+          void renderProductImage(it, (patch) => setWardrobe((w) => w.map((x) => x.id === it.id ? { ...x, ...patch } : x)));
+        }
+      }
+      setPendingItems([]);
+      goto("16");
+    }} />; break;
     case "17": content = colour && kibbe ? <Screen17 colour={colour} kibbe={kibbe} wardrobe={wardrobe} onRetakeColour={() => { setColourKnown(false); goto("04b"); }} onRetakeKibbe={() => { setKibbeKnown(false); goto("04c"); }} /> : null; break;
   }
 
