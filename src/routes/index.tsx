@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/")({
+  ssr: false,
   component: App,
   head: () => ({
     meta: [
@@ -229,7 +230,9 @@ function App() {
   const [meaningLoading, setMeaningLoading] = useState(false);
 
   const goto = (s: Screen) => {
-    window.scrollTo(0, 0);
+    if (typeof window !== "undefined") {
+      window.scrollTo(0, 0);
+    }
     setScreen(s);
   };
 

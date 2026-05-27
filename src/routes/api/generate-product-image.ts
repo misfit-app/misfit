@@ -6,6 +6,20 @@ type Body = {
   itemName?: string;
 };
 
+function toByteStringSafe(value: string): string {
+  return Array.from(value.normalize("NFKD"))
+    .map((char) => {
+      if (/^[\x20-\x7E\n\r\t]$/.test(char)) return char;
+      if (/^[\u2010-\u2015]$/.test(char)) return "-";
+      if (/^[\u2018\u2019]$/.test(char)) return "'";
+      if (/^[\u201C\u201D]$/.test(char)) return '"';
+      return "";
+    })
+    .join("")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 export const Route = createFileRoute("/api/generate-product-image")({
   server: {
     handlers: {
@@ -46,13 +60,7 @@ export const Route = createFileRoute("/api/generate-product-image")({
 
         // Multipart text fields in this runtime must be ByteString-safe.
         // Normalize first, then force plain ASCII so prompt punctuation cannot crash fetch.
-        const safePrompt = body.prompt
-          .normalize("NFKD")
-          .replace(/[\u2010-\u2015]/g, "-")
-          .replace(/[\u2018\u2019]/g, "'")
-          .replace(/[\u201C\u201D]/g, '"')
-          .replace(/[^\x20-\x7E\n\r\t]/g, "")
-          .trim();
+        const safePrompt = toByteStringSafe(body.prompt || "");
 
         if (!safePrompt) {
           return new Response(JSON.stringify({ error: "Invalid prompt" }), {
