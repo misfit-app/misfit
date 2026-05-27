@@ -1281,6 +1281,77 @@ async function cropFromImage(
   return canvas.toDataURL("image/jpeg", 0.9);
 }
 
+// Convert any data URL or remote image into raw base64 PNG (no data: prefix).
+async function toPngBase64(imageUrl: string): Promise<string> {
+  const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const i = new Image();
+    i.crossOrigin = "anonymous";
+    i.onload = () => resolve(i);
+    i.onerror = () => reject(new Error("png convert load failed"));
+    i.src = imageUrl;
+  });
+  const canvas = document.createElement("canvas");
+  canvas.width = img.naturalWidth || 1024;
+  canvas.height = img.naturalHeight || 1024;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("no canvas ctx");
+  ctx.drawImage(img, 0, 0);
+  const url = canvas.toDataURL("image/png");
+  return url.split(",")[1] || "";
+}
+
+function buildProductPrompt(item: Pick<WardrobeItem, "category" | "colour">): string {
+  const cat = (item.category || "").toLowerCase();
+  const c = item.colour || "neutral";
+  if (cat.includes("dress")) {
+    return `Professional fashion e-commerce product photo of a ${c} dress. Clean white background. Ghost mannequin style. No visible mannequin. Soft even studio lighting. Photorealistic, high resolution.`;
+  }
+  if (cat.includes("outerwear") || cat.includes("coat") || cat.includes("jacket")) {
+    return `Professional fashion e-commerce product photo of a ${c} ${cat}. Clean white background. Ghost mannequin style. No visible mannequin. Soft even studio lighting. Photorealistic, high resolution.`;
+  }
+  if (cat.includes("shoe")) {
+    return `Professional fashion e-commerce product photo of ${c} shoes. Clean white background. Side profile view. Soft even lighting. No model. Photorealistic, high resolution.`;
+  }
+  if (cat.includes("accessor") || cat.includes("bag") || cat.includes("jewel")) {
+    return `Professional fashion e-commerce product photo of a ${c} ${cat}. Clean white background. Centred. Soft even studio lighting. Photorealistic, high resolution.`;
+  }
+  if (cat.includes("bottom") || cat.includes("trouser") || cat.includes("pant") || cat.includes("skirt") || cat.includes("jean")) {
+    return `Professional fashion e-commerce product photo of ${c} ${cat}. Clean white background. Flat lay style. No model. Soft even studio lighting. Centred. Photorealistic, high resolution.`;
+  }
+  return `Professional fashion e-commerce product photo of a ${c} ${cat || "garment"}. Clean white background. Soft even studio lighting from above. No model, no hanger, no shadows. The item is centred and fills the frame. Photorealistic, high resolution.`;
+}
+
+// Kicks off product-image generation. On success calls onUpdate with new thumb.
+// On failure silently clears the rendering flag (fallback keeps original thumb).
+async function renderProductImage(
+  item: WardrobeItem,
+  onUpdate: (patch: Partial<WardrobeItem>) => void,
+): Promise<void> {
+  try {
+    const imageBase64 = await toPngBase64(item.thumb);
+    if (!imageBase64) throw new Error("empty png");
+    const res = await fetch("/api/generate-product-image", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        imageBase64,
+        prompt: buildProductPrompt(item),
+        itemName: `${item.colour} ${item.category}`,
+      }),
+    });
+    if (!res.ok) throw new Error(`status ${res.status}`);
+    const data = (await res.json()) as { dataUrl?: string };
+    if (data.dataUrl) {
+      onUpdate({ thumb: data.dataUrl, rendering: false });
+    } else {
+      onUpdate({ rendering: false });
+    }
+  } catch (e) {
+    console.warn("[renderProductImage] fallback to crop", e);
+    onUpdate({ rendering: false });
+  }
+}
+
 function Screen12({ onFlatlay, onSingle }: { onFlatlay: () => void; onSingle: () => void }) {
   return (
     <div className="screen">
