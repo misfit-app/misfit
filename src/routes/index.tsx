@@ -1656,6 +1656,7 @@ function Screen15({
             key={it.id}
             item={it}
             onRemove={() => setItems((arr) => arr.filter((x) => x.id !== it.id))}
+            userKibbeType={userKibbeType}
           />
         ))}
       </div>
