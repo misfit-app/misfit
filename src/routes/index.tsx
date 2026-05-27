@@ -1149,7 +1149,7 @@ function Screen10({ onContinue }: { onContinue: () => void }) {
   );
 }
 
-function ScreenWardrobe({ items, onAdd }: { items: WardrobeItem[]; onAdd: () => void }) {
+function ScreenWardrobe({ items, onAdd, userKibbeType }: { items: WardrobeItem[]; onAdd: () => void; userKibbeType?: string }) {
   const [filter, setFilter] = useState("All");
   const filters = ["All", "Tops", "Bottoms", "Dresses", "Outerwear"];
   const filtered = items.filter((i) => filter === "All" || i.category.toLowerCase().startsWith(filter.toLowerCase().slice(0, -1)));
