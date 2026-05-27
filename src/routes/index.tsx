@@ -93,6 +93,24 @@ const KIBBE_BY_GROUP: Record<string, string[]> = {
   Romantic: ["Romantic", "Theatrical Romantic"],
 };
 
+const KIBBE_ADJACENT: Record<string, string[]> = {
+  "Romantic": ["Theatrical Romantic", "Soft Classic"],
+  "Natural": ["Soft Natural", "Flamboyant Natural"],
+  "Classic": ["Soft Classic", "Dramatic Classic"],
+  "Dramatic": ["Soft Dramatic", "Dramatic Classic"],
+  "Gamine": ["Soft Gamine", "Flamboyant Gamine"],
+};
+function kibbeMatchTone(userType: string | undefined, itemMatch: string): "match" | "adjacent" | "conflict" {
+  if (!userType || !itemMatch) return "conflict";
+  const u = userType.trim();
+  const i = itemMatch.trim();
+  if (u === i) return "match";
+  const adj = KIBBE_ADJACENT[u] || [];
+  const revAdj = Object.entries(KIBBE_ADJACENT).filter(([, v]) => v.includes(u)).map(([k]) => k);
+  if (adj.includes(i) || revAdj.includes(i)) return "adjacent";
+  return "conflict";
+}
+
 const STRICT_SCORING_PROMPT = `You are a strict and honest colour season and Kibbe analyst. Score each wardrobe item critically against the user's specific season, and identify which Kibbe type the item itself naturally represents. Do not default to high scores — most wardrobes contain items that don't work well. Use this scoring guide:
 
 Palette score (against the user's season):
