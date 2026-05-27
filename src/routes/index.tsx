@@ -1205,9 +1205,16 @@ function ScreenWardrobe({ items, onAdd, userKibbeType }: { items: WardrobeItem[]
   );
 }
 
-function ItemCard({ item, onRemove }: { item: WardrobeItem; onRemove?: () => void }) {
+function ItemCard({ item, onRemove, userKibbeType }: { item: WardrobeItem; onRemove?: () => void; userKibbeType?: string }) {
   const [imgFailed, setImgFailed] = useState(false);
   const showImg = item.thumb && !imgFailed;
+  const tone = kibbeMatchTone(userKibbeType, item.kibbeMatch);
+  const kibbeBadgeStyle =
+    tone === "match"
+      ? { background: "#f0f9d0", color: "#3a5200" }
+      : tone === "adjacent"
+        ? { background: "#fff3c0", color: "#7a5500" }
+        : { background: "#f0f0ea", color: "#888" };
   return (
     <div style={{ background: "#fff", border: "1px solid #ececeb", padding: 10, position: "relative" }}>
       {onRemove && (
@@ -1226,7 +1233,7 @@ function ItemCard({ item, onRemove }: { item: WardrobeItem; onRemove?: () => voi
         )}
       </div>
       <div style={{ fontSize: 12, marginTop: 8, fontWeight: 600 }}>{item.colour} {item.category}</div>
-      <div style={{ display: "flex", gap: 4, marginTop: 6 }}>
+      <div style={{ display: "flex", gap: 4, marginTop: 6, flexWrap: "wrap" }}>
         <span style={{
           fontSize: 10,
           padding: "2px 6px",
@@ -1236,8 +1243,8 @@ function ItemCard({ item, onRemove }: { item: WardrobeItem; onRemove?: () => voi
         }}>
           {item.paletteScore}%
         </span>
-        <span style={{ fontSize: 10, padding: "2px 6px", background: "#f0f9d0", color: "#3a5500", fontWeight: 700 }}>
-          K {item.kibbeScore}
+        <span style={{ fontSize: 10, padding: "2px 6px", fontWeight: 700, ...kibbeBadgeStyle }}>
+          {item.kibbeMatch || "—"}
         </span>
       </div>
     </div>
