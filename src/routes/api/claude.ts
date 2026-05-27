@@ -9,6 +9,79 @@ type Body = {
   imageMediaType?: string;
 };
 
+function collectTopLevelJsonObjects(text: string): string[] {
+  const matches: string[] = [];
+  let depth = 0;
+  let start = -1;
+  let inString = false;
+  let escaped = false;
+
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i];
+
+    if (inString) {
+      if (escaped) {
+        escaped = false;
+      } else if (char === "\\") {
+        escaped = true;
+      } else if (char === '"') {
+        inString = false;
+      }
+      continue;
+    }
+
+    if (char === '"') {
+      inString = true;
+      continue;
+    }
+
+    if (char === "{") {
+      if (depth === 0) start = i;
+      depth += 1;
+      continue;
+    }
+
+    if (char === "}" && depth > 0) {
+      depth -= 1;
+      if (depth === 0 && start !== -1) {
+        matches.push(text.slice(start, i + 1));
+        start = -1;
+      }
+    }
+  }
+
+  return matches;
+}
+
+function extractJsonPayload(text: string): unknown {
+  const candidates: string[] = [];
+
+  for (const match of text.matchAll(/```(?:json)?\s*([\s\S]*?)```/gi)) {
+    const candidate = match[1]?.trim();
+    if (candidate) candidates.push(candidate);
+  }
+
+  candidates.push(...collectTopLevelJsonObjects(text));
+
+  const trimmed = text.trim();
+  if (trimmed) candidates.push(trimmed);
+
+  const seen = new Set<string>();
+  for (let i = candidates.length - 1; i >= 0; i--) {
+    const candidate = candidates[i];
+    if (!candidate || seen.has(candidate)) continue;
+    seen.add(candidate);
+
+    try {
+      return JSON.parse(candidate);
+    } catch {
+      // Try the next candidate.
+    }
+  }
+
+  throw new Error("No valid JSON object found in model response");
+}
+
 export const Route = createFileRoute("/api/claude")({
   server: {
     handlers: {
@@ -92,10 +165,7 @@ export const Route = createFileRoute("/api/claude")({
 
         let json: unknown = null;
         try {
-          const cleaned = text.replace(/```json\s*|\s*```/g, "").trim();
-          const start = cleaned.indexOf("{");
-          const end = cleaned.lastIndexOf("}");
-          json = JSON.parse(cleaned.slice(start, end + 1));
+          json = extractJsonPayload(text);
         } catch (e) {
           console.error("[claude] Failed to parse model JSON", e, "raw:", text);
           return new Response(
