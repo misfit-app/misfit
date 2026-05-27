@@ -1221,7 +1221,7 @@ function ItemCard({ item, onRemove, userKibbeType }: { item: WardrobeItem; onRem
       {onRemove && (
         <button onClick={onRemove} style={{ position: "absolute", top: 4, right: 6, fontSize: 16, color: "#888", zIndex: 2, background: "rgba(255,255,255,0.8)", width: 22, height: 22, borderRadius: "50%" }}>×</button>
       )}
-      <div style={{ background: item.colourHex, aspectRatio: "3 / 4", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+      <div style={{ background: item.colourHex, aspectRatio: "3 / 4", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", position: "relative" }}>
         {showImg ? (
           <img
             src={item.thumb}
@@ -1231,6 +1231,18 @@ function ItemCard({ item, onRemove, userKibbeType }: { item: WardrobeItem; onRem
           />
         ) : (
           <i className="ti ti-shirt" style={{ fontSize: 38, color: "rgba(255,255,255,0.7)" }} />
+        )}
+        {item.rendering && (
+          <div
+            className="animate-pulse"
+            style={{
+              position: "absolute", inset: 0, background: "rgba(230,230,225,0.85)",
+              display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4,
+            }}
+          >
+            <i className="ti ti-sparkles" style={{ fontSize: 22, color: "#888" }} />
+            <div style={{ fontSize: 9, color: "#888", letterSpacing: "0.08em", textTransform: "uppercase" }}>Rendering…</div>
+          </div>
         )}
       </div>
       <div style={{ fontSize: 12, marginTop: 8, fontWeight: 600 }}>{item.colour} {item.category}</div>
