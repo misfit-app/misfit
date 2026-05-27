@@ -6,6 +6,36 @@ type Body = {
   itemName?: string;
 };
 
+function buildMultipartBody(fields: Record<string, string>, imageBytes: Uint8Array, boundary: string): Uint8Array {
+  const encoder = new TextEncoder();
+  const chunks: Uint8Array[] = [];
+
+  for (const [key, value] of Object.entries(fields)) {
+    chunks.push(
+      encoder.encode(
+        `--${boundary}\r\nContent-Disposition: form-data; name="${key}"\r\n\r\n${value}\r\n`,
+      ),
+    );
+  }
+
+  chunks.push(
+    encoder.encode(
+      `--${boundary}\r\nContent-Disposition: form-data; name="image"; filename="image.png"\r\nContent-Type: image/png\r\n\r\n`,
+    ),
+  );
+  chunks.push(imageBytes);
+  chunks.push(encoder.encode(`\r\n--${boundary}--\r\n`));
+
+  const totalLength = chunks.reduce((sum, chunk) => sum + chunk.byteLength, 0);
+  const body = new Uint8Array(totalLength);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return body;
+}
+
 function toByteStringSafe(value: string): string {
   return value
     .normalize("NFKD")
@@ -77,21 +107,27 @@ export const Route = createFileRoute("/api/generate-product-image")({
           console.warn("[generate-product-image] prompt sanitized before upload");
         }
 
-        const form = new FormData();
-        form.append("model", "gpt-image-1");
-        form.append("prompt", safePrompt);
-        form.append("size", "1024x1024");
-        form.append("quality", "medium");
-        const ab = new ArrayBuffer(bytes.byteLength);
-        new Uint8Array(ab).set(bytes);
-        form.append("image", new File([ab], "image.png", { type: "image/png" }));
+        const boundary = `----lovable-${crypto.randomUUID()}`;
+        const multipartBody = buildMultipartBody(
+          {
+            model: "gpt-image-1",
+            prompt: safePrompt,
+            size: "1024x1024",
+            quality: "medium",
+          },
+          bytes,
+          boundary,
+        );
 
         let res: Response;
         try {
           res = await fetch("https://api.openai.com/v1/images/edits", {
             method: "POST",
-            headers: { Authorization: `Bearer ${apiKey}` },
-            body: form,
+            headers: {
+              Authorization: `Bearer ${apiKey}`,
+              "Content-Type": `multipart/form-data; boundary=${boundary}`,
+            },
+            body: multipartBody,
           });
         } catch (e) {
           console.error("[generate-product-image] fetch threw", e);
