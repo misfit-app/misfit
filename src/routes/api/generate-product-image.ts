@@ -6,6 +6,45 @@ type Body = {
   itemName?: string;
 };
 
+function encodeAscii(value: string): Uint8Array {
+  return new TextEncoder().encode(value);
+}
+
+function concatUint8Arrays(chunks: Uint8Array[]): Uint8Array {
+  const total = chunks.reduce((sum, chunk) => sum + chunk.byteLength, 0);
+  const merged = new Uint8Array(total);
+  let offset = 0;
+
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  return merged;
+}
+
+function buildMultipartBody(fields: Record<string, string>, imageBytes: Uint8Array, boundary: string): Uint8Array {
+  const chunks: Uint8Array[] = [];
+
+  for (const [key, value] of Object.entries(fields)) {
+    chunks.push(
+      encodeAscii(
+        `--${boundary}\r\nContent-Disposition: form-data; name="${key}"\r\n\r\n${value}\r\n`,
+      ),
+    );
+  }
+
+  chunks.push(
+    encodeAscii(
+      `--${boundary}\r\nContent-Disposition: form-data; name="image"; filename="image.png"\r\nContent-Type: image/png\r\n\r\n`,
+    ),
+  );
+  chunks.push(imageBytes);
+  chunks.push(encodeAscii(`\r\n--${boundary}--\r\n`));
+
+  return concatUint8Arrays(chunks);
+}
+
 function toByteStringSafe(value: string): string {
   return value
     .normalize("NFKD")
@@ -84,15 +123,18 @@ export const Route = createFileRoute("/api/generate-product-image")({
           console.warn("[generate-product-image] prompt sanitized before upload");
         }
 
-        const imageBuffer = new ArrayBuffer(bytes.byteLength);
-        new Uint8Array(imageBuffer).set(bytes);
-
-        const form = new FormData();
-        form.append("model", new Blob(["gpt-image-1"], { type: "text/plain" }), "model.txt");
-        form.append("prompt", new Blob([safePrompt], { type: "text/plain; charset=utf-8" }), "prompt.txt");
-        form.append("size", new Blob(["1024x1024"], { type: "text/plain" }), "size.txt");
-        form.append("quality", new Blob(["medium"], { type: "text/plain" }), "quality.txt");
-        form.append("image", new File([imageBuffer], "image.png", { type: "image/png" }));
+        const boundary = `----lovable-${crypto.randomUUID()}`;
+        const multipartBody = buildMultipartBody(
+          {
+            model: "gpt-image-1",
+            prompt: safePrompt,
+            size: "1024x1024",
+            quality: "medium",
+          },
+          bytes,
+          boundary,
+        );
+        const requestBytes = new Uint8Array(multipartBody);
 
         let res: Response;
         try {
@@ -100,8 +142,9 @@ export const Route = createFileRoute("/api/generate-product-image")({
             method: "POST",
             headers: {
               Authorization: `Bearer ${apiKey}`,
+              "Content-Type": `multipart/form-data; boundary=${boundary}`,
             },
-            body: form,
+            body: new Blob([requestBytes.buffer], { type: `multipart/form-data; boundary=${boundary}` }),
           });
         } catch (e) {
           console.error("[generate-product-image] fetch threw", e);
