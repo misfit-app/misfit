@@ -1365,12 +1365,14 @@ async function renderProductImage(
     const data = (await res.json()) as { dataUrl?: string };
     if (data.dataUrl) {
       onUpdate({ thumb: data.dataUrl, rendering: false });
-    } else {
-      onUpdate({ rendering: false });
+      return;
     }
+    onUpdate({ rendering: false });
+    throw new Error("no dataUrl returned");
   } catch (e) {
     console.warn("[renderProductImage] fallback to crop", e);
     onUpdate({ rendering: false });
+    throw e;
   }
 }
 
