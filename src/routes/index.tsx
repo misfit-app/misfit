@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Component, useEffect, useMemo, useRef, useState, type ErrorInfo, type ReactNode } from "react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/")({
@@ -64,6 +64,7 @@ type StyleMeaning = {
 type WardrobeItem = {
   id: string;
   thumb: string;
+  sourceThumb?: string;
   category: string;
   colour: string;
   colourHex: string;
@@ -72,6 +73,7 @@ type WardrobeItem = {
   paletteNote: string;
   kibbeNote: string;
   rendering?: boolean;
+  imageFailed?: boolean;
 };
 
 type Screen =
@@ -79,6 +81,46 @@ type Screen =
   | "04a" | "04b" | "04c" | "04d"
   | "05" | "06" | "07" | "08" | "09" | "10"
   | "11" | "12" | "12s" | "13" | "14" | "15" | "16" | "17";
+
+class WardrobeFlowErrorBoundary extends Component<{
+  children: ReactNode;
+  onRecover: () => void;
+}, { hasError: boolean }> {
+  state = { hasError: false };
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error: Error, errorInfo: ErrorInfo) {
+    console.error("[WardrobeFlowErrorBoundary]", error, errorInfo);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="screen dark" style={{ justifyContent: "center", gap: 18 }}>
+          <div className="eyebrow" style={{ color: "#C8E600" }}>Wardrobe upload</div>
+          <h1 className="h1" style={{ maxWidth: 360 }}>Something interrupted this upload.</h1>
+          <p style={{ color: "#aaa", fontSize: 14, lineHeight: 1.6, maxWidth: 360, margin: 0 }}>
+            Your detected items are safe. You can return to the review screen and keep going.
+          </p>
+          <button
+            className="btn btn-primary-dark"
+            onClick={() => {
+              this.setState({ hasError: false });
+              this.props.onRecover();
+            }}
+          >
+            Return to item review
+          </button>
+        </div>
+      );
+    }
+
+    return this.props.children;
+  }
+}
 
 // Constant lists
 const SEASONS_BY_GROUP: Record<string, string[]> = {
@@ -173,6 +215,7 @@ async function fileToBase64Flatlay(
   file: File,
 ): Promise<{ data: string; mime: string; url: string }> {
   const original = await fileToBase64(file);
+  if (typeof window === "undefined") return original;
   const img = await new Promise<HTMLImageElement>((resolve, reject) => {
     const i = new Image();
     i.onload = () => resolve(i);
@@ -339,6 +382,34 @@ function App() {
     }
   };
 
+  const patchItemById = (id: string, patch: Partial<WardrobeItem>) => {
+    setWardrobe((arr) => arr.map((item) => item.id === id ? { ...item, ...patch } : item));
+    setPendingItems((arr) => arr.map((item) => item.id === id ? { ...item, ...patch } : item));
+  };
+
+  const imageQueueRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    const queueableItems = [...wardrobe, ...pendingItems].filter(
+      (item) => item.rendering && !item.imageFailed && Boolean(item.sourceThumb || item.thumb),
+    );
+
+    queueableItems.forEach((item) => {
+      if (imageQueueRef.current.has(item.id)) return;
+
+      imageQueueRef.current.add(item.id);
+      void renderProductImage(item, (patch) => patchItemById(item.id, patch))
+        .catch((error) => {
+          console.warn("[imageQueue] image generation failed", error);
+        })
+        .finally(() => {
+          imageQueueRef.current.delete(item.id);
+        });
+    });
+  }, [pendingItems, wardrobe]);
+
 
   // ──────────────────────────────────────────────────────────────────────
   // Render
@@ -406,14 +477,11 @@ function App() {
     case "12s": content = <Screen12Single colour={colour} kibbe={kibbe} onDone={(item) => {
       setWardrobe((w) => [item, ...w]);
       goto("16");
-      void renderProductImage(item, (patch) => setWardrobe((w) => w.map((i) => i.id === item.id ? { ...i, ...patch } : i)));
     }} onCancel={() => goto("12")} />; break;
     case "13": content = <Screen13 onPhoto={(img) => { setFlatlayImage(img); goto("14"); }} />; break;
     case "14": content = <Screen14 image={flatlayImage} items={pendingItems} setItems={setPendingItems} colour={colour} kibbe={kibbe} onDone={() => goto("15")} />; break;
     case "15": content = <Screen15 items={pendingItems} setItems={setPendingItems} userKibbeType={kibbe?.type} onSave={() => {
-      // Items still rendering at save time: clear the flag and fall back to crop.
-      const snapshot = pendingItems.map((i) => i.rendering ? { ...i, rendering: false } : i);
-      setWardrobe((w) => [...snapshot, ...w]);
+      setWardrobe((w) => [...pendingItems, ...w]);
       setPendingItems([]);
       goto("16");
     }} />; break;
@@ -423,10 +491,16 @@ function App() {
   const showNav = ["11", "16", "17"].includes(screen) || (screen === "11" && wardrobe.length === 0);
   // include nav padding on these screens
   const hasNavClass = ["11", "16", "17"].includes(screen);
+  const isWardrobeFlowScreen = ["11", "12", "12s", "13", "14", "15", "16"].includes(screen);
+  const wardrobeRecoveryTarget: Screen = pendingItems.length > 0 ? "15" : "16";
 
   return (
     <div className={hasNavClass ? "" : ""}>
-      {content}
+      {isWardrobeFlowScreen ? (
+        <WardrobeFlowErrorBoundary onRecover={() => goto(wardrobeRecoveryTarget)}>
+          {content}
+        </WardrobeFlowErrorBoundary>
+      ) : content}
       {showNav && (
         <BottomNav
           tab={navTab}
@@ -1317,7 +1391,8 @@ function ScreenWardrobe({ items, onAdd, userKibbeType }: { items: WardrobeItem[]
 
 function ItemCard({ item, onRemove, userKibbeType }: { item: WardrobeItem; onRemove?: () => void; userKibbeType?: string }) {
   const [imgFailed, setImgFailed] = useState(false);
-  const showImg = item.thumb && !imgFailed;
+  const showImg = Boolean(item.thumb) && !imgFailed && !item.imageFailed;
+  const showPlaceholder = !showImg;
   const tone = kibbeMatchTone(userKibbeType, item.kibbeMatch);
   const kibbeBadgeStyle =
     tone === "match"
@@ -1325,12 +1400,13 @@ function ItemCard({ item, onRemove, userKibbeType }: { item: WardrobeItem; onRem
       : tone === "adjacent"
         ? { background: "#fff3c0", color: "#7a5500" }
         : { background: "#f0f0ea", color: "#888" };
+
   return (
     <div style={{ background: "#fff", border: "1px solid #ececeb", padding: 10, position: "relative" }}>
       {onRemove && (
         <button onClick={onRemove} style={{ position: "absolute", top: 4, right: 6, fontSize: 16, color: "#888", zIndex: 2, background: "rgba(255,255,255,0.8)", width: 22, height: 22, borderRadius: "50%" }}>×</button>
       )}
-      <div style={{ background: item.colourHex, aspectRatio: "3 / 4", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", position: "relative" }}>
+      <div style={{ background: showImg ? item.colourHex : "#d8d8d4", aspectRatio: "3 / 4", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", position: "relative" }}>
         {showImg ? (
           <img
             src={item.thumb}
@@ -1339,18 +1415,23 @@ function ItemCard({ item, onRemove, userKibbeType }: { item: WardrobeItem; onRem
             style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
           />
         ) : (
-          <i className="ti ti-shirt" style={{ fontSize: 38, color: "rgba(255,255,255,0.7)" }} />
-        )}
-        {item.rendering && (
           <div
-            className="animate-pulse"
+            className={item.rendering || item.imageFailed ? "animate-pulse" : undefined}
             style={{
-              position: "absolute", inset: 0, background: "rgba(230,230,225,0.85)",
-              display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4,
+              width: "100%",
+              height: "100%",
+              background: "linear-gradient(180deg, #dadad5 0%, #c9c9c3 100%)",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 6,
             }}
           >
-            <i className="ti ti-sparkles" style={{ fontSize: 22, color: "#888" }} />
-            <div style={{ fontSize: 9, color: "#888", letterSpacing: "0.08em", textTransform: "uppercase" }}>Rendering…</div>
+            <i className="ti ti-photo" style={{ fontSize: 30, color: "#7a7a74" }} />
+            <div style={{ fontSize: 9, color: "#70706a", letterSpacing: "0.08em", textTransform: "uppercase" }}>
+              {item.rendering ? "Rendering…" : item.imageFailed ? "Preview unavailable" : "Loading preview"}
+            </div>
           </div>
         )}
       </div>
@@ -1378,6 +1459,8 @@ async function cropFromImage(
   imageUrl: string,
   bbox: { x: number; y: number; w: number; h: number },
 ): Promise<string> {
+  if (typeof window === "undefined") return imageUrl;
+
   const img = await new Promise<HTMLImageElement>((resolve, reject) => {
     const i = new Image();
     i.onload = () => resolve(i);
@@ -1386,7 +1469,6 @@ async function cropFromImage(
   });
   const W = img.naturalWidth;
   const H = img.naturalHeight;
-  // Clamp + pad ~4% for breathing room
   const pad = 0.04;
   const x = Math.max(0, (bbox.x - pad)) * W;
   const y = Math.max(0, (bbox.y - pad)) * H;
@@ -1402,8 +1484,9 @@ async function cropFromImage(
   return canvas.toDataURL("image/jpeg", 0.9);
 }
 
-// Convert any data URL or remote image into raw base64 PNG (no data: prefix).
 async function toPngBase64(imageUrl: string): Promise<string> {
+  if (typeof window === "undefined") return "";
+
   const img = await new Promise<HTMLImageElement>((resolve, reject) => {
     const i = new Image();
     i.crossOrigin = "anonymous";
@@ -1442,15 +1525,22 @@ function buildProductPrompt(item: Pick<WardrobeItem, "category" | "colour">): st
   return `Professional fashion e-commerce product photo of a ${c} ${cat || "garment"}. Clean white background. Soft even studio lighting from above. No model, no hanger, no shadows. The item is centred and fills the frame. Photorealistic, high resolution.`;
 }
 
-// Kicks off product-image generation. On success calls onUpdate with new thumb.
-// On failure silently clears the rendering flag (fallback keeps original thumb).
 async function renderProductImage(
   item: WardrobeItem,
   onUpdate: (patch: Partial<WardrobeItem>) => void,
 ): Promise<void> {
+  if (typeof window === "undefined") return;
+
+  const sourceImage = item.sourceThumb || item.thumb;
+  if (!sourceImage) {
+    onUpdate({ rendering: false, imageFailed: true });
+    return;
+  }
+
   try {
-    const imageBase64 = await toPngBase64(item.thumb);
+    const imageBase64 = await toPngBase64(sourceImage);
     if (!imageBase64) throw new Error("empty png");
+
     const res = await fetch("/api/generate-product-image", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -1460,18 +1550,19 @@ async function renderProductImage(
         itemName: `${item.colour} ${item.category}`,
       }),
     });
+
     if (!res.ok) throw new Error(`status ${res.status}`);
     const data = (await res.json()) as { dataUrl?: string };
+
     if (data.dataUrl) {
-      onUpdate({ thumb: data.dataUrl, rendering: false });
+      onUpdate({ thumb: data.dataUrl, rendering: false, imageFailed: false });
       return;
     }
-    onUpdate({ rendering: false });
+
     throw new Error("no dataUrl returned");
   } catch (e) {
-    console.warn("[renderProductImage] fallback to crop", e);
-    onUpdate({ rendering: false });
-    throw e;
+    console.warn("[renderProductImage] showing placeholder fallback", e);
+    onUpdate({ rendering: false, imageFailed: true, thumb: "" });
   }
 }
 
@@ -1591,7 +1682,7 @@ function Screen12Single({
         imageBase64: img.data,
         imageMediaType: img.mime,
       });
-      onDone({ ...r, id: crypto.randomUUID(), thumb: img.url, category, colourHex: r.colourHex || "#888", rendering: true });
+      onDone({ ...r, id: crypto.randomUUID(), thumb: "", sourceThumb: img.url, category, colourHex: r.colourHex || "#888", rendering: true, imageFailed: false });
     } catch (e) {
       toast(((e as Error).message || "Unknown error").slice(0, 100));
       setLoading(false);
@@ -1712,38 +1803,19 @@ function Screen14({
           if (d.bbox && typeof d.bbox.x === "number" && typeof d.bbox.w === "number") {
             try { thumb = await cropFromImage(image.url, d.bbox); } catch { thumb = image.url; }
           }
-          const newItem: WardrobeItem = { ...r, id: crypto.randomUUID(), thumb, category: d.category, colour: d.colour, colourHex: r.colourHex || d.colourHex || "#888", rendering: true };
+          const newItem: WardrobeItem = { ...r, id: crypto.randomUUID(), thumb: "", sourceThumb: thumb, category: d.category, colour: d.colour, colourHex: r.colourHex || d.colourHex || "#888", rendering: true, imageFailed: false };
           scored.push(newItem);
           setItems((arr) => [...arr, newItem]);
         } catch (e) {
           console.warn("[runScoring] item failed, continuing", e);
         }
       }
-
-      // ---- Step 2: image generation, decoupled from scoring ----
-      const patchItem = (id: string, patch: Partial<WardrobeItem>) =>
-        setItems((arr) => arr.map((i) => i.id === id ? { ...i, ...patch } : i));
-
-      // Try parallel first; if >50% fail, retry the failed ones sequentially with 500ms spacing.
-      const results = await Promise.allSettled(
-        scored.map((it) => renderProductImage(it, (p) => patchItem(it.id, p))),
-      );
-      const failed = scored.filter((_, i) => results[i].status === "rejected");
-      if (failed.length > 0 && failed.length / scored.length > 0.5) {
-        console.warn(`[runScoring] ${failed.length}/${scored.length} parallel image gens failed, falling back to sequential`);
-        for (const it of failed) {
-          try { await renderProductImage(it, (p) => patchItem(it.id, p)); }
-          catch (e) { console.warn("[runScoring] sequential image gen failed", e); patchItem(it.id, { rendering: false }); }
-          await new Promise((r) => setTimeout(r, 500));
-        }
-      }
     } catch (e) {
-      // Top-level guard: never crash the screen — proceed to review with whatever we have.
       console.error("[runScoring] unexpected failure, degrading gracefully", e);
       toast("Some items could not be processed.");
     } finally {
       setPhase("done");
-      setTimeout(onDone, 500);
+      onDone();
     }
   };
 
