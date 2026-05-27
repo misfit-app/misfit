@@ -1194,10 +1194,10 @@ function ScreenWardrobe({ items, onAdd, userKibbeType }: { items: WardrobeItem[]
             ))}
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 16 }}>
-            {filtered.map((it) => <ItemCard key={it.id} item={it} />)}
+            {filtered.map((it) => <ItemCard key={it.id} item={it} userKibbeType={userKibbeType} />)}
           </div>
           <div style={{ marginTop: 16, fontSize: 11, color: "#888", textAlign: "center" }}>
-            Palette % · Kibbe match
+            Palette % · Kibbe type
           </div>
         </>
       )}
