@@ -44,12 +44,22 @@ export const Route = createFileRoute("/api/generate-product-image")({
           });
         }
 
-        // Workerd FormData text fields require ASCII (ByteString). Strip non-ASCII.
+        // Multipart text fields in this runtime must be ByteString-safe.
+        // Normalize first, then force plain ASCII so prompt punctuation cannot crash fetch.
         const safePrompt = body.prompt
+          .normalize("NFKD")
           .replace(/[\u2010-\u2015]/g, "-")
           .replace(/[\u2018\u2019]/g, "'")
           .replace(/[\u201C\u201D]/g, '"')
-          .replace(/[^\x00-\x7F]/g, "");
+          .replace(/[^\x20-\x7E\n\r\t]/g, "")
+          .trim();
+
+        if (!safePrompt) {
+          return new Response(JSON.stringify({ error: "Invalid prompt" }), {
+            status: 400,
+            headers: { "content-type": "application/json" },
+          });
+        }
 
         const form = new FormData();
         form.append("model", "gpt-image-1");
