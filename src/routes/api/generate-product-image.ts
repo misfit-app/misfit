@@ -6,7 +6,7 @@ type Body = {
   itemName?: string;
 };
 
-function buildMultipartBody(fields: Record<string, string>, imageBytes: Uint8Array, boundary: string): Uint8Array {
+function buildMultipartBody(fields: Record<string, string>, imageBytes: Uint8Array, boundary: string): ArrayBuffer {
   const encoder = new TextEncoder();
   const chunks: Uint8Array[] = [];
 
@@ -27,13 +27,14 @@ function buildMultipartBody(fields: Record<string, string>, imageBytes: Uint8Arr
   chunks.push(encoder.encode(`\r\n--${boundary}--\r\n`));
 
   const totalLength = chunks.reduce((sum, chunk) => sum + chunk.byteLength, 0);
-  const body = new Uint8Array(totalLength);
+  const buffer = new ArrayBuffer(totalLength);
+  const body = new Uint8Array(buffer);
   let offset = 0;
   for (const chunk of chunks) {
     body.set(chunk, offset);
     offset += chunk.byteLength;
   }
-  return body;
+  return buffer;
 }
 
 function toByteStringSafe(value: string): string {
@@ -127,7 +128,7 @@ export const Route = createFileRoute("/api/generate-product-image")({
               Authorization: `Bearer ${apiKey}`,
               "Content-Type": `multipart/form-data; boundary=${boundary}`,
             },
-            body: new Blob([multipartBody], { type: `multipart/form-data; boundary=${boundary}` }),
+            body: multipartBody,
           });
         } catch (e) {
           console.error("[generate-product-image] fetch threw", e);
