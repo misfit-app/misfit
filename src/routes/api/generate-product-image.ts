@@ -49,7 +49,9 @@ export const Route = createFileRoute("/api/generate-product-image")({
         form.append("prompt", body.prompt);
         form.append("size", "1024x1024");
         form.append("quality", "medium");
-        form.append("image", new File([bytes], "image.png", { type: "image/png" }));
+        const ab = new ArrayBuffer(bytes.byteLength);
+        new Uint8Array(ab).set(bytes);
+        form.append("image", new File([ab], "image.png", { type: "image/png" }));
 
         let res: Response;
         try {
