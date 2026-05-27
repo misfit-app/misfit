@@ -1484,7 +1484,7 @@ function Screen12Single({
         imageBase64: img.data,
         imageMediaType: img.mime,
       });
-      onDone({ ...r, id: crypto.randomUUID(), thumb: img.url, category, colourHex: r.colourHex || "#888" });
+      onDone({ ...r, id: crypto.randomUUID(), thumb: img.url, category, colourHex: r.colourHex || "#888", rendering: true });
     } catch (e) {
       toast(((e as Error).message || "Unknown error").slice(0, 100));
       setLoading(false);
