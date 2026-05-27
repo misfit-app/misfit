@@ -67,7 +67,7 @@ type WardrobeItem = {
   colour: string;
   colourHex: string;
   paletteScore: number;
-  kibbeScore: number;
+  kibbeMatch: string;
   paletteNote: string;
   kibbeNote: string;
 };
