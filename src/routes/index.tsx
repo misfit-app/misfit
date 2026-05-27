@@ -513,14 +513,27 @@ function Screen02({ onNext }: { onNext: () => void }) {
     ["x", "Never sold or shared."],
   ];
   return (
-    <div className="screen dark" style={{ justifyContent: "space-between" }}>
-      <div>
-        <div className="eyebrow">how it works</div>
-        <h1 className="h1">Two photos.<br />Real answers.</h1>
-        <div style={{ marginTop: 36, display: "flex", flexDirection: "column", gap: 24 }}>
+    <div className="screen dark" style={{ justifyContent: "space-between", paddingTop: 64, paddingBottom: 32 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 56 }}>
+        <div>
+          <div className="eyebrow">how it works</div>
+          <h1
+            style={{
+              fontFamily: "'Space Grotesk', var(--font-display, sans-serif)",
+              fontWeight: 700,
+              fontSize: "clamp(44px, 11vw, 64px)",
+              lineHeight: 0.95,
+              letterSpacing: "-0.04em",
+              margin: "16px 0 0",
+            }}
+          >
+            Two photos.<br />Real answers.
+          </h1>
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 32 }}>
           {rows.map(([n, label, sub]) => (
-            <div key={n} style={{ display: "flex", gap: 18, alignItems: "baseline" }}>
-              <div style={{ color: "var(--color-primary)", fontFamily: "var(--font-mono)", fontWeight: 700, fontSize: 17 }}>{n}</div>
+            <div key={n} style={{ display: "flex", gap: 20, alignItems: "baseline" }}>
+              <div style={{ color: "#C8E600", fontFamily: "var(--font-mono)", fontWeight: 700, fontSize: 11, letterSpacing: "0.08em", textTransform: "uppercase" }}>{n}</div>
               <div>
                 <div style={{ fontWeight: 700, fontSize: 17 }}>{label}</div>
                 <div style={{ color: "var(--color-grey)", fontSize: 13, marginTop: 2 }}>{sub}</div>
@@ -528,18 +541,21 @@ function Screen02({ onNext }: { onNext: () => void }) {
             </div>
           ))}
         </div>
-        <div style={{ height: 1, background: "#222", margin: "32px 0 24px" }} />
-        <div style={{ color: "var(--color-cream)", fontSize: 15, fontWeight: 700, marginBottom: 16 }}>Your privacy, clearly.</div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          {privacy.map(([icon, text], i) => (
-            <div key={i} style={{ display: "flex", gap: 12, alignItems: "center" }}>
-              <i className={`ti ti-${icon}`} style={{ fontSize: 18, color: icon === "check" ? "var(--color-primary)" : "#aa3333" }} />
-              <div style={{ fontSize: 13, color: "var(--color-cream)" }}>{text}</div>
-            </div>
-          ))}
+        <div>
+          <div style={{ color: "#888", fontSize: 9, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.12em", marginBottom: 20 }}>
+            Your privacy, clearly
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            {privacy.map(([icon, text], i) => (
+              <div key={i} style={{ display: "flex", gap: 10, alignItems: "center" }}>
+                <i className={`ti ti-${icon}`} style={{ fontSize: 13, color: icon === "check" ? "var(--color-primary)" : "#aa3333" }} />
+                <div style={{ fontSize: 12, color: icon === "check" ? "#F0F0EB" : "#aaa" }}>{text}</div>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
-      <button className="btn btn-primary-dark" onClick={onNext} style={{ marginTop: 32 }}>Got it, let's go</button>
+      <button className="btn btn-primary-dark" onClick={onNext} style={{ marginTop: 24 }}>Got it, let's go</button>
     </div>
   );
 }
