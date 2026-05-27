@@ -67,20 +67,16 @@ export const Route = createFileRoute("/api/generate-product-image")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const apiKey = process.env.OPENAI_API_KEY;
-        if (!apiKey) {
-          return new Response(JSON.stringify({ error: "Missing OPENAI_API_KEY" }), {
+        if (
+          !process.env.OPENAI_API_KEY ||
+          !/^[a-zA-Z0-9\-_]+$/.test(process.env.OPENAI_API_KEY.trim())
+        ) {
+          return new Response(JSON.stringify({ error: "Invalid API key format" }), {
             status: 500,
             headers: { "content-type": "application/json" },
           });
         }
-        if (hasNonByteStringChars(apiKey)) {
-          console.error("[generate-product-image] OPENAI_API_KEY contains non-ASCII characters");
-          return new Response(JSON.stringify({ error: "Invalid OPENAI_API_KEY configuration" }), {
-            status: 500,
-            headers: { "content-type": "application/json" },
-          });
-        }
+        const apiKey = process.env.OPENAI_API_KEY.trim();
         let body: Body;
         try {
           body = (await request.json()) as Body;
