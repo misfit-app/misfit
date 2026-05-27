@@ -134,6 +134,7 @@ export const Route = createFileRoute("/api/generate-product-image")({
           bytes,
           boundary,
         );
+        const requestBytes = new Uint8Array(multipartBody);
 
         let res: Response;
         try {
@@ -143,7 +144,7 @@ export const Route = createFileRoute("/api/generate-product-image")({
               Authorization: `Bearer ${apiKey}`,
               "Content-Type": `multipart/form-data; boundary=${boundary}`,
             },
-            body: new Blob([multipartBody], { type: `multipart/form-data; boundary=${boundary}` }),
+            body: new Blob([requestBytes.buffer], { type: `multipart/form-data; boundary=${boundary}` }),
           });
         } catch (e) {
           console.error("[generate-product-image] fetch threw", e);
