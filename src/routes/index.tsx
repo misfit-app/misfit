@@ -574,29 +574,45 @@ function Screen02({ onNext }: { onNext: () => void }) {
               </div>
               <div>
                 <div style={{ fontWeight: 700, fontSize: 14, color: "#F0F0EB" }}>{label}</div>
-                <div style={{ color: "#555", fontSize: 12, marginTop: 2 }}>{sub}</div>
+                <div style={{ color: "#888", fontSize: 12, marginTop: 2 }}>{sub}</div>
               </div>
             </div>
           ))}
         </div>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 16 }}>
-          {privacy.map(([icon, text], i) => (
-            <div key={i} style={{ display: "flex", gap: 10, alignItems: "baseline" }}>
+        <div style={{ background: "#111", padding: 16, marginTop: 24 }}>
+          <div
+            style={{
+              fontFamily: "var(--font-mono)",
+              fontSize: 9,
+              color: "#C8E600",
+              textTransform: "uppercase",
+              letterSpacing: "0.12em",
+              marginBottom: 12,
+            }}
+          >
+            Your privacy
+          </div>
+          <div style={{ display: "flex", flexDirection: "column" }}>
+            {privacy.map(([icon, text], i) => (
               <div
+                key={i}
                 style={{
-                  width: 8,
-                  color: "#C8E600",
-                  fontSize: 14,
-                  lineHeight: 1,
-                  textAlign: "center",
+                  display: "flex",
+                  gap: 10,
+                  alignItems: "center",
+                  padding: "10px 0",
+                  borderTop: i === 0 ? "none" : "1px solid #1A1A1A",
                 }}
               >
-                {icon === "check" ? "·" : ""}
+                <i
+                  className={`ti ti-${icon}`}
+                  style={{ fontSize: 13, color: icon === "check" ? "#C8E600" : "#444" }}
+                />
+                <div style={{ fontSize: 12, color: icon === "check" ? "#bbb" : "#555" }}>{text}</div>
               </div>
-              <div style={{ fontSize: 12, color: icon === "check" ? "#555" : "#333" }}>{text}</div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       </div>
 
@@ -606,7 +622,7 @@ function Screen02({ onNext }: { onNext: () => void }) {
             textAlign: "center",
             fontFamily: "var(--font-mono)",
             fontSize: 9,
-            color: "#333",
+            color: "#666",
           }}
         >
           dress like yourself.
