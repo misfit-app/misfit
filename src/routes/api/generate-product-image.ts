@@ -143,7 +143,7 @@ export const Route = createFileRoute("/api/generate-product-image")({
               Authorization: `Bearer ${apiKey}`,
               "Content-Type": `multipart/form-data; boundary=${boundary}`,
             },
-            body: multipartBody,
+            body: new Blob([multipartBody], { type: `multipart/form-data; boundary=${boundary}` }),
           });
         } catch (e) {
           console.error("[generate-product-image] fetch threw", e);
