@@ -1365,12 +1365,14 @@ async function renderProductImage(
     const data = (await res.json()) as { dataUrl?: string };
     if (data.dataUrl) {
       onUpdate({ thumb: data.dataUrl, rendering: false });
-    } else {
-      onUpdate({ rendering: false });
+      return;
     }
+    onUpdate({ rendering: false });
+    throw new Error("no dataUrl returned");
   } catch (e) {
     console.warn("[renderProductImage] fallback to crop", e);
     onUpdate({ rendering: false });
+    throw e;
   }
 }
 
@@ -1596,32 +1598,54 @@ function Screen14({
     if (!colour || !kibbe || !image) return;
     setPhase("score");
     setItems([]);
-    for (const d of detected) {
-      try {
-        const r = await callClaude<Omit<WardrobeItem, "id" | "thumb">>({
-          system: `${STRICT_SCORING_PROMPT}\n\nScore one specific item from a flat-lay photo. Return ONLY valid JSON:\n{\n  "category": "${d.category}",\n  "colour": "${d.colour}",\n  "colourHex": "${d.colourHex}",\n  "paletteScore": number (0-100),\n  "kibbeMatch": string (the Kibbe type this item itself represents),\n  "paletteNote": string (one short sentence),\n  "kibbeNote": string (one short sentence)\n}`,
-          user: `User colour season: ${colour.season}. Kibbe type: ${kibbe.type}. Score the item described as "${d.description}" (${d.category}, ${d.colour}) located at ${d.position}.`,
-          imageBase64: image.data,
-          imageMediaType: image.mime,
-        });
-        let thumb = image.url;
-        if (d.bbox && typeof d.bbox.x === "number" && typeof d.bbox.w === "number") {
-          try {
-            thumb = await cropFromImage(image.url, d.bbox);
-          } catch {
-            thumb = image.url;
+    const scored: WardrobeItem[] = [];
+    try {
+      // ---- Step 1: score every item (continue past individual failures) ----
+      for (const d of detected) {
+        try {
+          const r = await callClaude<Omit<WardrobeItem, "id" | "thumb">>({
+            system: `${STRICT_SCORING_PROMPT}\n\nScore one specific item from a flat-lay photo. Return ONLY valid JSON:\n{\n  "category": "${d.category}",\n  "colour": "${d.colour}",\n  "colourHex": "${d.colourHex}",\n  "paletteScore": number (0-100),\n  "kibbeMatch": string (the Kibbe type this item itself represents),\n  "paletteNote": string (one short sentence),\n  "kibbeNote": string (one short sentence)\n}`,
+            user: `User colour season: ${colour.season}. Kibbe type: ${kibbe.type}. Score the item described as "${d.description}" (${d.category}, ${d.colour}) located at ${d.position}.`,
+            imageBase64: image.data,
+            imageMediaType: image.mime,
+          });
+          let thumb = image.url;
+          if (d.bbox && typeof d.bbox.x === "number" && typeof d.bbox.w === "number") {
+            try { thumb = await cropFromImage(image.url, d.bbox); } catch { thumb = image.url; }
           }
+          const newItem: WardrobeItem = { ...r, id: crypto.randomUUID(), thumb, category: d.category, colour: d.colour, colourHex: r.colourHex || d.colourHex || "#888", rendering: true };
+          scored.push(newItem);
+          setItems((arr) => [...arr, newItem]);
+        } catch (e) {
+          console.warn("[runScoring] item failed, continuing", e);
         }
-        const newItem: WardrobeItem = { ...r, id: crypto.randomUUID(), thumb, category: d.category, colour: d.colour, colourHex: r.colourHex || d.colourHex || "#888", rendering: true };
-        setItems((arr) => [...arr, newItem]);
-        void renderProductImage(newItem, (patch) => setItems((arr) => arr.map((i) => i.id === newItem.id ? { ...i, ...patch } : i)));
-      } catch (e) {
-        toast(((e as Error).message || "Unknown error").slice(0, 100));
-        break;
       }
+
+      // ---- Step 2: image generation, decoupled from scoring ----
+      const patchItem = (id: string, patch: Partial<WardrobeItem>) =>
+        setItems((arr) => arr.map((i) => i.id === id ? { ...i, ...patch } : i));
+
+      // Try parallel first; if >50% fail, retry the failed ones sequentially with 500ms spacing.
+      const results = await Promise.allSettled(
+        scored.map((it) => renderProductImage(it, (p) => patchItem(it.id, p))),
+      );
+      const failed = scored.filter((_, i) => results[i].status === "rejected");
+      if (failed.length > 0 && failed.length / scored.length > 0.5) {
+        console.warn(`[runScoring] ${failed.length}/${scored.length} parallel image gens failed, falling back to sequential`);
+        for (const it of failed) {
+          try { await renderProductImage(it, (p) => patchItem(it.id, p)); }
+          catch (e) { console.warn("[runScoring] sequential image gen failed", e); patchItem(it.id, { rendering: false }); }
+          await new Promise((r) => setTimeout(r, 500));
+        }
+      }
+    } catch (e) {
+      // Top-level guard: never crash the screen — proceed to review with whatever we have.
+      console.error("[runScoring] unexpected failure, degrading gracefully", e);
+      toast("Some items could not be processed.");
+    } finally {
+      setPhase("done");
+      setTimeout(onDone, 500);
     }
-    setPhase("done");
-    setTimeout(onDone, 500);
   };
 
   useEffect(() => {
