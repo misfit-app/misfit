@@ -1606,7 +1606,9 @@ function Screen14({
             thumb = image.url;
           }
         }
-        setItems((arr) => [...arr, { ...r, id: crypto.randomUUID(), thumb, category: d.category, colour: d.colour, colourHex: r.colourHex || d.colourHex || "#888" }]);
+        const newItem: WardrobeItem = { ...r, id: crypto.randomUUID(), thumb, category: d.category, colour: d.colour, colourHex: r.colourHex || d.colourHex || "#888", rendering: true };
+        setItems((arr) => [...arr, newItem]);
+        void renderProductImage(newItem, (patch) => setItems((arr) => arr.map((i) => i.id === newItem.id ? { ...i, ...patch } : i)));
       } catch (e) {
         toast(((e as Error).message || "Unknown error").slice(0, 100));
         break;
