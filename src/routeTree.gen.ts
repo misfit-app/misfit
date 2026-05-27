@@ -10,11 +10,17 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ApiGenerateProductImageRouteImport } from './routes/api/generate-product-image'
 import { Route as ApiClaudeRouteImport } from './routes/api/claude'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiGenerateProductImageRoute = ApiGenerateProductImageRouteImport.update({
+  id: '/api/generate-product-image',
+  path: '/api/generate-product-image',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiClaudeRoute = ApiClaudeRouteImport.update({
@@ -26,27 +32,31 @@ const ApiClaudeRoute = ApiClaudeRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/api/claude': typeof ApiClaudeRoute
+  '/api/generate-product-image': typeof ApiGenerateProductImageRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/api/claude': typeof ApiClaudeRoute
+  '/api/generate-product-image': typeof ApiGenerateProductImageRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/api/claude': typeof ApiClaudeRoute
+  '/api/generate-product-image': typeof ApiGenerateProductImageRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/api/claude'
+  fullPaths: '/' | '/api/claude' | '/api/generate-product-image'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/api/claude'
-  id: '__root__' | '/' | '/api/claude'
+  to: '/' | '/api/claude' | '/api/generate-product-image'
+  id: '__root__' | '/' | '/api/claude' | '/api/generate-product-image'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ApiClaudeRoute: typeof ApiClaudeRoute
+  ApiGenerateProductImageRoute: typeof ApiGenerateProductImageRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -56,6 +66,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/generate-product-image': {
+      id: '/api/generate-product-image'
+      path: '/api/generate-product-image'
+      fullPath: '/api/generate-product-image'
+      preLoaderRoute: typeof ApiGenerateProductImageRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/claude': {
@@ -71,6 +88,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ApiClaudeRoute: ApiClaudeRoute,
+  ApiGenerateProductImageRoute: ApiGenerateProductImageRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
