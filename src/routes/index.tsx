@@ -1629,11 +1629,12 @@ function Screen14({
 }
 
 function Screen15({
-  items, setItems, onSave,
+  items, setItems, onSave, userKibbeType,
 }: {
   items: WardrobeItem[];
   setItems: React.Dispatch<React.SetStateAction<WardrobeItem[]>>;
   onSave: () => void;
+  userKibbeType?: string;
 }) {
   return (
     <div className="screen">
