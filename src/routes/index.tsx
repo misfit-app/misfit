@@ -67,7 +67,7 @@ type WardrobeItem = {
   colour: string;
   colourHex: string;
   paletteScore: number;
-  kibbeScore: number;
+  kibbeMatch: string;
   paletteNote: string;
   kibbeNote: string;
 };
@@ -93,21 +93,36 @@ const KIBBE_BY_GROUP: Record<string, string[]> = {
   Romantic: ["Romantic", "Theatrical Romantic"],
 };
 
-const STRICT_SCORING_PROMPT = `You are a strict and honest colour season and Kibbe analyst. Score each wardrobe item critically against the user's specific season and type. Do not default to high scores — most wardrobes contain items that don't work well. Use this scoring guide:
+const KIBBE_ADJACENT: Record<string, string[]> = {
+  "Romantic": ["Theatrical Romantic", "Soft Classic"],
+  "Natural": ["Soft Natural", "Flamboyant Natural"],
+  "Classic": ["Soft Classic", "Dramatic Classic"],
+  "Dramatic": ["Soft Dramatic", "Dramatic Classic"],
+  "Gamine": ["Soft Gamine", "Flamboyant Gamine"],
+};
+function kibbeMatchTone(userType: string | undefined, itemMatch: string): "match" | "adjacent" | "conflict" {
+  if (!userType || !itemMatch) return "conflict";
+  const u = userType.trim();
+  const i = itemMatch.trim();
+  if (u === i) return "match";
+  const adj = KIBBE_ADJACENT[u] || [];
+  const revAdj = Object.entries(KIBBE_ADJACENT).filter(([, v]) => v.includes(u)).map(([k]) => k);
+  if (adj.includes(i) || revAdj.includes(i)) return "adjacent";
+  return "conflict";
+}
 
-Palette score:
+const STRICT_SCORING_PROMPT = `You are a strict and honest colour season and Kibbe analyst. Score each wardrobe item critically against the user's specific season, and identify which Kibbe type the item itself naturally represents. Do not default to high scores — most wardrobes contain items that don't work well. Use this scoring guide:
+
+Palette score (against the user's season):
 - 85-100%: colour is a hero colour directly from the season palette
 - 65-84%: colour works but is not ideal — adjacent or neutral
 - 40-64%: colour is outside the palette but wearable in small doses
 - 0-39%: colour actively clashes with the season — avoid
 
-Kibbe score:
-- 85-100%: silhouette, structure and fabric weight perfectly match the type
-- 65-84%: mostly compatible with minor conflicts
-- 40-64%: some elements work, some don't
-- 0-39%: silhouette or structure actively works against the type
+Kibbe match (independent of the user):
+- kibbeMatch is the Kibbe type this item itself naturally belongs to, based on its silhouette, structure, fabric weight and lines — NOT a score against the user. A structured blazer is "Dramatic Classic" regardless of who wears it. Use one of: Dramatic, Soft Dramatic, Natural, Soft Natural, Flamboyant Natural, Classic, Soft Classic, Dramatic Classic, Gamine, Soft Gamine, Flamboyant Gamine, Romantic, Theatrical Romantic.
 
-Be specific in paletteNote and kibbeNote — explain exactly why the score is what it is in one short sentence each.`;
+Be specific in paletteNote and kibbeNote — explain exactly why in one short sentence each.`;
 
 // ──────────────────────────────────────────────────────────────────────────
 // API helper
@@ -381,13 +396,13 @@ function App() {
     case "10": content = <Screen10 onContinue={() => goto("11")} />; break;
     case "11":
     case "16":
-      content = <ScreenWardrobe items={wardrobe} onAdd={() => goto("12")} />;
+      content = <ScreenWardrobe items={wardrobe} onAdd={() => goto("12")} userKibbeType={kibbe?.type} />;
       break;
     case "12": content = <Screen12 onFlatlay={() => goto("13")} onSingle={() => goto("12s")} />; break;
     case "12s": content = <Screen12Single colour={colour} kibbe={kibbe} onDone={(item) => { setWardrobe((w) => [item, ...w]); goto("16"); }} onCancel={() => goto("12")} />; break;
     case "13": content = <Screen13 onPhoto={(img) => { setFlatlayImage(img); goto("14"); }} />; break;
     case "14": content = <Screen14 image={flatlayImage} items={pendingItems} setItems={setPendingItems} colour={colour} kibbe={kibbe} onDone={() => goto("15")} />; break;
-    case "15": content = <Screen15 items={pendingItems} setItems={setPendingItems} onSave={() => { setWardrobe((w) => [...pendingItems, ...w]); setPendingItems([]); goto("16"); }} />; break;
+    case "15": content = <Screen15 items={pendingItems} setItems={setPendingItems} userKibbeType={kibbe?.type} onSave={() => { setWardrobe((w) => [...pendingItems, ...w]); setPendingItems([]); goto("16"); }} />; break;
     case "17": content = colour && kibbe ? <Screen17 colour={colour} kibbe={kibbe} wardrobe={wardrobe} onRetakeColour={() => { setColourKnown(false); goto("04b"); }} onRetakeKibbe={() => { setKibbeKnown(false); goto("04c"); }} /> : null; break;
   }
 
@@ -1134,7 +1149,7 @@ function Screen10({ onContinue }: { onContinue: () => void }) {
   );
 }
 
-function ScreenWardrobe({ items, onAdd }: { items: WardrobeItem[]; onAdd: () => void }) {
+function ScreenWardrobe({ items, onAdd, userKibbeType }: { items: WardrobeItem[]; onAdd: () => void; userKibbeType?: string }) {
   const [filter, setFilter] = useState("All");
   const filters = ["All", "Tops", "Bottoms", "Dresses", "Outerwear"];
   const filtered = items.filter((i) => filter === "All" || i.category.toLowerCase().startsWith(filter.toLowerCase().slice(0, -1)));
@@ -1179,10 +1194,10 @@ function ScreenWardrobe({ items, onAdd }: { items: WardrobeItem[]; onAdd: () => 
             ))}
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 16 }}>
-            {filtered.map((it) => <ItemCard key={it.id} item={it} />)}
+            {filtered.map((it) => <ItemCard key={it.id} item={it} userKibbeType={userKibbeType} />)}
           </div>
           <div style={{ marginTop: 16, fontSize: 11, color: "#888", textAlign: "center" }}>
-            Palette % · Kibbe match
+            Palette % · Kibbe type
           </div>
         </>
       )}
@@ -1190,9 +1205,16 @@ function ScreenWardrobe({ items, onAdd }: { items: WardrobeItem[]; onAdd: () => 
   );
 }
 
-function ItemCard({ item, onRemove }: { item: WardrobeItem; onRemove?: () => void }) {
+function ItemCard({ item, onRemove, userKibbeType }: { item: WardrobeItem; onRemove?: () => void; userKibbeType?: string }) {
   const [imgFailed, setImgFailed] = useState(false);
   const showImg = item.thumb && !imgFailed;
+  const tone = kibbeMatchTone(userKibbeType, item.kibbeMatch);
+  const kibbeBadgeStyle =
+    tone === "match"
+      ? { background: "#f0f9d0", color: "#3a5200" }
+      : tone === "adjacent"
+        ? { background: "#fff3c0", color: "#7a5500" }
+        : { background: "#f0f0ea", color: "#888" };
   return (
     <div style={{ background: "#fff", border: "1px solid #ececeb", padding: 10, position: "relative" }}>
       {onRemove && (
@@ -1211,7 +1233,7 @@ function ItemCard({ item, onRemove }: { item: WardrobeItem; onRemove?: () => voi
         )}
       </div>
       <div style={{ fontSize: 12, marginTop: 8, fontWeight: 600 }}>{item.colour} {item.category}</div>
-      <div style={{ display: "flex", gap: 4, marginTop: 6 }}>
+      <div style={{ display: "flex", gap: 4, marginTop: 6, flexWrap: "wrap" }}>
         <span style={{
           fontSize: 10,
           padding: "2px 6px",
@@ -1221,8 +1243,8 @@ function ItemCard({ item, onRemove }: { item: WardrobeItem; onRemove?: () => voi
         }}>
           {item.paletteScore}%
         </span>
-        <span style={{ fontSize: 10, padding: "2px 6px", background: "#f0f9d0", color: "#3a5500", fontWeight: 700 }}>
-          K {item.kibbeScore}
+        <span style={{ fontSize: 10, padding: "2px 6px", fontWeight: 700, ...kibbeBadgeStyle }}>
+          {item.kibbeMatch || "—"}
         </span>
       </div>
     </div>
@@ -1369,7 +1391,7 @@ function Screen12Single({
     setLoading(true);
     try {
       const r = await callClaude<Omit<WardrobeItem, "id" | "thumb">>({
-        system: `${STRICT_SCORING_PROMPT}\n\nThe user already labelled the category as "${category}" — use it. Return ONLY valid JSON:\n{\n  "category": "${category}",\n  "colour": string,\n  "colourHex": string,\n  "paletteScore": number (0-100),\n  "kibbeScore": number (0-100),\n  "paletteNote": string (one short sentence),\n  "kibbeNote": string (one short sentence)\n}`,
+        system: `${STRICT_SCORING_PROMPT}\n\nThe user already labelled the category as "${category}" — use it. Return ONLY valid JSON:\n{\n  "category": "${category}",\n  "colour": string,\n  "colourHex": string,\n  "paletteScore": number (0-100),\n  "kibbeMatch": string (the Kibbe type this item itself represents),\n  "paletteNote": string (one short sentence),\n  "kibbeNote": string (one short sentence)\n}`,
         user: `User colour season: ${colour.season}. Kibbe type: ${kibbe.type}. Score this ${category} critically.`,
         imageBase64: img.data,
         imageMediaType: img.mime,
@@ -1483,7 +1505,7 @@ function Screen14({
     for (const d of detected) {
       try {
         const r = await callClaude<Omit<WardrobeItem, "id" | "thumb">>({
-          system: `${STRICT_SCORING_PROMPT}\n\nScore one specific item from a flat-lay photo. Return ONLY valid JSON:\n{\n  "category": "${d.category}",\n  "colour": "${d.colour}",\n  "colourHex": "${d.colourHex}",\n  "paletteScore": number (0-100),\n  "kibbeScore": number (0-100),\n  "paletteNote": string (one short sentence),\n  "kibbeNote": string (one short sentence)\n}`,
+          system: `${STRICT_SCORING_PROMPT}\n\nScore one specific item from a flat-lay photo. Return ONLY valid JSON:\n{\n  "category": "${d.category}",\n  "colour": "${d.colour}",\n  "colourHex": "${d.colourHex}",\n  "paletteScore": number (0-100),\n  "kibbeMatch": string (the Kibbe type this item itself represents),\n  "paletteNote": string (one short sentence),\n  "kibbeNote": string (one short sentence)\n}`,
           user: `User colour season: ${colour.season}. Kibbe type: ${kibbe.type}. Score the item described as "${d.description}" (${d.category}, ${d.colour}) located at ${d.position}.`,
           imageBase64: image.data,
           imageMediaType: image.mime,
@@ -1607,11 +1629,12 @@ function Screen14({
 }
 
 function Screen15({
-  items, setItems, onSave,
+  items, setItems, onSave, userKibbeType,
 }: {
   items: WardrobeItem[];
   setItems: React.Dispatch<React.SetStateAction<WardrobeItem[]>>;
   onSave: () => void;
+  userKibbeType?: string;
 }) {
   return (
     <div className="screen">
@@ -1633,6 +1656,7 @@ function Screen15({
             key={it.id}
             item={it}
             onRemove={() => setItems((arr) => arr.filter((x) => x.id !== it.id))}
+            userKibbeType={userKibbeType}
           />
         ))}
       </div>
@@ -1646,8 +1670,8 @@ function Screen17({
   colour: ColourResult; kibbe: KibbeResult; wardrobe: WardrobeItem[];
   onRetakeColour: () => void; onRetakeKibbe: () => void;
 }) {
-  const avg = wardrobe.length ? Math.round(wardrobe.reduce((s, i) => s + (i.paletteScore + i.kibbeScore) / 2, 0) / wardrobe.length) : 0;
-  const above = wardrobe.filter((i) => (i.paletteScore + i.kibbeScore) / 2 >= 75).length;
+  const avg = wardrobe.length ? Math.round(wardrobe.reduce((s, i) => s + i.paletteScore, 0) / wardrobe.length) : 0;
+  const above = wardrobe.filter((i) => i.paletteScore >= 75).length;
   return (
     <div className="screen has-nav">
       <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700 }}>Profile</h1>
