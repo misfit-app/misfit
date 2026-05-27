@@ -44,9 +44,16 @@ export const Route = createFileRoute("/api/generate-product-image")({
           });
         }
 
+        // Workerd FormData text fields require ASCII (ByteString). Strip non-ASCII.
+        const safePrompt = body.prompt
+          .replace(/[\u2010-\u2015]/g, "-")
+          .replace(/[\u2018\u2019]/g, "'")
+          .replace(/[\u201C\u201D]/g, '"')
+          .replace(/[^\x00-\x7F]/g, "");
+
         const form = new FormData();
         form.append("model", "gpt-image-1");
-        form.append("prompt", body.prompt);
+        form.append("prompt", safePrompt);
         form.append("size", "1024x1024");
         form.append("quality", "medium");
         const ab = new ArrayBuffer(bytes.byteLength);
