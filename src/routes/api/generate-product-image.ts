@@ -1,0 +1,97 @@
+import { createFileRoute } from "@tanstack/react-router";
+
+type Body = {
+  imageBase64: string; // raw base64 PNG (no data: prefix)
+  prompt: string;
+  itemName?: string;
+};
+
+export const Route = createFileRoute("/api/generate-product-image")({
+  server: {
+    handlers: {
+      POST: async ({ request }) => {
+        const apiKey = process.env.OPENAI_API_KEY;
+        if (!apiKey) {
+          return new Response(JSON.stringify({ error: "Missing OPENAI_API_KEY" }), {
+            status: 500,
+            headers: { "content-type": "application/json" },
+          });
+        }
+        let body: Body;
+        try {
+          body = (await request.json()) as Body;
+        } catch {
+          return new Response(JSON.stringify({ error: "Bad request body" }), {
+            status: 400,
+            headers: { "content-type": "application/json" },
+          });
+        }
+
+        console.log(
+          `[generate-product-image] ${body.itemName || "(unnamed)"} @ ${new Date().toISOString()}`,
+        );
+
+        // Decode base64 -> bytes
+        let bytes: Uint8Array;
+        try {
+          const bin = atob(body.imageBase64);
+          bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        } catch {
+          return new Response(JSON.stringify({ error: "Invalid base64 image" }), {
+            status: 400,
+            headers: { "content-type": "application/json" },
+          });
+        }
+
+        const form = new FormData();
+        form.append("model", "gpt-image-1");
+        form.append("prompt", body.prompt);
+        form.append("size", "1024x1024");
+        form.append("quality", "medium");
+        const ab = new ArrayBuffer(bytes.byteLength);
+        new Uint8Array(ab).set(bytes);
+        form.append("image", new File([ab], "image.png", { type: "image/png" }));
+
+        let res: Response;
+        try {
+          res = await fetch("https://api.openai.com/v1/images/edits", {
+            method: "POST",
+            headers: { Authorization: `Bearer ${apiKey}` },
+            body: form,
+          });
+        } catch (e) {
+          console.error("[generate-product-image] fetch threw", e);
+          return new Response(
+            JSON.stringify({ error: `Network error: ${(e as Error).message}` }),
+            { status: 502, headers: { "content-type": "application/json" } },
+          );
+        }
+
+        if (!res.ok) {
+          const text = await res.text();
+          console.error("[generate-product-image] OpenAI error", res.status, text);
+          return new Response(
+            JSON.stringify({ error: `OpenAI ${res.status}: ${text.slice(0, 300)}` }),
+            { status: 502, headers: { "content-type": "application/json" } },
+          );
+        }
+
+        const data = (await res.json()) as {
+          data?: Array<{ b64_json?: string; url?: string }>;
+        };
+        const b64 = data.data?.[0]?.b64_json;
+        if (!b64) {
+          return new Response(
+            JSON.stringify({ error: "No image returned from OpenAI" }),
+            { status: 502, headers: { "content-type": "application/json" } },
+          );
+        }
+        return new Response(
+          JSON.stringify({ dataUrl: `data:image/png;base64,${b64}` }),
+          { headers: { "content-type": "application/json" } },
+        );
+      },
+    },
+  },
+});

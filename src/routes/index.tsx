@@ -70,6 +70,7 @@ type WardrobeItem = {
   kibbeMatch: string;
   paletteNote: string;
   kibbeNote: string;
+  rendering?: boolean;
 };
 
 type Screen =
@@ -399,10 +400,20 @@ function App() {
       content = <ScreenWardrobe items={wardrobe} onAdd={() => goto("12")} userKibbeType={kibbe?.type} />;
       break;
     case "12": content = <Screen12 onFlatlay={() => goto("13")} onSingle={() => goto("12s")} />; break;
-    case "12s": content = <Screen12Single colour={colour} kibbe={kibbe} onDone={(item) => { setWardrobe((w) => [item, ...w]); goto("16"); }} onCancel={() => goto("12")} />; break;
+    case "12s": content = <Screen12Single colour={colour} kibbe={kibbe} onDone={(item) => {
+      setWardrobe((w) => [item, ...w]);
+      goto("16");
+      void renderProductImage(item, (patch) => setWardrobe((w) => w.map((i) => i.id === item.id ? { ...i, ...patch } : i)));
+    }} onCancel={() => goto("12")} />; break;
     case "13": content = <Screen13 onPhoto={(img) => { setFlatlayImage(img); goto("14"); }} />; break;
     case "14": content = <Screen14 image={flatlayImage} items={pendingItems} setItems={setPendingItems} colour={colour} kibbe={kibbe} onDone={() => goto("15")} />; break;
-    case "15": content = <Screen15 items={pendingItems} setItems={setPendingItems} userKibbeType={kibbe?.type} onSave={() => { setWardrobe((w) => [...pendingItems, ...w]); setPendingItems([]); goto("16"); }} />; break;
+    case "15": content = <Screen15 items={pendingItems} setItems={setPendingItems} userKibbeType={kibbe?.type} onSave={() => {
+      // Items still rendering at save time: clear the flag and fall back to crop.
+      const snapshot = pendingItems.map((i) => i.rendering ? { ...i, rendering: false } : i);
+      setWardrobe((w) => [...snapshot, ...w]);
+      setPendingItems([]);
+      goto("16");
+    }} />; break;
     case "17": content = colour && kibbe ? <Screen17 colour={colour} kibbe={kibbe} wardrobe={wardrobe} onRetakeColour={() => { setColourKnown(false); goto("04b"); }} onRetakeKibbe={() => { setKibbeKnown(false); goto("04c"); }} /> : null; break;
   }
 
@@ -1220,7 +1231,7 @@ function ItemCard({ item, onRemove, userKibbeType }: { item: WardrobeItem; onRem
       {onRemove && (
         <button onClick={onRemove} style={{ position: "absolute", top: 4, right: 6, fontSize: 16, color: "#888", zIndex: 2, background: "rgba(255,255,255,0.8)", width: 22, height: 22, borderRadius: "50%" }}>×</button>
       )}
-      <div style={{ background: item.colourHex, aspectRatio: "3 / 4", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+      <div style={{ background: item.colourHex, aspectRatio: "3 / 4", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", position: "relative" }}>
         {showImg ? (
           <img
             src={item.thumb}
@@ -1230,6 +1241,18 @@ function ItemCard({ item, onRemove, userKibbeType }: { item: WardrobeItem; onRem
           />
         ) : (
           <i className="ti ti-shirt" style={{ fontSize: 38, color: "rgba(255,255,255,0.7)" }} />
+        )}
+        {item.rendering && (
+          <div
+            className="animate-pulse"
+            style={{
+              position: "absolute", inset: 0, background: "rgba(230,230,225,0.85)",
+              display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4,
+            }}
+          >
+            <i className="ti ti-sparkles" style={{ fontSize: 22, color: "#888" }} />
+            <div style={{ fontSize: 9, color: "#888", letterSpacing: "0.08em", textTransform: "uppercase" }}>Rendering…</div>
+          </div>
         )}
       </div>
       <div style={{ fontSize: 12, marginTop: 8, fontWeight: 600 }}>{item.colour} {item.category}</div>
@@ -1278,6 +1301,77 @@ async function cropFromImage(
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(img, x, y, w, h, 0, 0, canvas.width, canvas.height);
   return canvas.toDataURL("image/jpeg", 0.9);
+}
+
+// Convert any data URL or remote image into raw base64 PNG (no data: prefix).
+async function toPngBase64(imageUrl: string): Promise<string> {
+  const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const i = new Image();
+    i.crossOrigin = "anonymous";
+    i.onload = () => resolve(i);
+    i.onerror = () => reject(new Error("png convert load failed"));
+    i.src = imageUrl;
+  });
+  const canvas = document.createElement("canvas");
+  canvas.width = img.naturalWidth || 1024;
+  canvas.height = img.naturalHeight || 1024;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("no canvas ctx");
+  ctx.drawImage(img, 0, 0);
+  const url = canvas.toDataURL("image/png");
+  return url.split(",")[1] || "";
+}
+
+function buildProductPrompt(item: Pick<WardrobeItem, "category" | "colour">): string {
+  const cat = (item.category || "").toLowerCase();
+  const c = item.colour || "neutral";
+  if (cat.includes("dress")) {
+    return `Professional fashion e-commerce product photo of a ${c} dress. Clean white background. Ghost mannequin style. No visible mannequin. Soft even studio lighting. Photorealistic, high resolution.`;
+  }
+  if (cat.includes("outerwear") || cat.includes("coat") || cat.includes("jacket")) {
+    return `Professional fashion e-commerce product photo of a ${c} ${cat}. Clean white background. Ghost mannequin style. No visible mannequin. Soft even studio lighting. Photorealistic, high resolution.`;
+  }
+  if (cat.includes("shoe")) {
+    return `Professional fashion e-commerce product photo of ${c} shoes. Clean white background. Side profile view. Soft even lighting. No model. Photorealistic, high resolution.`;
+  }
+  if (cat.includes("accessor") || cat.includes("bag") || cat.includes("jewel")) {
+    return `Professional fashion e-commerce product photo of a ${c} ${cat}. Clean white background. Centred. Soft even studio lighting. Photorealistic, high resolution.`;
+  }
+  if (cat.includes("bottom") || cat.includes("trouser") || cat.includes("pant") || cat.includes("skirt") || cat.includes("jean")) {
+    return `Professional fashion e-commerce product photo of ${c} ${cat}. Clean white background. Flat lay style. No model. Soft even studio lighting. Centred. Photorealistic, high resolution.`;
+  }
+  return `Professional fashion e-commerce product photo of a ${c} ${cat || "garment"}. Clean white background. Soft even studio lighting from above. No model, no hanger, no shadows. The item is centred and fills the frame. Photorealistic, high resolution.`;
+}
+
+// Kicks off product-image generation. On success calls onUpdate with new thumb.
+// On failure silently clears the rendering flag (fallback keeps original thumb).
+async function renderProductImage(
+  item: WardrobeItem,
+  onUpdate: (patch: Partial<WardrobeItem>) => void,
+): Promise<void> {
+  try {
+    const imageBase64 = await toPngBase64(item.thumb);
+    if (!imageBase64) throw new Error("empty png");
+    const res = await fetch("/api/generate-product-image", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        imageBase64,
+        prompt: buildProductPrompt(item),
+        itemName: `${item.colour} ${item.category}`,
+      }),
+    });
+    if (!res.ok) throw new Error(`status ${res.status}`);
+    const data = (await res.json()) as { dataUrl?: string };
+    if (data.dataUrl) {
+      onUpdate({ thumb: data.dataUrl, rendering: false });
+    } else {
+      onUpdate({ rendering: false });
+    }
+  } catch (e) {
+    console.warn("[renderProductImage] fallback to crop", e);
+    onUpdate({ rendering: false });
+  }
 }
 
 function Screen12({ onFlatlay, onSingle }: { onFlatlay: () => void; onSingle: () => void }) {
@@ -1396,7 +1490,7 @@ function Screen12Single({
         imageBase64: img.data,
         imageMediaType: img.mime,
       });
-      onDone({ ...r, id: crypto.randomUUID(), thumb: img.url, category, colourHex: r.colourHex || "#888" });
+      onDone({ ...r, id: crypto.randomUUID(), thumb: img.url, category, colourHex: r.colourHex || "#888", rendering: true });
     } catch (e) {
       toast(((e as Error).message || "Unknown error").slice(0, 100));
       setLoading(false);
@@ -1518,7 +1612,9 @@ function Screen14({
             thumb = image.url;
           }
         }
-        setItems((arr) => [...arr, { ...r, id: crypto.randomUUID(), thumb, category: d.category, colour: d.colour, colourHex: r.colourHex || d.colourHex || "#888" }]);
+        const newItem: WardrobeItem = { ...r, id: crypto.randomUUID(), thumb, category: d.category, colour: d.colour, colourHex: r.colourHex || d.colourHex || "#888", rendering: true };
+        setItems((arr) => [...arr, newItem]);
+        void renderProductImage(newItem, (patch) => setItems((arr) => arr.map((i) => i.id === newItem.id ? { ...i, ...patch } : i)));
       } catch (e) {
         toast(((e as Error).message || "Unknown error").slice(0, 100));
         break;
