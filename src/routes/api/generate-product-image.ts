@@ -6,18 +6,53 @@ type Body = {
   itemName?: string;
 };
 
+function buildMultipartBody(fields: Record<string, string>, imageBytes: Uint8Array, boundary: string): ArrayBuffer {
+  const encoder = new TextEncoder();
+  const chunks: Uint8Array[] = [];
+
+  for (const [key, value] of Object.entries(fields)) {
+    chunks.push(
+      encoder.encode(
+        `--${boundary}\r\nContent-Disposition: form-data; name="${key}"\r\n\r\n${value}\r\n`,
+      ),
+    );
+  }
+
+  chunks.push(
+    encoder.encode(
+      `--${boundary}\r\nContent-Disposition: form-data; name="image"; filename="image.png"\r\nContent-Type: image/png\r\n\r\n`,
+    ),
+  );
+  chunks.push(imageBytes);
+  chunks.push(encoder.encode(`\r\n--${boundary}--\r\n`));
+
+  const totalLength = chunks.reduce((sum, chunk) => sum + chunk.byteLength, 0);
+  const buffer = new ArrayBuffer(totalLength);
+  const body = new Uint8Array(buffer);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return buffer;
+}
+
 function toByteStringSafe(value: string): string {
-  return Array.from(value.normalize("NFKD"))
-    .map((char) => {
-      if (/^[\x20-\x7E\n\r\t]$/.test(char)) return char;
-      if (/^[\u2010-\u2015]$/.test(char)) return "-";
-      if (/^[\u2018\u2019]$/.test(char)) return "'";
-      if (/^[\u201C\u201D]$/.test(char)) return '"';
-      return "";
-    })
-    .join("")
+  return value
+    .normalize("NFKD")
+    .replace(/[\u2010-\u2015]/g, "-")
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"')
+    .replace(/[^\x09\x0A\x0D\x20-\x7E]/g, "")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+function hasNonByteStringChars(value: string): boolean {
+  for (let i = 0; i < value.length; i++) {
+    if (value.charCodeAt(i) > 255) return true;
+  }
+  return false;
 }
 
 export const Route = createFileRoute("/api/generate-product-image")({
@@ -62,28 +97,38 @@ export const Route = createFileRoute("/api/generate-product-image")({
         // Normalize first, then force plain ASCII so prompt punctuation cannot crash fetch.
         const safePrompt = toByteStringSafe(body.prompt || "");
 
-        if (!safePrompt) {
+        if (!safePrompt || hasNonByteStringChars(safePrompt)) {
           return new Response(JSON.stringify({ error: "Invalid prompt" }), {
             status: 400,
             headers: { "content-type": "application/json" },
           });
         }
 
-        const form = new FormData();
-        form.append("model", "gpt-image-1");
-        form.append("prompt", safePrompt);
-        form.append("size", "1024x1024");
-        form.append("quality", "medium");
-        const ab = new ArrayBuffer(bytes.byteLength);
-        new Uint8Array(ab).set(bytes);
-        form.append("image", new File([ab], "image.png", { type: "image/png" }));
+        if (safePrompt !== (body.prompt || "")) {
+          console.warn("[generate-product-image] prompt sanitized before upload");
+        }
+
+        const boundary = `----lovable-${crypto.randomUUID()}`;
+        const multipartBody = buildMultipartBody(
+          {
+            model: "gpt-image-1",
+            prompt: safePrompt,
+            size: "1024x1024",
+            quality: "medium",
+          },
+          bytes,
+          boundary,
+        );
 
         let res: Response;
         try {
           res = await fetch("https://api.openai.com/v1/images/edits", {
             method: "POST",
-            headers: { Authorization: `Bearer ${apiKey}` },
-            body: form,
+            headers: {
+              Authorization: `Bearer ${apiKey}`,
+              "Content-Type": `multipart/form-data; boundary=${boundary}`,
+            },
+            body: multipartBody,
           });
         } catch (e) {
           console.error("[generate-product-image] fetch threw", e);
