@@ -400,7 +400,11 @@ function App() {
       content = <ScreenWardrobe items={wardrobe} onAdd={() => goto("12")} userKibbeType={kibbe?.type} />;
       break;
     case "12": content = <Screen12 onFlatlay={() => goto("13")} onSingle={() => goto("12s")} />; break;
-    case "12s": content = <Screen12Single colour={colour} kibbe={kibbe} onDone={(item) => { setWardrobe((w) => [item, ...w]); goto("16"); }} onCancel={() => goto("12")} />; break;
+    case "12s": content = <Screen12Single colour={colour} kibbe={kibbe} onDone={(item) => {
+      setWardrobe((w) => [item, ...w]);
+      goto("16");
+      void renderProductImage(item, (patch) => setWardrobe((w) => w.map((i) => i.id === item.id ? { ...i, ...patch } : i)));
+    }} onCancel={() => goto("12")} />; break;
     case "13": content = <Screen13 onPhoto={(img) => { setFlatlayImage(img); goto("14"); }} />; break;
     case "14": content = <Screen14 image={flatlayImage} items={pendingItems} setItems={setPendingItems} colour={colour} kibbe={kibbe} onDone={() => goto("15")} />; break;
     case "15": content = <Screen15 items={pendingItems} setItems={setPendingItems} userKibbeType={kibbe?.type} onSave={() => { setWardrobe((w) => [...pendingItems, ...w]); setPendingItems([]); goto("16"); }} />; break;
