@@ -7,17 +7,21 @@ type Body = {
 };
 
 function toByteStringSafe(value: string): string {
-  return Array.from(value.normalize("NFKD"))
-    .map((char) => {
-      if (/^[\x20-\x7E\n\r\t]$/.test(char)) return char;
-      if (/^[\u2010-\u2015]$/.test(char)) return "-";
-      if (/^[\u2018\u2019]$/.test(char)) return "'";
-      if (/^[\u201C\u201D]$/.test(char)) return '"';
-      return "";
-    })
-    .join("")
+  return value
+    .normalize("NFKD")
+    .replace(/[\u2010-\u2015]/g, "-")
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"')
+    .replace(/[^\x09\x0A\x0D\x20-\x7E]/g, "")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+function hasNonByteStringChars(value: string): boolean {
+  for (let i = 0; i < value.length; i++) {
+    if (value.charCodeAt(i) > 255) return true;
+  }
+  return false;
 }
 
 export const Route = createFileRoute("/api/generate-product-image")({
@@ -62,11 +66,15 @@ export const Route = createFileRoute("/api/generate-product-image")({
         // Normalize first, then force plain ASCII so prompt punctuation cannot crash fetch.
         const safePrompt = toByteStringSafe(body.prompt || "");
 
-        if (!safePrompt) {
+        if (!safePrompt || hasNonByteStringChars(safePrompt)) {
           return new Response(JSON.stringify({ error: "Invalid prompt" }), {
             status: 400,
             headers: { "content-type": "application/json" },
           });
+        }
+
+        if (safePrompt !== (body.prompt || "")) {
+          console.warn("[generate-product-image] prompt sanitized before upload");
         }
 
         const form = new FormData();
