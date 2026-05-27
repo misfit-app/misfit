@@ -3,7 +3,6 @@ import { Component, useEffect, useMemo, useRef, useState, type ErrorInfo, type R
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/")({
-  ssr: false,
   component: App,
   head: () => ({
     meta: [
