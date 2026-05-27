@@ -70,6 +70,7 @@ type WardrobeItem = {
   kibbeMatch: string;
   paletteNote: string;
   kibbeNote: string;
+  rendering?: boolean;
 };
 
 type Screen =
