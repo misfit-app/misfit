@@ -521,7 +521,7 @@ function Screen02({ onNext }: { onNext: () => void }) {
         padding: "56px 24px 16px",
       }}
     >
-      <div style={{ display: "flex", flexDirection: "column", gap: 32 }}>
+      <div style={{ display: "flex", flexDirection: "column" }}>
         <div>
           <div
             style={{
@@ -550,7 +550,7 @@ function Screen02({ onNext }: { onNext: () => void }) {
           </h1>
         </div>
 
-        <div style={{ display: "flex", flexDirection: "column" }}>
+        <div style={{ display: "flex", flexDirection: "column", marginTop: 32 }}>
           {rows.map(([n, label, sub], i) => (
             <div
               key={n}
@@ -573,14 +573,21 @@ function Screen02({ onNext }: { onNext: () => void }) {
                 {n}
               </div>
               <div>
-                <div style={{ fontWeight: 700, fontSize: 14, color: "#F0F0EB" }}>{label}</div>
-                <div style={{ color: "#888", fontSize: 12, marginTop: 2 }}>{sub}</div>
+                <div style={{ fontWeight: 700, fontSize: 14, color: "#FFFFFF" }}>{label}</div>
+                <div style={{ color: "#999", fontSize: 12, marginTop: 2 }}>{sub}</div>
               </div>
             </div>
           ))}
         </div>
 
-        <div style={{ background: "#111", padding: 16, marginTop: 24 }}>
+        <div
+          style={{
+            background: "#1A1A1A",
+            borderLeft: "2px solid #C8E600",
+            padding: 20,
+            marginTop: 32,
+          }}
+        >
           <div
             style={{
               fontFamily: "var(--font-mono)",
@@ -599,30 +606,30 @@ function Screen02({ onNext }: { onNext: () => void }) {
                 key={i}
                 style={{
                   display: "flex",
-                  gap: 10,
+                  gap: 12,
                   alignItems: "center",
-                  padding: "10px 0",
-                  borderTop: i === 0 ? "none" : "1px solid #1A1A1A",
+                  padding: "12px 0",
+                  borderTop: i === 0 ? "none" : "1px solid #2A2A2A",
                 }}
               >
                 <i
                   className={`ti ti-${icon}`}
-                  style={{ fontSize: 13, color: icon === "check" ? "#C8E600" : "#444" }}
+                  style={{ fontSize: 14, color: icon === "check" ? "#C8E600" : "#555" }}
                 />
-                <div style={{ fontSize: 12, color: icon === "check" ? "#bbb" : "#555" }}>{text}</div>
+                <div style={{ fontSize: 13, color: icon === "check" ? "#FFFFFF" : "#777" }}>{text}</div>
               </div>
             ))}
           </div>
         </div>
       </div>
 
-      <div style={{ padding: 16, margin: "0 -24px -16px", display: "flex", flexDirection: "column", gap: 12 }}>
+      <div style={{ padding: 16, marginTop: 24, marginLeft: -24, marginRight: -24, marginBottom: -16, display: "flex", flexDirection: "column", gap: 12 }}>
         <div
           style={{
             textAlign: "center",
             fontFamily: "var(--font-mono)",
             fontSize: 9,
-            color: "#666",
+            color: "#888",
           }}
         >
           dress like yourself.
