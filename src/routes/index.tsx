@@ -1668,8 +1668,8 @@ function Screen17({
   colour: ColourResult; kibbe: KibbeResult; wardrobe: WardrobeItem[];
   onRetakeColour: () => void; onRetakeKibbe: () => void;
 }) {
-  const avg = wardrobe.length ? Math.round(wardrobe.reduce((s, i) => s + (i.paletteScore + i.kibbeScore) / 2, 0) / wardrobe.length) : 0;
-  const above = wardrobe.filter((i) => (i.paletteScore + i.kibbeScore) / 2 >= 75).length;
+  const avg = wardrobe.length ? Math.round(wardrobe.reduce((s, i) => s + i.paletteScore, 0) / wardrobe.length) : 0;
+  const above = wardrobe.filter((i) => i.paletteScore >= 75).length;
   return (
     <div className="screen has-nav">
       <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700 }}>Profile</h1>
