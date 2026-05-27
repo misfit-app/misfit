@@ -35,6 +35,13 @@ export const Route = createFileRoute("/api/generate-product-image")({
             headers: { "content-type": "application/json" },
           });
         }
+        if (hasNonByteStringChars(apiKey)) {
+          console.error("[generate-product-image] OPENAI_API_KEY contains non-ASCII characters");
+          return new Response(JSON.stringify({ error: "Invalid OPENAI_API_KEY configuration" }), {
+            status: 500,
+            headers: { "content-type": "application/json" },
+          });
+        }
         let body: Body;
         try {
           body = (await request.json()) as Body;
