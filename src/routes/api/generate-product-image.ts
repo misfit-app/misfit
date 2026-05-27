@@ -82,6 +82,7 @@ export const Route = createFileRoute("/api/generate-product-image")({
         }
 
         const apiKey = process.env.OPENAI_API_KEY.trim();
+        console.log("[generate-product-image] API key prefix:", apiKey.substring(0, 10), "length:", apiKey.length);
         let body: Body;
         try {
           body = (await request.json()) as Body;
