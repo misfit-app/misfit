@@ -570,6 +570,12 @@ function updateUploadVariant(c: boolean, k: boolean, goto: (s: Screen) => void) 
 // Screens
 
 function Screen01({ onStart }: { onStart: () => void }) {
+  const handleStart = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    onStart();
+  };
+
   return (
     <div
       style={{
@@ -577,13 +583,15 @@ function Screen01({ onStart }: { onStart: () => void }) {
         minHeight: "100vh",
         background: "#0D0D0D",
         color: "#fff",
-        padding: 24,
         display: "flex",
         flexDirection: "column",
       }}
     >
       <div
         style={{
+          position: "absolute",
+          top: 24,
+          left: 24,
           width: 30,
           height: 30,
           borderRadius: "50%",
@@ -603,22 +611,21 @@ function Screen01({ onStart }: { onStart: () => void }) {
 
       <div
         style={{
-          flex: 1,
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-          transform: "translateY(-6%)",
+          position: "absolute",
+          top: "40%",
+          left: 24,
+          right: 24,
         }}
       >
         <h1
           style={{
             fontFamily: '"Space Grotesk", sans-serif',
-            fontSize: 52,
+            fontSize: 64,
             fontWeight: 700,
             letterSpacing: "-0.04em",
             margin: 0,
             lineHeight: 1,
+            textAlign: "left",
           }}
         >
           <span style={{ color: "#FFFFFF" }}>mis</span>
@@ -633,6 +640,7 @@ function Screen01({ onStart }: { onStart: () => void }) {
             fontSize: 11,
             letterSpacing: "0.16em",
             textTransform: "lowercase",
+            textAlign: "left",
           }}
         >
           dress like yourself.
@@ -640,9 +648,13 @@ function Screen01({ onStart }: { onStart: () => void }) {
       </div>
 
       <button
-        onClick={onStart}
+        type="button"
+        onClick={handleStart}
         style={{
-          width: "100%",
+          position: "absolute",
+          left: 24,
+          right: 24,
+          bottom: 24,
           padding: 16,
           background: "#C8E600",
           color: "#0D0D0D",
@@ -654,6 +666,7 @@ function Screen01({ onStart }: { onStart: () => void }) {
           border: "none",
           borderRadius: 0,
           cursor: "pointer",
+          zIndex: 10,
         }}
       >
         Get started
@@ -661,6 +674,7 @@ function Screen01({ onStart }: { onStart: () => void }) {
     </div>
   );
 }
+
 
 
 function Screen02({ onNext }: { onNext: () => void }) {
