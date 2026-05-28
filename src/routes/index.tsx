@@ -703,6 +703,9 @@ function App() {
           }}
         />
       )}
+      {showEmailSheet && (
+        <EmailCaptureSheet onClose={dismissEmailSheet} />
+      )}
     </div>
   );
 }
