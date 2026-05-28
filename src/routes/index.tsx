@@ -572,7 +572,8 @@ function App() {
   // Render
   let content: React.ReactNode = null;
   switch (screen) {
-    case "01": content = <Screen01 onStart={() => goto("02")} onSkipToWardrobe={loadReturningUserMock} />; break;
+    case "01": content = <Screen01 onStart={() => goto("01b")} onSkipToWardrobe={loadReturningUserMock} />; break;
+    case "01b": content = <Screen01b selected={userGender} onSelect={setUserGender} onContinue={() => goto("02")} />; break;
     case "02": content = <Screen02 onNext={() => goto("04a")} />; break;
     case "04a":
     case "04b":
