@@ -1826,7 +1826,7 @@ function Screen12Single({
         imageBase64: img.data,
         imageMediaType: img.mime,
       });
-      onDone({ ...r, id: crypto.randomUUID(), thumb: "", sourceThumb: img.url, category, colourHex: r.colourHex || "#888", rendering: true, imageFailed: false });
+      onDone({ ...r, id: crypto.randomUUID(), thumb: "", sourceThumb: img.url, category: normaliseCategory(category), colourHex: r.colourHex || "#888", rendering: true, imageFailed: false });
     } catch (e) {
       toast(((e as Error).message || "Unknown error").slice(0, 100));
       setLoading(false);
