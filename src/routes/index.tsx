@@ -262,6 +262,7 @@ async function fileToBase64Flatlay(
 function App() {
   const [screen, setScreen] = useState<Screen>("01");
   const [navTab, setNavTab] = useState<"wardrobe" | "outfits" | "results" | "profile">("wardrobe");
+  const [hasCompletedOnboarding, setHasCompletedOnboarding] = useState(false);
 
   // Onboarding choices
   const [colourKnown, setColourKnown] = useState(false);
@@ -298,10 +299,73 @@ function App() {
     setScreen(s);
   };
 
+  const loadReturningUserMock = () => {
+    const mockColour: ColourResult = {
+      season: "Soft Autumn",
+      confidence: "clear",
+      alternateSeason: null,
+      features: {
+        skinUndertone: "Warm neutral",
+        eyeColour: "Hazel green",
+        hairColour: "Warm medium brown",
+      },
+      palette: ["#c9a47a", "#8a6a48", "#5b4a36", "#d8c2a8", "#6e7d52", "#a3856b"],
+      reasoning: "Returning user — saved profile.",
+    };
+    const mockKibbe: KibbeResult = {
+      type: "Soft Natural",
+      confidence: "borderline",
+      alternateType: "Natural",
+      features: {
+        boneStructure: "Moderate, slightly blunt",
+        bodyFlesh: "Soft with some flesh",
+        verticalLine: "Moderate, slightly broken",
+        overallImpression: "Soft, fresh, slightly angular",
+      },
+      reasoning: "Returning user — saved profile.",
+    };
+    const mockMeaning: StyleMeaning = {
+      headline: "Soft Natural in a Soft Autumn palette — easy, lived-in warmth.",
+      palette: {
+        hero: ["#c9a47a", "#8a6a48", "#6e7d52"],
+        neutrals: ["#d8c2a8", "#5b4a36", "#a3856b"],
+        avoid: ["#000000", "#ffffff", "#ff0080"],
+      },
+      silhouette: {
+        lines: "Soft, slightly draped, with gentle structure.",
+        fabrics: "Suede, brushed cotton, soft knits, washed silk.",
+        avoid: "Stiff tailoring, rigid geometry, micro-prints.",
+      },
+      narrative: "Your edge is warmth and ease — relaxed lines in muted, dusty tones.",
+      wearMore: ["Soft blazers", "Wide-leg trousers", "Slip dresses", "Brushed knits"],
+      avoid: ["Sharp pencil skirts", "Neon brights", "Glossy metallics"],
+      kibbeDescription: "Soft Natural balances ease with a softly defined silhouette.",
+      colourDescription: "Soft Autumn is warm, muted and gently golden.",
+      kibbeKeywords: ["soft", "fresh", "easy"],
+      colourKeywords: ["warm", "muted", "golden"],
+      finalSeason: "Soft Autumn",
+      finalType: "Soft Natural",
+    };
+    const mockItems: WardrobeItem[] = [
+      { id: "m1", thumb: "", category: "Top", garmentType: "brushed knit jumper", colour: "Camel", colourHex: "#c9a47a", paletteScore: 88, kibbeMatch: "Soft Natural", paletteNote: "In palette", kibbeNote: "On-type", imageFailed: true },
+      { id: "m2", thumb: "", category: "Bottom", garmentType: "wide-leg trousers", colour: "Olive", colourHex: "#6e7d52", paletteScore: 82, kibbeMatch: "Soft Natural", paletteNote: "In palette", kibbeNote: "On-type", imageFailed: true },
+      { id: "m3", thumb: "", category: "Dress", garmentType: "slip dress", colour: "Rust", colourHex: "#8a6a48", paletteScore: 76, kibbeMatch: "Soft Natural", paletteNote: "In palette", kibbeNote: "On-type", imageFailed: true },
+      { id: "m4", thumb: "", category: "Outerwear", garmentType: "soft blazer", colour: "Sand", colourHex: "#d8c2a8", paletteScore: 71, kibbeMatch: "Natural", paletteNote: "Close to palette", kibbeNote: "Alternate-type", imageFailed: true },
+    ];
+    setColour(mockColour);
+    setKibbe(mockKibbe);
+    setMeaning(mockMeaning);
+    setWardrobe(mockItems);
+    setHasCompletedOnboarding(true);
+    setNavTab("wardrobe");
+    goto("16");
+  };
+
   // route on confidence
   const routeAfterAnalysis = (c: ColourResult, k: KibbeResult) => {
-    // If either side is user-provided, skip per-feature confirmation and go straight to meaning.
-    if (colourKnown || kibbeKnown) {
+    // Returning users: always re-build meaning and land on the results tab.
+    // Same path applies when either side is user-provided.
+    if (hasCompletedOnboarding || colourKnown || kibbeKnown) {
       void runMeaningWith(c, k);
       return goto("meaning");
     }
@@ -501,7 +565,7 @@ function App() {
   // Render
   let content: React.ReactNode = null;
   switch (screen) {
-    case "01": content = <Screen01 onStart={() => goto("02")} />; break;
+    case "01": content = <Screen01 onStart={() => goto("02")} onSkipToWardrobe={loadReturningUserMock} />; break;
     case "02": content = <Screen02 onNext={() => goto("04a")} />; break;
     case "04a":
     case "04b":
@@ -556,9 +620,9 @@ function App() {
     case "06": content = colour ? <Screen06 colour={colour} confirmed={colourConfirmed} setConfirmed={setColourConfirmed} overrides={colourOverrides} setOverrides={setColourOverrides} onContinue={() => { if (kibbe?.confidence === "unclear") { runMeaning(); goto("08"); } else { goto("07"); } }} /> : null; break;
     case "07": content = kibbe ? <Screen07 kibbe={kibbe} confirmed={kibbeConfirmed} setConfirmed={setKibbeConfirmed} overrides={kibbeOverrides} setOverrides={setKibbeOverrides} onContinue={() => { runMeaning(); goto("08"); }} /> : null; break;
     case "08": content = colour && kibbe ? <Screen08 colour={colour} kibbe={kibbe} meaning={meaning} loading={meaningLoading} onContinue={() => goto("09")} /> : null; break;
-    case "meaning": content = <ScreenMeaningLoading hasMeaning={!!meaning} loading={meaningLoading} onContinue={() => goto("08")} />; break;
+    case "meaning": content = <ScreenMeaningLoading hasMeaning={!!meaning} loading={meaningLoading} onContinue={() => { if (hasCompletedOnboarding) { setNavTab("results"); goto("results"); } else { goto("08"); } }} />; break;
     case "09": content = meaning ? <Screen09 meaning={meaning} onContinue={() => goto("10")} /> : null; break;
-    case "10": content = <Screen10 onContinue={() => goto("11")} />; break;
+    case "10": content = <Screen10 onContinue={() => { setHasCompletedOnboarding(true); goto("11"); }} />; break;
     case "11":
     case "16":
       content = <ScreenWardrobe items={wardrobe} onAdd={() => goto("12")} userKibbeType={kibbe?.type} onUpdate={patchItemById} />;
@@ -628,7 +692,7 @@ function updateUploadVariant(c: boolean, k: boolean, goto: (s: Screen) => void) 
 // ──────────────────────────────────────────────────────────────────────────
 // Screens
 
-function Screen01({ onStart }: { onStart: () => void }) {
+function Screen01({ onStart, onSkipToWardrobe }: { onStart: () => void; onSkipToWardrobe: () => void }) {
   const handleStart = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
     e.stopPropagation();
@@ -706,30 +770,56 @@ function Screen01({ onStart }: { onStart: () => void }) {
         </p>
       </div>
 
-      <button
-        type="button"
-        onClick={handleStart}
+      <div
         style={{
           position: "absolute",
           left: 24,
           right: 24,
           bottom: 24,
-          padding: 16,
-          background: "#C8E600",
-          color: "#0D0D0D",
-          fontFamily: '"Space Grotesk", sans-serif',
-          fontWeight: 700,
-          fontSize: 14,
-          textTransform: "uppercase",
-          letterSpacing: "0.08em",
-          border: "none",
-          borderRadius: 0,
-          cursor: "pointer",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          gap: 14,
           zIndex: 10,
         }}
       >
-        Get started
-      </button>
+        <button
+          type="button"
+          onClick={handleStart}
+          style={{
+            width: "100%",
+            padding: 16,
+            background: "#C8E600",
+            color: "#0D0D0D",
+            fontFamily: '"Space Grotesk", sans-serif',
+            fontWeight: 700,
+            fontSize: 14,
+            textTransform: "uppercase",
+            letterSpacing: "0.08em",
+            border: "none",
+            borderRadius: 0,
+            cursor: "pointer",
+          }}
+        >
+          Get started
+        </button>
+        <button
+          type="button"
+          onClick={(e) => { e.preventDefault(); e.stopPropagation(); onSkipToWardrobe(); }}
+          style={{
+            background: "transparent",
+            color: "#888",
+            fontFamily: '"Space Mono", monospace',
+            fontSize: 11,
+            border: "none",
+            padding: 4,
+            cursor: "pointer",
+          }}
+        >
+          I already have an account
+        </button>
+      </div>
+
     </div>
   );
 }
