@@ -1979,7 +1979,7 @@ function normaliseCategory(raw?: string): string {
   return "Accessories";
 }
 
-function ItemCard({ item, onRemove, userKibbeType, onCategoryChange }: { item: WardrobeItem; onRemove?: () => void; userKibbeType?: string; onCategoryChange?: (category: string) => void }) {
+function ItemCard({ item, onRemove, userKibbeType, onCategoryChange, onRefresh }: { item: WardrobeItem; onRemove?: () => void; userKibbeType?: string; onCategoryChange?: (category: string) => void; onRefresh?: () => void }) {
   const [imgFailed, setImgFailed] = useState(false);
   const showImg = Boolean(item.thumb) && !imgFailed && !item.imageFailed;
   const tone = kibbeMatchTone(userKibbeType, item.kibbeMatch);
@@ -1989,6 +1989,8 @@ function ItemCard({ item, onRemove, userKibbeType, onCategoryChange }: { item: W
       : tone === "adjacent"
         ? { background: "#fff3c0", color: "#7a5500" }
         : { background: "#f0f0ea", color: "#888" };
+
+  const showRefresh = Boolean(onRefresh) && !showImg;
 
   return (
     <div style={{ background: "#fff", border: "1px solid #ececeb", padding: 10, position: "relative" }}>
@@ -2014,6 +2016,30 @@ function ItemCard({ item, onRemove, userKibbeType, onCategoryChange }: { item: W
             }${item.rendering ? " animate-pulse" : ""}`}
             style={{ fontSize: 56, color: "#ffffff", opacity: 0.95 }}
           />
+        )}
+        {showRefresh && (
+          <button
+            onClick={(e) => { e.stopPropagation(); setImgFailed(false); onRefresh!(); }}
+            aria-label="Regenerate image"
+            disabled={item.rendering}
+            style={{
+              position: "absolute",
+              bottom: 6,
+              right: 6,
+              width: 24,
+              height: 24,
+              borderRadius: "50%",
+              background: "rgba(13,13,13,0.7)",
+              color: "#F0F0EB",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              cursor: item.rendering ? "default" : "pointer",
+              padding: 0,
+            }}
+          >
+            <i className="ti ti-refresh" style={{ fontSize: 12, color: "#F0F0EB" }} />
+          </button>
         )}
       </div>
       <div style={{ fontSize: 12, marginTop: 8, fontWeight: 600 }}>{item.colour} {item.garmentType || item.category}</div>
