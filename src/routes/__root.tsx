@@ -73,11 +73,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Lovable App" },
-      { name: "description", content: "Lovable Generated Project" },
+      { title: "misfit" },
+      { name: "description", content: "Dress like yourself. AI colour season and body type analysis that's honest about uncertainty — plus a wardrobe that scores every item against your results." },
       { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Lovable App" },
-      { property: "og:description", content: "Lovable Generated Project" },
+      { property: "og:title", content: "misfit" },
+      { property: "og:description", content: "Dress like yourself. AI colour season and body type analysis that's honest about uncertainty — plus a wardrobe that scores every item against your results." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "twitter:site", content: "@Lovable" },
@@ -85,6 +85,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
       { name: "apple-mobile-web-app-title", content: "misfit" },
+      { name: "twitter:title", content: "misfit" },
+      { name: "twitter:description", content: "Dress like yourself. AI colour season and body type analysis that's honest about uncertainty — plus a wardrobe that scores every item against your results." },
+      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/9e313d0a-0947-469f-a611-86ccb59da570" },
+      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/9e313d0a-0947-469f-a611-86ccb59da570" },
     ],
     links: [
       {
