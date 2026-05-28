@@ -1438,8 +1438,13 @@ function Screen10({ onContinue }: { onContinue: () => void }) {
 
 function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate }: { items: WardrobeItem[]; onAdd: () => void; userKibbeType?: string; onUpdate?: (id: string, patch: Partial<WardrobeItem>) => void }) {
   const [filter, setFilter] = useState("All");
-  const filters = ["All", "Tops", "Bottoms", "Dresses", "Outerwear"];
-  const filtered = items.filter((i) => filter === "All" || i.category.toLowerCase().startsWith(filter.toLowerCase().slice(0, -1)));
+  const filters = ["All", "Tops", "Bottoms", "Dresses", "Outerwear", "Shoes", "Accessories"];
+  const FILTER_TO_CATEGORY: Record<string, string> = { Tops: "Top", Bottoms: "Bottom", Dresses: "Dress", Outerwear: "Outerwear", Shoes: "Shoes", Accessories: "Accessories" };
+  const filtered = items.filter((i) => {
+    if (filter === "All") return true;
+    const target = FILTER_TO_CATEGORY[filter] ?? filter;
+    return normaliseCategory(i.category).toLowerCase().trim() === target.toLowerCase().trim();
+  });
   return (
     <div className="screen has-nav">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
@@ -1493,6 +1498,17 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate }: { items: Ward
 }
 
 const CATEGORY_OPTIONS = ["Top", "Bottom", "Dress", "Outerwear", "Shoes", "Accessories"];
+
+function normaliseCategory(raw?: string): string {
+  const val = raw?.toLowerCase().trim();
+  if (!val) return "Accessories";
+  if (val.includes("dress")) return "Dress";
+  if (val.includes("coat") || val.includes("jacket") || val.includes("outerwear") || val.includes("blazer")) return "Outerwear";
+  if (val.includes("shoe") || val.includes("boot") || val.includes("heel") || val.includes("sneaker")) return "Shoes";
+  if (val.includes("bottom") || val.includes("trouser") || val.includes("jean") || val.includes("skirt") || val.includes("pant") || val.includes("short")) return "Bottom";
+  if (val === "top" || val.includes("top") || val.includes("shirt") || val.includes("blouse") || val.includes("sweater") || val.includes("cardigan") || val.includes("tank")) return "Top";
+  return "Accessories";
+}
 
 function ItemCard({ item, onRemove, userKibbeType, onCategoryChange }: { item: WardrobeItem; onRemove?: () => void; userKibbeType?: string; onCategoryChange?: (category: string) => void }) {
   const [imgFailed, setImgFailed] = useState(false);
@@ -1810,7 +1826,7 @@ function Screen12Single({
         imageBase64: img.data,
         imageMediaType: img.mime,
       });
-      onDone({ ...r, id: crypto.randomUUID(), thumb: "", sourceThumb: img.url, category, colourHex: r.colourHex || "#888", rendering: true, imageFailed: false });
+      onDone({ ...r, id: crypto.randomUUID(), thumb: "", sourceThumb: img.url, category: normaliseCategory(category), colourHex: r.colourHex || "#888", rendering: true, imageFailed: false });
     } catch (e) {
       toast(((e as Error).message || "Unknown error").slice(0, 100));
       setLoading(false);
@@ -1931,7 +1947,7 @@ function Screen14({
           if (d.bbox && typeof d.bbox.x === "number" && typeof d.bbox.w === "number") {
             try { thumb = await cropFromImage(image.url, d.bbox); } catch { thumb = image.url; }
           }
-          const newItem: WardrobeItem = { ...r, id: crypto.randomUUID(), thumb: "", sourceThumb: thumb, category: d.category, colour: d.colour, colourHex: r.colourHex || d.colourHex || "#888", rendering: true, imageFailed: false };
+          const newItem: WardrobeItem = { ...r, id: crypto.randomUUID(), thumb: "", sourceThumb: thumb, category: normaliseCategory(d.category), colour: d.colour, colourHex: r.colourHex || d.colourHex || "#888", rendering: true, imageFailed: false };
           scored.push(newItem);
           setItems((arr) => [...arr, newItem]);
         } catch (e) {
