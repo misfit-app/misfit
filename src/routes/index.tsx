@@ -2239,7 +2239,7 @@ function Screen14({
       for (const d of detected) {
         try {
           const r = await callClaude<Omit<WardrobeItem, "id" | "thumb">>({
-            system: `${STRICT_SCORING_PROMPT}\n\nScore one specific item from a flat-lay photo. Return ONLY valid JSON:\n{\n  "category": "${d.category}",\n  "colour": "${d.colour}",\n  "colourHex": "${d.colourHex}",\n  "paletteScore": number (0-100),\n  "kibbeMatch": string (the Kibbe type this item itself represents),\n  "paletteNote": string (one short sentence),\n  "kibbeNote": string (one short sentence)\n}`,
+            system: `${STRICT_SCORING_PROMPT}\n\nScore one specific item from a flat-lay photo. Return ONLY valid JSON:\n{\n  "category": "${d.category}",\n  "garmentType": string (one of the exact values from the garment type list above for category "${d.category}"),\n  "colour": "${d.colour}",\n  "colourHex": "${d.colourHex}",\n  "paletteScore": number (0-100),\n  "kibbeMatch": string (the Kibbe type this item itself represents),\n  "paletteNote": string (one short sentence),\n  "kibbeNote": string (one short sentence)\n}`,
             user: `User colour season: ${colour.season}. Kibbe type: ${kibbe.type}. Score the item described as "${d.description}" (${d.category}, ${d.colour}) located at ${d.position}.`,
             imageBase64: image.data,
             imageMediaType: image.mime,
