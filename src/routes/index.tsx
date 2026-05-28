@@ -1499,6 +1499,17 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate }: { items: Ward
 
 const CATEGORY_OPTIONS = ["Top", "Bottom", "Dress", "Outerwear", "Shoes", "Accessories"];
 
+function normaliseCategory(raw?: string): string {
+  const val = raw?.toLowerCase().trim();
+  if (!val) return "Accessories";
+  if (val.includes("dress")) return "Dress";
+  if (val.includes("coat") || val.includes("jacket") || val.includes("outerwear") || val.includes("blazer")) return "Outerwear";
+  if (val.includes("shoe") || val.includes("boot") || val.includes("heel") || val.includes("sneaker")) return "Shoes";
+  if (val.includes("bottom") || val.includes("trouser") || val.includes("jean") || val.includes("skirt") || val.includes("pant") || val.includes("short")) return "Bottom";
+  if (val === "top" || val.includes("top") || val.includes("shirt") || val.includes("blouse") || val.includes("sweater") || val.includes("cardigan") || val.includes("tank")) return "Top";
+  return "Accessories";
+}
+
 function ItemCard({ item, onRemove, userKibbeType, onCategoryChange }: { item: WardrobeItem; onRemove?: () => void; userKibbeType?: string; onCategoryChange?: (category: string) => void }) {
   const [imgFailed, setImgFailed] = useState(false);
   const showImg = Boolean(item.thumb) && !imgFailed && !item.imageFailed;
