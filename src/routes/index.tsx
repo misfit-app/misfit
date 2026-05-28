@@ -430,6 +430,25 @@ function App() {
     }
   };
 
+  // API Call 3 — direct variant that takes colour/kibbe as args. Used when one or both
+  // sides are user-provided (04b/04c/04d) and no per-feature confirmation runs.
+  const runMeaningWith = async (c: ColourResult, k: KibbeResult) => {
+    setMeaningLoading(true);
+    try {
+      const m = await callClaude<StyleMeaning>({
+        system: `You are a personal stylist expert in colour theory and Kibbe body typing. Write a personalised style narrative grounded in the user's colour season and Kibbe type. Return ONLY valid JSON, no other text:\n{\n  "finalSeason": string,\n  "finalType": string,\n  "headline": string,\n  "palette": { "hero": [3 hex codes], "neutrals": [3 hex codes], "avoid": [2 hex codes] },\n  "silhouette": { "lines": string, "fabrics": string, "avoid": string },\n  "narrative": string,\n  "wearMore": [3 strings],\n  "avoid": [2 strings],\n  "kibbeDescription": string (MAX 2 short sentences, STRICTLY UNDER 30 WORDS TOTAL: what the type means + its key clothing principle),\n  "colourDescription": string (MAX 2 short sentences, STRICTLY UNDER 30 WORDS TOTAL: what the season means + its key palette characteristic),\n  "kibbeKeywords": [2 single-word tags],\n  "colourKeywords": [2 single-word tags]\n}`,
+        user: `Colour season: ${c.season} (confidence: ${c.confidence}). Kibbe type: ${k.type} (confidence: ${k.confidence}). Generate style meaning.`,
+      });
+      setMeaning(m);
+    } catch (e) {
+      toast(((e as Error).message || "Failed to generate meaning").slice(0, 100));
+    } finally {
+      setMeaningLoading(false);
+    }
+  };
+
+
+
 
   const patchItemById = (id: string, patch: Partial<WardrobeItem>) => {
     setWardrobe((arr) => arr.map((item) => item.id === id ? { ...item, ...patch } : item));
