@@ -2766,13 +2766,16 @@ function Screen14({
 }
 
 function Screen15({
-  items, setItems, onSave, userKibbeType,
+  items, setItems, onSave, userKibbeType, wardrobeCount,
 }: {
   items: WardrobeItem[];
   setItems: React.Dispatch<React.SetStateAction<WardrobeItem[]>>;
   onSave: () => void;
   userKibbeType?: string;
+  wardrobeCount: number;
 }) {
+  const remaining = Math.max(0, 10 - wardrobeCount);
+  const willOverflow = items.length > remaining;
   return (
     <div className="screen">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
@@ -2787,6 +2790,11 @@ function Screen15({
           Save all
         </button>
       </div>
+      {willOverflow && (
+        <div style={{ marginTop: 12, fontSize: 12, color: "#FFC107" }}>
+          You can only add {remaining} more item{remaining === 1 ? "" : "s"}. The rest won't be saved.
+        </div>
+      )}
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 16 }}>
         {items.map((it) => (
           <ItemCard
