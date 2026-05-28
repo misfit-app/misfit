@@ -347,10 +347,12 @@ function App() {
       finalType: "Soft Natural",
     };
     const mockItems: WardrobeItem[] = [
-      { id: "m1", thumb: "", category: "Top", garmentType: "brushed knit jumper", colour: "Camel", colourHex: "#c9a47a", paletteScore: 88, kibbeMatch: "Soft Natural", paletteNote: "In palette", kibbeNote: "On-type", imageFailed: true },
-      { id: "m2", thumb: "", category: "Bottom", garmentType: "wide-leg trousers", colour: "Olive", colourHex: "#6e7d52", paletteScore: 82, kibbeMatch: "Soft Natural", paletteNote: "In palette", kibbeNote: "On-type", imageFailed: true },
-      { id: "m3", thumb: "", category: "Dress", garmentType: "slip dress", colour: "Rust", colourHex: "#8a6a48", paletteScore: 76, kibbeMatch: "Soft Natural", paletteNote: "In palette", kibbeNote: "On-type", imageFailed: true },
-      { id: "m4", thumb: "", category: "Outerwear", garmentType: "soft blazer", colour: "Sand", colourHex: "#d8c2a8", paletteScore: 71, kibbeMatch: "Natural", paletteNote: "Close to palette", kibbeNote: "Alternate-type", imageFailed: true },
+      { id: "m1", thumb: "", sourceThumb: makeColourImageDataUrl("#C19A6B"), category: "Top", garmentType: "knit sweater", colour: "Camel", colourHex: "#C19A6B", paletteScore: 88, kibbeMatch: "Soft Natural", paletteNote: "In palette", kibbeNote: "On-type", rendering: true, imageFailed: false },
+      { id: "m2", thumb: "", sourceThumb: makeColourImageDataUrl("#6B7C4B"), category: "Bottom", garmentType: "wide-leg trousers", colour: "Olive", colourHex: "#6B7C4B", paletteScore: 82, kibbeMatch: "Soft Natural", paletteNote: "In palette", kibbeNote: "On-type", rendering: true, imageFailed: false },
+      { id: "m3", thumb: "", sourceThumb: makeColourImageDataUrl("#F5F0E8"), category: "Top", garmentType: "blouse", colour: "Cream", colourHex: "#F5F0E8", paletteScore: 91, kibbeMatch: "Soft Natural", paletteNote: "In palette", kibbeNote: "On-type", rendering: true, imageFailed: false },
+      { id: "m4", thumb: "", sourceThumb: makeColourImageDataUrl("#B5451B"), category: "Bottom", garmentType: "midi skirt", colour: "Rust", colourHex: "#B5451B", paletteScore: 94, kibbeMatch: "Romantic", paletteNote: "In palette", kibbeNote: "Adjacent type", rendering: true, imageFailed: false },
+      { id: "m5", thumb: "", sourceThumb: makeColourImageDataUrl("#1A1A1A"), category: "Outerwear", garmentType: "structured blazer", colour: "Black", colourHex: "#1A1A1A", paletteScore: 31, kibbeMatch: "Dramatic Classic", paletteNote: "Off palette", kibbeNote: "Conflict", rendering: true, imageFailed: false },
+      { id: "m6", thumb: "", sourceThumb: makeColourImageDataUrl("#C4622D"), category: "Dress", garmentType: "wrap dress", colour: "Terracotta", colourHex: "#C4622D", paletteScore: 89, kibbeMatch: "Soft Natural", paletteNote: "In palette", kibbeNote: "On-type", rendering: true, imageFailed: false },
     ];
     setColour(mockColour);
     setKibbe(mockKibbe);
