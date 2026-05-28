@@ -1276,7 +1276,7 @@ function Screen08({
             </div>
           )}
           <div style={{ marginTop: 14, fontSize: 13, color: "#ddd", lineHeight: 1.5 }}>
-            {loading && !meaning ? "Reading your style…" : meaning?.kibbeDescription || kibbe.features.overallImpression}
+            {loading && !meaning ? "Updating your results…" : meaning?.kibbeDescription || kibbe.features.overallImpression}
           </div>
           {meaning?.kibbeKeywords && <KeywordPills items={meaning.kibbeKeywords} dark />}
         </div>
