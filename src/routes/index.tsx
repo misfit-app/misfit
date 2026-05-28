@@ -2095,25 +2095,11 @@ async function toPngBase64(imageUrl: string): Promise<string> {
   return url.split(",")[1] || "";
 }
 
-function buildProductPrompt(item: Pick<WardrobeItem, "category" | "colour">): string {
-  const cat = (item.category || "").toLowerCase();
-  const c = item.colour || "neutral";
-  if (cat.includes("dress")) {
-    return `Professional fashion e-commerce product photo of a ${c} dress. Clean white background. Ghost mannequin style. No visible mannequin. Soft even studio lighting. Photorealistic, high resolution.`;
-  }
-  if (cat.includes("outerwear") || cat.includes("coat") || cat.includes("jacket")) {
-    return `Professional fashion e-commerce product photo of a ${c} ${cat}. Clean white background. Ghost mannequin style. No visible mannequin. Soft even studio lighting. Photorealistic, high resolution.`;
-  }
-  if (cat.includes("shoe")) {
-    return `Professional fashion e-commerce product photo of ${c} shoes. Clean white background. Side profile view. Soft even lighting. No model. Photorealistic, high resolution.`;
-  }
-  if (cat.includes("accessor") || cat.includes("bag") || cat.includes("jewel")) {
-    return `Professional fashion e-commerce product photo of a ${c} ${cat}. Clean white background. Centred. Soft even studio lighting. Photorealistic, high resolution.`;
-  }
-  if (cat.includes("bottom") || cat.includes("trouser") || cat.includes("pant") || cat.includes("skirt") || cat.includes("jean")) {
-    return `Professional fashion e-commerce product photo of ${c} ${cat}. Clean white background. Flat lay style. No model. Soft even studio lighting. Centred. Photorealistic, high resolution.`;
-  }
-  return `Professional fashion e-commerce product photo of a ${c} ${cat || "garment"}. Clean white background. Soft even studio lighting from above. No model, no hanger, no shadows. The item is centred and fills the frame. Photorealistic, high resolution.`;
+function buildProductPrompt(item: Pick<WardrobeItem, "category" | "colour" | "garmentType">): string {
+  const colour = (item.colour || "neutral").toLowerCase();
+  const garment = (item.garmentType || item.category || "garment").toLowerCase();
+  const colourTrue = item.colour || "neutral";
+  return `Professional fashion e-commerce product photo of a ${colour} ${garment}. Clean white background. Soft even studio lighting. No model, no hanger, no mannequin visible. The garment is centred and fills 80% of the frame. True-to-life colour: ${colourTrue}. Photorealistic, high resolution.`;
 }
 
 async function renderProductImage(
