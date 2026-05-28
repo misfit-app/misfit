@@ -1515,7 +1515,7 @@ function Screen08({
 }) {
   return (
     <div className="screen" style={{ padding: 0, minHeight: hideCta ? undefined : "100vh", display: "flex", flexDirection: "column" }}>
-      <div className="eyebrow" style={{ color: "var(--color-grey)", padding: "20px 20px 0" }}>Your results</div>
+      {!hideCta && <div className="eyebrow" style={{ color: "var(--color-grey)", padding: "20px 20px 0" }}>Your results</div>}
       <div style={{ display: "flex", marginTop: 16, flex: 1, alignItems: "stretch", width: "100%" }}>
         <div style={{ width: "50%", flexShrink: 0, flexGrow: 0, overflow: "hidden", background: "var(--color-dark)", color: "var(--color-cream)", padding: 20, minHeight: "100%" }}>
           <div className="eyebrow">Kibbe</div>
@@ -1625,6 +1625,8 @@ function Screen09({ meaning, onContinue, hideCta = false }: { meaning: StyleMean
   );
 }
 
+let lastResultsTab: "results" | "meaning" = "results";
+
 function ScreenResults({
   colour,
   kibbe,
@@ -1638,6 +1640,9 @@ function ScreenResults({
   meaningLoading: boolean;
   onStartAnalysis: () => void;
 }) {
+  const [tab, setTabState] = useState<"results" | "meaning">(lastResultsTab);
+  const setTab = (t: "results" | "meaning") => { lastResultsTab = t; setTabState(t); };
+
   if (!colour || !kibbe) {
     return (
       <div className="screen has-nav" style={{ display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", padding: 24 }}>
@@ -1653,10 +1658,50 @@ function ScreenResults({
       </div>
     );
   }
+
+  const tabBtn = (key: "results" | "meaning", label: string) => {
+    const active = tab === key;
+    return (
+      <button
+        key={key}
+        onClick={() => setTab(key)}
+        style={{
+          flex: 1,
+          padding: "14px 0",
+          fontFamily: "var(--font-main)",
+          fontSize: 13,
+          fontWeight: active ? 700 : 400,
+          color: active ? "#0D0D0D" : "#888",
+          background: "#fff",
+          borderBottom: active ? "2px solid #0D0D0D" : "2px solid transparent",
+          marginBottom: -1,
+        }}
+      >
+        {label}
+      </button>
+    );
+  };
+
   return (
-    <div style={{ paddingBottom: 88, background: "var(--color-cream)" }}>
-      <Screen08 colour={colour} kibbe={kibbe} meaning={meaning} loading={meaningLoading} onContinue={() => {}} hideCta />
-      {meaning && <Screen09 meaning={meaning} onContinue={() => {}} hideCta />}
+    <div style={{ background: "var(--color-cream)", minHeight: "100vh", paddingBottom: 84, display: "flex", flexDirection: "column" }}>
+      <div style={{ padding: "20px 20px 0", background: "#fff" }}>
+        <div className="eyebrow" style={{ color: "var(--color-grey)" }}>Your results</div>
+      </div>
+      <div style={{ display: "flex", background: "#fff", borderBottom: "1px solid #E8E8E2", marginTop: 12 }}>
+        {tabBtn("results", "Your results")}
+        {tabBtn("meaning", "What does it mean?")}
+      </div>
+      <div style={{ flex: 1, display: "flex", flexDirection: "column" }}>
+        {tab === "results" ? (
+          <Screen08 colour={colour} kibbe={kibbe} meaning={meaning} loading={meaningLoading} onContinue={() => {}} hideCta />
+        ) : meaning ? (
+          <Screen09 meaning={meaning} onContinue={() => {}} hideCta />
+        ) : (
+          <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", color: "#888", fontSize: 13 }}>
+            Generating…
+          </div>
+        )}
+      </div>
     </div>
   );
 }
