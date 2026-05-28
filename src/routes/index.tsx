@@ -691,20 +691,24 @@ function Screen02({ onNext }: { onNext: () => void }) {
   ];
   return (
     <div
-      className="screen dark"
+      className="screen"
       style={{
-        background: "#0D0D0D",
+        background: "#FFFFFF",
+        padding: 0,
+        minHeight: "100vh",
+        display: "flex",
+        flexDirection: "column",
         justifyContent: "space-between",
-        padding: "56px 24px 16px",
       }}
     >
-      <div style={{ display: "flex", flexDirection: "column" }}>
-        <div>
+      <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
+        {/* Dark header block */}
+        <div style={{ background: "#0D0D0D", padding: "24px 24px 28px" }}>
           <div
             style={{
               fontFamily: "var(--font-mono)",
               fontSize: 9,
-              color: "#888",
+              color: "#C8E600",
               textTransform: "uppercase",
               letterSpacing: "0.12em",
             }}
@@ -719,7 +723,7 @@ function Screen02({ onNext }: { onNext: () => void }) {
               fontSize: 38,
               lineHeight: 1.05,
               letterSpacing: "-0.02em",
-              color: "#F0F0EB",
+              color: "#FFFFFF",
               margin: "20px 0 0",
             }}
           >
@@ -727,80 +731,85 @@ function Screen02({ onNext }: { onNext: () => void }) {
           </h1>
         </div>
 
-        <div style={{ display: "flex", flexDirection: "column", marginTop: 32 }}>
-          {rows.map(([n, label, sub], i) => (
-            <div
-              key={n}
-              style={{
-                display: "flex",
-                gap: 20,
-                alignItems: "baseline",
-                padding: "16px 0",
-                borderTop: i === 0 ? "none" : "1px solid #1A1A1A",
-              }}
-            >
-              <div
-                style={{
-                  color: "#C8E600",
-                  fontFamily: "var(--font-mono)",
-                  fontSize: 11,
-                  letterSpacing: "0.08em",
-                }}
-              >
-                {n}
-              </div>
-              <div>
-                <div style={{ fontWeight: 700, fontSize: 14, color: "#FFFFFF" }}>{label}</div>
-                <div style={{ color: "#999", fontSize: 12, marginTop: 2 }}>{sub}</div>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div
-          style={{
-            background: "#1A1A1A",
-            borderLeft: "2px solid #C8E600",
-            padding: 20,
-            marginTop: 32,
-          }}
-        >
-          <div
-            style={{
-              fontFamily: "var(--font-mono)",
-              fontSize: 9,
-              color: "#C8E600",
-              textTransform: "uppercase",
-              letterSpacing: "0.12em",
-              marginBottom: 12,
-            }}
-          >
-            Your privacy
-          </div>
+        {/* White body section */}
+        <div style={{ background: "#FFFFFF", padding: "24px 24px 0" }}>
           <div style={{ display: "flex", flexDirection: "column" }}>
-            {privacy.map(([icon, text], i) => (
+            {rows.map(([n, label, sub], i) => (
               <div
-                key={i}
+                key={n}
                 style={{
                   display: "flex",
-                  gap: 12,
-                  alignItems: "center",
-                  padding: "12px 0",
-                  borderTop: i === 0 ? "none" : "1px solid #2A2A2A",
+                  gap: 20,
+                  alignItems: "baseline",
+                  padding: "16px 0",
+                  borderTop: i === 0 ? "none" : "1px solid #F0F0EA",
                 }}
               >
-                <i
-                  className={`ti ti-${icon}`}
-                  style={{ fontSize: 14, color: icon === "check" ? "#C8E600" : "#555" }}
-                />
-                <div style={{ fontSize: 13, color: icon === "check" ? "#FFFFFF" : "#777" }}>{text}</div>
+                <div
+                  style={{
+                    color: "#C8E600",
+                    fontFamily: "var(--font-mono)",
+                    fontSize: 11,
+                    letterSpacing: "0.08em",
+                  }}
+                >
+                  {n}
+                </div>
+                <div>
+                  <div style={{ fontWeight: 700, fontSize: 14, color: "#0D0D0D" }}>{label}</div>
+                  <div style={{ color: "#888", fontSize: 12, marginTop: 2 }}>{sub}</div>
+                </div>
               </div>
             ))}
+          </div>
+
+          <div
+            style={{
+              background: "#1A1A1A",
+              borderLeft: "2px solid #C8E600",
+              padding: 20,
+              marginTop: 24,
+              marginLeft: 16,
+              marginRight: 16,
+            }}
+          >
+            <div
+              style={{
+                fontFamily: "var(--font-mono)",
+                fontSize: 9,
+                color: "#C8E600",
+                textTransform: "uppercase",
+                letterSpacing: "0.12em",
+                marginBottom: 12,
+              }}
+            >
+              Your privacy
+            </div>
+            <div style={{ display: "flex", flexDirection: "column" }}>
+              {privacy.map(([icon, text], i) => (
+                <div
+                  key={i}
+                  style={{
+                    display: "flex",
+                    gap: 12,
+                    alignItems: "center",
+                    padding: "12px 0",
+                    borderTop: i === 0 ? "none" : "1px solid #2A2A2A",
+                  }}
+                >
+                  <i
+                    className={`ti ti-${icon}`}
+                    style={{ fontSize: 14, color: icon === "check" ? "#C8E600" : "#555" }}
+                  />
+                  <div style={{ fontSize: 13, color: icon === "check" ? "#FFFFFF" : "#777" }}>{text}</div>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </div>
 
-      <div style={{ padding: 16, marginTop: 24, marginLeft: -24, marginRight: -24, marginBottom: -16, display: "flex", flexDirection: "column", gap: 12 }}>
+      <div style={{ background: "#FFFFFF", padding: "16px 24px 24px", display: "flex", flexDirection: "column", gap: 12 }}>
         <div
           style={{
             textAlign: "center",
