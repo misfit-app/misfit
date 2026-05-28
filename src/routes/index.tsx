@@ -1365,7 +1365,7 @@ function Screen08({
             </div>
           )}
           <div style={{ marginTop: 14, fontSize: 13, color: "#ddd", lineHeight: 1.5 }}>
-            {loading && !meaning ? "Updating your results…" : meaning?.kibbeDescription || kibbe.features.overallImpression}
+            {meaning?.kibbeDescription || kibbe.features.overallImpression}
           </div>
           {meaning?.kibbeKeywords && <KeywordPills items={meaning.kibbeKeywords} dark />}
         </div>
@@ -1385,18 +1385,20 @@ function Screen08({
             </div>
           )}
           <div style={{ marginTop: 14, fontSize: 13, color: "#555", lineHeight: 1.5 }}>
-            {loading && !meaning ? "Updating your results…" : meaning?.colourDescription || colour.features.skinUndertone}
+            {meaning?.colourDescription || colour.features.skinUndertone}
           </div>
           {meaning?.colourKeywords && <KeywordPills items={meaning.colourKeywords} />}
-          <div style={{ marginTop: 14, display: "flex", flexWrap: "wrap", gap: 8 }}>
-            {colour.palette.slice(0, 6).map((c, i) => (
-              <div key={`p-${i}-${c}`} className="swatch" style={{ background: c }} />
-            ))}
-          </div>
-          {colour.confidence === "borderline" && colour.alternateSeason && paletteForSeason(colour.alternateSeason).length > 0 && (
-            <div style={{ marginTop: 8, display: "flex", flexWrap: "wrap", gap: 8, opacity: 0.6 }}>
-              {paletteForSeason(colour.alternateSeason).slice(0, 6).map((c, i) => (
-                <div key={`a-${i}-${c}`} className="swatch" style={{ background: c }} />
+          {colour.confidence === "borderline" && colour.alternateSeason ? (
+            <div style={{ marginTop: 14, display: "flex", flexDirection: "column", gap: 6 }}>
+              <PaletteRow label={abbrSeason(colour.season)} colours={colour.palette.slice(0, 4)} size={24} gap={5} />
+              {paletteForSeason(colour.alternateSeason).length > 0 && (
+                <PaletteRow label={abbrSeason(colour.alternateSeason)} colours={paletteForSeason(colour.alternateSeason).slice(0, 4)} size={24} gap={5} opacity={0.6} />
+              )}
+            </div>
+          ) : (
+            <div style={{ marginTop: 14, display: "flex", flexWrap: "nowrap", gap: 6 }}>
+              {colour.palette.slice(0, 6).map((c, i) => (
+                <div key={`p-${i}-${c}`} style={{ width: 32, height: 32, background: c, border: "1px solid rgba(0,0,0,0.1)", flexShrink: 0 }} />
               ))}
             </div>
           )}
