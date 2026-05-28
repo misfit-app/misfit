@@ -1390,8 +1390,8 @@ function Screen08({
   return (
     <div className="screen" style={{ padding: 0, minHeight: "100vh", display: "flex", flexDirection: "column" }}>
       <div className="eyebrow" style={{ color: "var(--color-grey)", padding: "20px 20px 0" }}>Your results</div>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", marginTop: 16, flex: 1, alignItems: "stretch" }}>
-        <div style={{ background: "var(--color-dark)", color: "var(--color-cream)", padding: 20, minHeight: "100%" }}>
+      <div style={{ display: "flex", marginTop: 16, flex: 1, alignItems: "stretch", width: "100%" }}>
+        <div style={{ width: "50%", flexShrink: 0, flexGrow: 0, overflow: "hidden", background: "var(--color-dark)", color: "var(--color-cream)", padding: 20, minHeight: "100%" }}>
           <div className="eyebrow">Kibbe</div>
           <div className="serif-italic" style={{ fontSize: 28, lineHeight: 1.1, marginTop: 10 }}>{kibbe.type}</div>
           {kibbe.confidence === "borderline" && kibbe.alternateType && (
@@ -1402,16 +1402,16 @@ function Screen08({
           )}
           <div style={{ marginTop: 12 }}><ConfBadge c={kibbe.confidence} /></div>
           {kibbe.confidence === "borderline" && kibbe.alternateType && (
-            <div style={{ marginTop: 12, fontSize: 12, color: "#bbb", lineHeight: 1.5 }}>
+            <div style={{ marginTop: 12, fontSize: 11, color: "#bbb", lineHeight: 1.5, overflow: "hidden" }}>
               Your proportions sit between {kibbe.type} and {kibbe.alternateType} — both silhouettes work for you.
             </div>
           )}
-          <div style={{ marginTop: 14, fontSize: 13, color: "#ddd", lineHeight: 1.5 }}>
+          <div style={{ marginTop: 14, fontSize: 11, color: "#ddd", lineHeight: 1.5, overflow: "hidden" }}>
             {meaning?.kibbeDescription || kibbe.features.overallImpression}
           </div>
           {meaning?.kibbeKeywords && <KeywordPills items={meaning.kibbeKeywords} dark />}
         </div>
-        <div style={{ background: "#fff", padding: 20, minHeight: "100%" }}>
+        <div style={{ width: "50%", flexShrink: 0, flexGrow: 0, overflow: "hidden", background: "#fff", padding: 20, minHeight: "100%" }}>
           <div className="eyebrow light">Colour</div>
           <div className="serif-italic" style={{ fontSize: 26, lineHeight: 1.1, marginTop: 10 }}>{colour.season}</div>
           {colour.confidence === "borderline" && colour.alternateSeason && (
@@ -1422,25 +1422,25 @@ function Screen08({
           )}
           <div style={{ marginTop: 12 }}><ConfBadge c={colour.confidence} /></div>
           {colour.confidence === "borderline" && colour.alternateSeason && (
-            <div style={{ marginTop: 12, fontSize: 12, color: "#555", lineHeight: 1.5 }}>
+            <div style={{ marginTop: 12, fontSize: 11, color: "#555", lineHeight: 1.5, overflow: "hidden" }}>
               Your features sit between {colour.season} and {colour.alternateSeason}. Both palettes are shown.
             </div>
           )}
-          <div style={{ marginTop: 14, fontSize: 13, color: "#555", lineHeight: 1.5 }}>
+          <div style={{ marginTop: 14, fontSize: 11, color: "#555", lineHeight: 1.5, overflow: "hidden" }}>
             {meaning?.colourDescription || colour.features.skinUndertone}
           </div>
           {meaning?.colourKeywords && <KeywordPills items={meaning.colourKeywords} />}
           {colour.confidence === "borderline" && colour.alternateSeason ? (
-            <div style={{ marginTop: 14, display: "flex", flexDirection: "column", gap: 6 }}>
-              <PaletteRow label={abbrSeason(colour.season)} colours={colour.palette.slice(0, 4)} size={24} gap={5} />
+            <div style={{ marginTop: 14, display: "flex", flexDirection: "column", gap: 4 }}>
+              <PaletteRow label={abbrSeason(colour.season)} colours={colour.palette.slice(0, 4)} size={22} gap={4} />
               {paletteForSeason(colour.alternateSeason).length > 0 && (
-                <PaletteRow label={abbrSeason(colour.alternateSeason)} colours={paletteForSeason(colour.alternateSeason).slice(0, 4)} size={24} gap={5} opacity={0.6} />
+                <PaletteRow label={abbrSeason(colour.alternateSeason)} colours={paletteForSeason(colour.alternateSeason).slice(0, 4)} size={22} gap={4} opacity={0.6} />
               )}
             </div>
           ) : (
-            <div style={{ marginTop: 14, display: "flex", flexWrap: "nowrap", gap: 6 }}>
-              {colour.palette.slice(0, 6).map((c, i) => (
-                <div key={`p-${i}-${c}`} style={{ width: 32, height: 32, background: c, border: "1px solid rgba(0,0,0,0.1)", flexShrink: 0 }} />
+            <div style={{ marginTop: 14, display: "flex", flexWrap: "nowrap", gap: 4 }}>
+              {colour.palette.slice(0, 5).map((c, i) => (
+                <div key={`p-${i}-${c}`} style={{ width: 28, height: 28, background: c, border: "1px solid rgba(0,0,0,0.1)", flexShrink: 0 }} />
               ))}
             </div>
           )}
