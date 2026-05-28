@@ -1479,7 +1479,7 @@ function Screen08({
             </div>
           )}
           <div style={{ marginTop: 14, fontSize: 11, color: "#555", lineHeight: 1.5, overflow: "hidden" }}>
-            {meaning?.colourDescription || colour.features.skinUndertone}
+            {fallbackDesc(meaning?.colourDescription, colour.features.skinUndertone, "colour")}
           </div>
           {meaning?.colourKeywords && <KeywordPills items={meaning.colourKeywords} />}
           {colour.confidence === "borderline" && colour.alternateSeason ? (
