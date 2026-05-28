@@ -769,30 +769,56 @@ function Screen01({ onStart, onSkipToWardrobe }: { onStart: () => void; onSkipTo
         </p>
       </div>
 
-      <button
-        type="button"
-        onClick={handleStart}
+      <div
         style={{
           position: "absolute",
           left: 24,
           right: 24,
           bottom: 24,
-          padding: 16,
-          background: "#C8E600",
-          color: "#0D0D0D",
-          fontFamily: '"Space Grotesk", sans-serif',
-          fontWeight: 700,
-          fontSize: 14,
-          textTransform: "uppercase",
-          letterSpacing: "0.08em",
-          border: "none",
-          borderRadius: 0,
-          cursor: "pointer",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          gap: 14,
           zIndex: 10,
         }}
       >
-        Get started
-      </button>
+        <button
+          type="button"
+          onClick={handleStart}
+          style={{
+            width: "100%",
+            padding: 16,
+            background: "#C8E600",
+            color: "#0D0D0D",
+            fontFamily: '"Space Grotesk", sans-serif',
+            fontWeight: 700,
+            fontSize: 14,
+            textTransform: "uppercase",
+            letterSpacing: "0.08em",
+            border: "none",
+            borderRadius: 0,
+            cursor: "pointer",
+          }}
+        >
+          Get started
+        </button>
+        <button
+          type="button"
+          onClick={(e) => { e.preventDefault(); e.stopPropagation(); onSkipToWardrobe(); }}
+          style={{
+            background: "transparent",
+            color: "#888",
+            fontFamily: '"Space Mono", monospace',
+            fontSize: 11,
+            border: "none",
+            padding: 4,
+            cursor: "pointer",
+          }}
+        >
+          I already have an account
+        </button>
+      </div>
+
     </div>
   );
 }
