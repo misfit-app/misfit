@@ -1467,15 +1467,17 @@ function Screen08({
           )}
         </div>
       </div>
-      <div style={{ background: "#fff", padding: 20 }}>
-        <button
-          className={`btn ${meaning ? "btn-primary-dark" : "btn-disabled"}`}
-          disabled={!meaning}
-          onClick={onContinue}
-        >
-          {meaning ? "What does this mean?" : "Generating…"}
-        </button>
-      </div>
+      {!hideCta && (
+        <div style={{ background: "#fff", padding: 20 }}>
+          <button
+            className={`btn ${meaning ? "btn-primary-dark" : "btn-disabled"}`}
+            disabled={!meaning}
+            onClick={onContinue}
+          >
+            {meaning ? "What does this mean?" : "Generating…"}
+          </button>
+        </div>
+      )}
     </div>
   );
 }
