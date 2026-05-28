@@ -654,15 +654,16 @@ function App() {
     case "16":
       content = <ScreenWardrobe items={wardrobe} onAdd={() => goto("12")} userKibbeType={kibbe?.type} onUpdate={patchItemById} />;
       break;
-    case "12": content = <Screen12 onFlatlay={() => goto("13")} onSingle={() => goto("12s")} />; break;
+    case "12": content = <Screen12 wardrobeCount={wardrobe.length} onBack={() => goto("16")} onFlatlay={() => goto("13")} onSingle={() => goto("12s")} />; break;
     case "12s": content = <Screen12Single colour={colour} kibbe={kibbe} onDone={(item) => {
-      setWardrobe((w) => [item, ...w]);
+      setWardrobe((w) => [item, ...w].slice(0, 10));
       goto("16");
     }} onCancel={() => goto("12")} />; break;
-    case "13": content = <Screen13 onPhoto={(img) => { setFlatlayImage(img); goto("14"); }} />; break;
+    case "13": content = <Screen13 onBack={() => goto("16")} onPhoto={(img) => { setFlatlayImage(img); goto("14"); }} />; break;
     case "14": content = <Screen14 image={flatlayImage} items={pendingItems} setItems={setPendingItems} colour={colour} kibbe={kibbe} onDone={() => goto("15")} />; break;
-    case "15": content = <Screen15 items={pendingItems} setItems={setPendingItems} userKibbeType={kibbe?.type} onSave={() => {
-      setWardrobe((w) => [...pendingItems, ...w]);
+    case "15": content = <Screen15 items={pendingItems} setItems={setPendingItems} wardrobeCount={wardrobe.length} userKibbeType={kibbe?.type} onSave={() => {
+      const remaining = Math.max(0, 10 - wardrobe.length);
+      setWardrobe((w) => [...pendingItems.slice(0, remaining), ...w]);
       setPendingItems([]);
       goto("16");
     }} />; break;
@@ -2035,6 +2036,7 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate }: { items: Ward
     return true;
   });
 
+  const isFull = items.length >= 10;
   return (
     <div className="screen has-nav">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
@@ -2045,7 +2047,9 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate }: { items: Ward
               <i className="ti ti-search" style={{ fontSize: 22 }} />
             </button>
           )}
-          <button onClick={onAdd}><i className="ti ti-plus" style={{ fontSize: 22 }} /></button>
+          <button onClick={onAdd} disabled={isFull} style={{ opacity: isFull ? 0.6 : 1, cursor: isFull ? "not-allowed" : "pointer" }} aria-label={isFull ? "Wardrobe full" : "Add items"}>
+            <i className={`ti ${isFull ? "ti-lock" : "ti-plus"}`} style={{ fontSize: 22, color: isFull ? "#888" : undefined }} />
+          </button>
         </div>
       </div>
 
@@ -2075,8 +2079,8 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate }: { items: Ward
           <div style={{ color: "var(--color-grey)", maxWidth: 280, marginTop: 8, fontSize: 14 }}>
             Add clothes and every piece gets scored against your colour season and Kibbe type.
           </div>
-          <button className="btn btn-primary-light" style={{ marginTop: 24, maxWidth: 240 }} onClick={onAdd}>
-            Add first items
+          <button className="btn btn-primary-light" style={{ marginTop: 24, maxWidth: 240, opacity: isFull ? 0.6 : 1 }} onClick={onAdd} disabled={isFull}>
+            {isFull ? <><i className="ti ti-lock" style={{ fontSize: 16, marginRight: 6, color: "#888" }} />Wardrobe full</> : "Add first items"}
           </button>
         </div>
       ) : (
@@ -2098,6 +2102,11 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate }: { items: Ward
               </button>
             ))}
           </div>
+          {isFull && (
+            <div style={{ marginTop: 10, paddingTop: 10, borderTop: "1px solid #E8E8E2", fontFamily: "'Space Mono', monospace", fontSize: 9, color: "#888", textAlign: "center" }}>
+              You've reached the 10 item limit for the beta.
+            </div>
+          )}
           {filtered.length === 0 ? (
             <div style={{ marginTop: 40, textAlign: "center", color: "#888", fontSize: 13 }}>
               {q ? (
@@ -2365,9 +2374,32 @@ async function renderProductImage(
   }
 }
 
-function Screen12({ onFlatlay, onSingle }: { onFlatlay: () => void; onSingle: () => void }) {
+function Screen12({ onFlatlay, onSingle, onBack, wardrobeCount }: { onFlatlay: () => void; onSingle: () => void; onBack: () => void; wardrobeCount: number }) {
+  const BackBtn = (
+    <button
+      onClick={onBack}
+      style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: 6, background: "transparent", border: 0, padding: 0, marginBottom: 12, color: "#0D0D0D" }}
+    >
+      <i className="ti ti-arrow-left" style={{ fontSize: 18, color: "#0D0D0D" }} />
+      <span style={{ fontFamily: "var(--font-main)", fontSize: 13, color: "#0D0D0D" }}>Back</span>
+    </button>
+  );
+  if (wardrobeCount >= 10) {
+    return (
+      <div className="screen">
+        {BackBtn}
+        <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", gap: 12 }}>
+          <i className="ti ti-lock" style={{ fontSize: 28, color: "#D0D0CA" }} />
+          <div style={{ fontFamily: "var(--font-display, 'Space Grotesk')", fontWeight: 700, fontSize: 16, color: "#0D0D0D" }}>Wardrobe full</div>
+          <div style={{ fontSize: 12, color: "#888", maxWidth: 280 }}>The beta is limited to 10 items. Full version coming soon.</div>
+          <button onClick={onBack} className="btn" style={{ marginTop: 16, background: "#0D0D0D", color: "#fff", maxWidth: 240 }}>Back to wardrobe</button>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="screen">
+      {BackBtn}
       <div style={{ fontSize: 12, color: "#888", textTransform: "uppercase", letterSpacing: "0.08em" }}>Add items</div>
       <h1 className="h1">Choose how to add</h1>
       <div style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 20 }}>
@@ -2412,7 +2444,7 @@ function Screen12({ onFlatlay, onSingle }: { onFlatlay: () => void; onSingle: ()
   );
 }
 
-function Screen13({ onPhoto }: { onPhoto: (img: { data: string; mime: string; url: string }) => void }) {
+function Screen13({ onPhoto, onBack }: { onPhoto: (img: { data: string; mime: string; url: string }) => void; onBack: () => void }) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const tips = [
     ["ti-sun", "Good light", "natural, no shadows"],
@@ -2428,6 +2460,13 @@ function Screen13({ onPhoto }: { onPhoto: (img: { data: string; mime: string; ur
   };
   return (
     <div className="screen">
+      <button
+        onClick={onBack}
+        style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: 6, background: "transparent", border: 0, padding: 0, marginBottom: 12, color: "#0D0D0D" }}
+      >
+        <i className="ti ti-arrow-left" style={{ fontSize: 18, color: "#0D0D0D" }} />
+        <span style={{ fontFamily: "var(--font-main)", fontSize: 13, color: "#0D0D0D" }}>Back</span>
+      </button>
       <h1 className="h1">Before you shoot</h1>
       <div style={{ marginTop: 18, display: "flex", flexDirection: "column", gap: 16 }}>
         {tips.map(([icon, label, sub]) => (
@@ -2727,13 +2766,16 @@ function Screen14({
 }
 
 function Screen15({
-  items, setItems, onSave, userKibbeType,
+  items, setItems, onSave, userKibbeType, wardrobeCount,
 }: {
   items: WardrobeItem[];
   setItems: React.Dispatch<React.SetStateAction<WardrobeItem[]>>;
   onSave: () => void;
   userKibbeType?: string;
+  wardrobeCount: number;
 }) {
+  const remaining = Math.max(0, 10 - wardrobeCount);
+  const willOverflow = items.length > remaining;
   return (
     <div className="screen">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
@@ -2748,6 +2790,11 @@ function Screen15({
           Save all
         </button>
       </div>
+      {willOverflow && (
+        <div style={{ marginTop: 12, fontSize: 12, color: "#FFC107" }}>
+          You can only add {remaining} more item{remaining === 1 ? "" : "s"}. The rest won't be saved.
+        </div>
+      )}
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 16 }}>
         {items.map((it) => (
           <ItemCard
