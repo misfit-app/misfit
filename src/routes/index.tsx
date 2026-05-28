@@ -510,23 +510,26 @@ function App() {
           setKnownKibbe={setKnownKibbe}
           onAnalyse={fireAnalysis}
           onSkip={() => {
-            // 04d — fabricate results from known values then jump
-            setColour({
+            // 04d — fabricate results from known values, then fire API Call 3 and go to results
+            const c: ColourResult = {
               season: knownSeason,
               confidence: "clear",
               alternateSeason: null,
               features: { skinUndertone: "—", eyeColour: "—", hairColour: "—" },
               palette: ["#d8c2a8", "#a87560", "#5b3a2e", "#e8d5c0", "#3a2820", "#c89a7a"],
               reasoning: "User-provided.",
-            });
-            setKibbe({
+            };
+            const k: KibbeResult = {
               type: knownKibbe,
               confidence: "clear",
               alternateType: null,
               features: { boneStructure: "—", verticalLine: "—", bodyFlesh: "—", overallImpression: "—" },
               reasoning: "User-provided.",
-            });
-            goto("11");
+            };
+            setColour(c);
+            setKibbe(k);
+            void runMeaningWith(c, k);
+            goto("meaning");
           }}
         />
       );
@@ -535,6 +538,7 @@ function App() {
     case "06": content = colour ? <Screen06 colour={colour} confirmed={colourConfirmed} setConfirmed={setColourConfirmed} overrides={colourOverrides} setOverrides={setColourOverrides} onContinue={() => { if (kibbe?.confidence === "unclear") { runMeaning(); goto("08"); } else { goto("07"); } }} /> : null; break;
     case "07": content = kibbe ? <Screen07 kibbe={kibbe} confirmed={kibbeConfirmed} setConfirmed={setKibbeConfirmed} overrides={kibbeOverrides} setOverrides={setKibbeOverrides} onContinue={() => { runMeaning(); goto("08"); }} /> : null; break;
     case "08": content = colour && kibbe ? <Screen08 colour={colour} kibbe={kibbe} meaning={meaning} loading={meaningLoading} onContinue={() => goto("09")} /> : null; break;
+    case "meaning": content = <ScreenMeaningLoading ready={!!meaning} onContinue={() => goto("08")} />; break;
     case "09": content = meaning ? <Screen09 meaning={meaning} onContinue={() => goto("10")} /> : null; break;
     case "10": content = <Screen10 onContinue={() => goto("11")} />; break;
     case "11":
