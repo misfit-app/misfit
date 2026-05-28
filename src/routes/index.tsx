@@ -513,7 +513,7 @@ function App() {
     case "10": content = <Screen10 onContinue={() => goto("11")} />; break;
     case "11":
     case "16":
-      content = <ScreenWardrobe items={wardrobe} onAdd={() => goto("12")} userKibbeType={kibbe?.type} />;
+      content = <ScreenWardrobe items={wardrobe} onAdd={() => goto("12")} userKibbeType={kibbe?.type} onUpdate={patchItemById} />;
       break;
     case "12": content = <Screen12 onFlatlay={() => goto("13")} onSingle={() => goto("12s")} />; break;
     case "12s": content = <Screen12Single colour={colour} kibbe={kibbe} onDone={(item) => {
@@ -1436,7 +1436,7 @@ function Screen10({ onContinue }: { onContinue: () => void }) {
   );
 }
 
-function ScreenWardrobe({ items, onAdd, userKibbeType }: { items: WardrobeItem[]; onAdd: () => void; userKibbeType?: string }) {
+function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate }: { items: WardrobeItem[]; onAdd: () => void; userKibbeType?: string; onUpdate?: (id: string, patch: Partial<WardrobeItem>) => void }) {
   const [filter, setFilter] = useState("All");
   const filters = ["All", "Tops", "Bottoms", "Dresses", "Outerwear"];
   const filtered = items.filter((i) => filter === "All" || i.category.toLowerCase().startsWith(filter.toLowerCase().slice(0, -1)));
@@ -1481,7 +1481,7 @@ function ScreenWardrobe({ items, onAdd, userKibbeType }: { items: WardrobeItem[]
             ))}
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 16 }}>
-            {filtered.map((it) => <ItemCard key={it.id} item={it} userKibbeType={userKibbeType} />)}
+            {filtered.map((it) => <ItemCard key={it.id} item={it} userKibbeType={userKibbeType} onCategoryChange={onUpdate ? (category) => onUpdate(it.id, { category }) : undefined} />)}
           </div>
           <div style={{ marginTop: 16, fontSize: 11, color: "#888", textAlign: "center" }}>
             Palette % · Kibbe type
@@ -1492,10 +1492,11 @@ function ScreenWardrobe({ items, onAdd, userKibbeType }: { items: WardrobeItem[]
   );
 }
 
-function ItemCard({ item, onRemove, userKibbeType }: { item: WardrobeItem; onRemove?: () => void; userKibbeType?: string }) {
+const CATEGORY_OPTIONS = ["Top", "Bottom", "Dress", "Outerwear", "Shoes", "Accessories"];
+
+function ItemCard({ item, onRemove, userKibbeType, onCategoryChange }: { item: WardrobeItem; onRemove?: () => void; userKibbeType?: string; onCategoryChange?: (category: string) => void }) {
   const [imgFailed, setImgFailed] = useState(false);
   const showImg = Boolean(item.thumb) && !imgFailed && !item.imageFailed;
-  const showPlaceholder = !showImg;
   const tone = kibbeMatchTone(userKibbeType, item.kibbeMatch);
   const kibbeBadgeStyle =
     tone === "match"
@@ -1539,7 +1540,31 @@ function ItemCard({ item, onRemove, userKibbeType }: { item: WardrobeItem; onRem
         )}
       </div>
       <div style={{ fontSize: 12, marginTop: 8, fontWeight: 600 }}>{item.colour} {item.category}</div>
-      <div style={{ display: "flex", gap: 4, marginTop: 6, flexWrap: "wrap" }}>
+      <div style={{ display: "flex", gap: 4, marginTop: 6, flexWrap: "wrap", alignItems: "center" }}>
+        {onCategoryChange ? (
+          <span style={{ position: "relative", display: "inline-block" }}>
+            <span style={{
+              fontSize: 10,
+              padding: "2px 14px 2px 6px",
+              background: "#e8eef0",
+              color: "#345",
+              fontWeight: 700,
+              display: "inline-block",
+            }}>
+              {item.category} ▾
+            </span>
+            <select
+              value={item.category}
+              onChange={(e) => onCategoryChange(e.target.value)}
+              style={{ position: "absolute", inset: 0, opacity: 0, cursor: "pointer", width: "100%", height: "100%" }}
+              aria-label="Change category"
+            >
+              {CATEGORY_OPTIONS.map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+          </span>
+        ) : null}
         <span style={{
           fontSize: 10,
           padding: "2px 6px",
@@ -1872,7 +1897,7 @@ function Screen14({
     setPhase("detect");
     try {
       const r = await callClaude<{ itemCount: number; items: Detected[] }>({
-        system: `You are analysing a flat-lay photo of clothing items laid out on a surface. Your job is to identify and count EVERY individual clothing item visible in the image — do not miss any. Be thorough: scan the entire image systematically from top-left to bottom-right. Count items before responding. Each item should be a distinct piece of clothing. If items are partially overlapping, still count each one separately.\n\nFor EACH item, also return a tight bounding box around it in fractional image coordinates (0 = top/left edge, 1 = bottom/right edge). Be accurate — the box should hug the item.\n\nReturn ONLY valid JSON:\n{\n  "itemCount": number,\n  "items": [\n    {\n      "id": number,\n      "category": "Top" | "Bottom" | "Dress" | "Outerwear" | "Shoes" | "Accessories",\n      "colour": string,\n      "colourHex": string,\n      "description": string (max 4 words),\n      "position": "e.g. top-left, center, bottom-right",\n      "bbox": { "x": number, "y": number, "w": number, "h": number }\n    }\n  ]\n}`,
+        system: `You are analysing a flat-lay photo of clothing items laid out on a surface. Your job is to identify and count EVERY individual clothing item visible in the image — do not miss any. Be thorough: scan the entire image systematically from top-left to bottom-right. Count items before responding. Each item should be a distinct piece of clothing. If items are partially overlapping, still count each one separately.\n\nFor EACH item, also return a tight bounding box around it in fractional image coordinates (0 = top/left edge, 1 = bottom/right edge). Be accurate — the box should hug the item.\n\nCategorise each clothing item using these exact definitions:\n- Top: anything worn on the upper body only — shirts, blouses, t-shirts, sweaters, cardigans, tank tops, crop tops\n- Bottom: anything worn on the lower body only — trousers, jeans, skirts, shorts\n- Dress: any single garment that covers both the upper AND lower body — midi dress, maxi dress, mini dress, slip dress, shirt dress, wrap dress. If it has a bodice and a skirt attached as one piece, it is a Dress.\n- Outerwear: coats, jackets, blazers worn over other clothing\n- Shoes: any footwear\n- Accessories: bags, belts, scarves, jewellery, hats\nWhen in doubt between Top and Dress — if the garment extends past the hips, categorise as Dress.\n\nReturn ONLY valid JSON:\n{\n  "itemCount": number,\n  "items": [\n    {\n      "id": number,\n      "category": "Top" | "Bottom" | "Dress" | "Outerwear" | "Shoes" | "Accessories",\n      "colour": string,\n      "colourHex": string,\n      "description": string (max 4 words),\n      "position": "e.g. top-left, center, bottom-right",\n      "bbox": { "x": number, "y": number, "w": number, "h": number }\n    }\n  ]\n}`,
         user: forcedCount
           ? `The user says there are ${forcedCount} items in this photo. Look more carefully and find all ${forcedCount} items.`
           : `Identify every clothing item in this flat-lay.`,
@@ -2050,8 +2075,10 @@ function Screen15({
             key={it.id}
             item={it}
             onRemove={() => setItems((arr) => arr.filter((x) => x.id !== it.id))}
+            onCategoryChange={(category) => setItems((arr) => arr.map((x) => x.id === it.id ? { ...x, category } : x))}
             userKibbeType={userKibbeType}
           />
+
         ))}
       </div>
     </div>
