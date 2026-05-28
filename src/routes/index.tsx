@@ -1841,8 +1841,8 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate }: { items: Ward
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
-  const filters = ["All", "Tops", "Bottoms", "Dresses", "Outerwear", "Shoes", "Accessories"];
-  const FILTER_TO_CATEGORY: Record<string, string> = { Tops: "Top", Bottoms: "Bottom", Dresses: "Dress", Outerwear: "Outerwear", Shoes: "Shoes", Accessories: "Accessories" };
+  const filters = ["All", "Tops", "Bottoms", "Dresses", "One-piece", "Outerwear", "Shoes", "Accessories"];
+  const FILTER_TO_CATEGORY: Record<string, string> = { Tops: "Top", Bottoms: "Bottom", Dresses: "Dress", "One-piece": "One-piece", Outerwear: "Outerwear", Shoes: "Shoes", Accessories: "Accessories" };
 
   useEffect(() => {
     if (searchOpen) searchRef.current?.focus();
