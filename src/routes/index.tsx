@@ -571,50 +571,97 @@ function updateUploadVariant(c: boolean, k: boolean, goto: (s: Screen) => void) 
 
 function Screen01({ onStart }: { onStart: () => void }) {
   return (
-    <div className="screen dark" style={{ justifyContent: "space-between" }}>
-      <div>
-        <div
-          style={{
-            width: 30,
-            height: 30,
-            borderRadius: "50%",
-            background: "var(--color-primary)",
-            color: "#0d0d0d",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            fontWeight: 700,
-            fontSize: 17,
-          }}
-        >
-          m
-        </div>
+    <div
+      style={{
+        position: "relative",
+        minHeight: "100vh",
+        background: "#0D0D0D",
+        color: "#fff",
+        padding: 24,
+        display: "flex",
+        flexDirection: "column",
+      }}
+    >
+      <div
+        style={{
+          width: 30,
+          height: 30,
+          borderRadius: "50%",
+          background: "#C8E600",
+          color: "#0D0D0D",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          fontFamily: '"Space Grotesk", sans-serif',
+          fontWeight: 700,
+          fontSize: 17,
+          lineHeight: 1,
+        }}
+      >
+        m
       </div>
-      <div style={{ textAlign: "center" }}>
+
+      <div
+        style={{
+          flex: 1,
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          transform: "translateY(-6%)",
+        }}
+      >
         <h1
           style={{
-            fontSize: 38,
+            fontFamily: '"Space Grotesk", sans-serif',
+            fontSize: 52,
             fontWeight: 700,
-            letterSpacing: "-0.05em",
+            letterSpacing: "-0.04em",
             margin: 0,
+            lineHeight: 1,
           }}
         >
-          <span style={{ color: "#F0F0EB" }}>mis</span>
-          <span style={{ color: "var(--color-primary)" }}>fit</span>
+          <span style={{ color: "#FFFFFF" }}>mis</span>
+          <span style={{ color: "#C8E600" }}>fit</span>
         </h1>
-        <p style={{ marginTop: 16, color: "#555", fontSize: 9, letterSpacing: "0.16em", textTransform: "uppercase" }}>
+        <p
+          style={{
+            marginTop: 16,
+            marginBottom: 0,
+            color: "#555",
+            fontFamily: '"Space Mono", monospace',
+            fontSize: 11,
+            letterSpacing: "0.16em",
+            textTransform: "lowercase",
+          }}
+        >
           dress like yourself.
         </p>
       </div>
-      <div>
-        <button className="btn btn-primary-dark" onClick={onStart}>Get started</button>
-        <a className="link-grey" href="#" onClick={(e) => { e.preventDefault(); toast("Already have account — coming soon."); }}>
-          I already have an account
-        </a>
-      </div>
+
+      <button
+        onClick={onStart}
+        style={{
+          width: "100%",
+          padding: 16,
+          background: "#C8E600",
+          color: "#0D0D0D",
+          fontFamily: '"Space Grotesk", sans-serif',
+          fontWeight: 700,
+          fontSize: 14,
+          textTransform: "uppercase",
+          letterSpacing: "0.08em",
+          border: "none",
+          borderRadius: 0,
+          cursor: "pointer",
+        }}
+      >
+        Get started
+      </button>
     </div>
   );
 }
+
 
 function Screen02({ onNext }: { onNext: () => void }) {
   const rows = [
