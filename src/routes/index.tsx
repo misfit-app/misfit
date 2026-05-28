@@ -2444,7 +2444,7 @@ function Screen12({ onFlatlay, onSingle, onBack, wardrobeCount }: { onFlatlay: (
   );
 }
 
-function Screen13({ onPhoto }: { onPhoto: (img: { data: string; mime: string; url: string }) => void }) {
+function Screen13({ onPhoto, onBack }: { onPhoto: (img: { data: string; mime: string; url: string }) => void; onBack: () => void }) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const tips = [
     ["ti-sun", "Good light", "natural, no shadows"],
@@ -2460,6 +2460,13 @@ function Screen13({ onPhoto }: { onPhoto: (img: { data: string; mime: string; ur
   };
   return (
     <div className="screen">
+      <button
+        onClick={onBack}
+        style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: 6, background: "transparent", border: 0, padding: 0, marginBottom: 12, color: "#0D0D0D" }}
+      >
+        <i className="ti ti-arrow-left" style={{ fontSize: 18, color: "#0D0D0D" }} />
+        <span style={{ fontFamily: "var(--font-main)", fontSize: 13, color: "#0D0D0D" }}>Back</span>
+      </button>
       <h1 className="h1">Before you shoot</h1>
       <div style={{ marginTop: 18, display: "flex", flexDirection: "column", gap: 16 }}>
         {tips.map(([icon, label, sub]) => (
