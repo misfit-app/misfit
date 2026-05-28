@@ -1401,15 +1401,17 @@ function Screen08({
   meaning,
   loading,
   onContinue,
+  hideCta = false,
 }: {
   colour: ColourResult;
   kibbe: KibbeResult;
   meaning: StyleMeaning | null;
   loading: boolean;
   onContinue: () => void;
+  hideCta?: boolean;
 }) {
   return (
-    <div className="screen" style={{ padding: 0, minHeight: "100vh", display: "flex", flexDirection: "column" }}>
+    <div className="screen" style={{ padding: 0, minHeight: hideCta ? undefined : "100vh", display: "flex", flexDirection: "column" }}>
       <div className="eyebrow" style={{ color: "var(--color-grey)", padding: "20px 20px 0" }}>Your results</div>
       <div style={{ display: "flex", marginTop: 16, flex: 1, alignItems: "stretch", width: "100%" }}>
         <div style={{ width: "50%", flexShrink: 0, flexGrow: 0, overflow: "hidden", background: "var(--color-dark)", color: "var(--color-cream)", padding: 20, minHeight: "100%" }}>
