@@ -1806,29 +1806,30 @@ function Screen10({ onContinue }: { onContinue: () => void }) {
     "Fashion is personal. Wear what you love.",
   ];
   return (
-    <div className="screen" style={{ padding: 0 }}>
+    <div className="screen" style={{ padding: 0, background: "#0D0D0D", color: "#F0F0EB", display: "flex", flexDirection: "column", minHeight: "100vh" }}>
       <div style={{ background: "var(--color-primary)", padding: 28 }}>
         <div className="eyebrow" style={{ color: "#0d0d0d" }}>before you go</div>
-        <div className="serif-italic" style={{ marginTop: 12, fontSize: 24, lineHeight: 1.2 }}>
+        <div className="serif-italic" style={{ marginTop: 12, fontSize: 24, lineHeight: 1.2, color: "#0D0D0D" }}>
           “These are guidelines, not a prison.”
         </div>
       </div>
-      <div style={{ padding: 22, flex: 1 }}>
-        {rows.map((r, i) => (
-          <div key={i} style={{ display: "flex", gap: 12, alignItems: "flex-start", marginBottom: 14 }}>
-            <span style={{ width: 6, height: 6, background: "#0d0d0d", borderRadius: "50%", marginTop: 8 }} />
-            <div>{r}</div>
-          </div>
-        ))}
-        <div style={{ marginTop: 18, paddingTop: 16, borderTop: "0.5px solid #D0D0C8", display: "flex", flexDirection: "column", gap: 2 }}>
-          <div className="serif-italic" style={{ fontSize: 22, lineHeight: 1.3, color: "#0D0D0D" }}>Not a label.</div>
-          <div className="serif-italic" style={{ fontSize: 22, lineHeight: 1.3, color: "#0D0D0D" }}>Not a verdict.</div>
-          <div className="serif-italic" style={{ fontSize: 22, lineHeight: 1.3, color: "#0D0D0D" }}>Not a rulebook.</div>
-          <div className="serif-italic" style={{ fontSize: 22, lineHeight: 1.3, color: "#C8E600" }}>Just a better mirror.</div>
+      <div style={{ padding: 22, flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+        <div>
+          {rows.map((r, i) => (
+            <div key={i} style={{ display: "flex", gap: 12, alignItems: "flex-start", marginBottom: 12, borderLeft: "2px solid #C8E600", paddingLeft: 12, fontSize: 13, color: "#aaa", lineHeight: 1.45 }}>
+              <div>{r}</div>
+            </div>
+          ))}
+        </div>
+        <div style={{ marginTop: 28, paddingTop: 28, borderTop: "1px solid #222", display: "flex", flexDirection: "column", gap: 2 }}>
+          <div className="serif-italic" style={{ fontSize: 28, lineHeight: 1.25, color: "#F0F0EB" }}>Not a label.</div>
+          <div className="serif-italic" style={{ fontSize: 28, lineHeight: 1.25, color: "#F0F0EB" }}>Not a verdict.</div>
+          <div className="serif-italic" style={{ fontSize: 28, lineHeight: 1.25, color: "#F0F0EB" }}>Not a rulebook.</div>
+          <div className="serif-italic" style={{ fontSize: 28, lineHeight: 1.25, color: "#C8E600" }}>Just a better mirror.</div>
         </div>
       </div>
       <div style={{ padding: 20 }}>
-        <button className="btn btn-primary-light" onClick={onContinue}>Show my wardrobe</button>
+        <button className="btn" style={{ background: "#C8E600", color: "#0D0D0D" }} onClick={onContinue}>Show my wardrobe</button>
       </div>
     </div>
   );
