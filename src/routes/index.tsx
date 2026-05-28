@@ -1492,10 +1492,11 @@ function ScreenWardrobe({ items, onAdd, userKibbeType }: { items: WardrobeItem[]
   );
 }
 
-function ItemCard({ item, onRemove, userKibbeType }: { item: WardrobeItem; onRemove?: () => void; userKibbeType?: string }) {
+const CATEGORY_OPTIONS = ["Top", "Bottom", "Dress", "Outerwear", "Shoes", "Accessories"];
+
+function ItemCard({ item, onRemove, userKibbeType, onCategoryChange }: { item: WardrobeItem; onRemove?: () => void; userKibbeType?: string; onCategoryChange?: (category: string) => void }) {
   const [imgFailed, setImgFailed] = useState(false);
   const showImg = Boolean(item.thumb) && !imgFailed && !item.imageFailed;
-  const showPlaceholder = !showImg;
   const tone = kibbeMatchTone(userKibbeType, item.kibbeMatch);
   const kibbeBadgeStyle =
     tone === "match"
@@ -1539,7 +1540,31 @@ function ItemCard({ item, onRemove, userKibbeType }: { item: WardrobeItem; onRem
         )}
       </div>
       <div style={{ fontSize: 12, marginTop: 8, fontWeight: 600 }}>{item.colour} {item.category}</div>
-      <div style={{ display: "flex", gap: 4, marginTop: 6, flexWrap: "wrap" }}>
+      <div style={{ display: "flex", gap: 4, marginTop: 6, flexWrap: "wrap", alignItems: "center" }}>
+        {onCategoryChange ? (
+          <span style={{ position: "relative", display: "inline-block" }}>
+            <span style={{
+              fontSize: 10,
+              padding: "2px 14px 2px 6px",
+              background: "#e8eef0",
+              color: "#345",
+              fontWeight: 700,
+              display: "inline-block",
+            }}>
+              {item.category} ▾
+            </span>
+            <select
+              value={item.category}
+              onChange={(e) => onCategoryChange(e.target.value)}
+              style={{ position: "absolute", inset: 0, opacity: 0, cursor: "pointer", width: "100%", height: "100%" }}
+              aria-label="Change category"
+            >
+              {CATEGORY_OPTIONS.map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+          </span>
+        ) : null}
         <span style={{
           fontSize: 10,
           padding: "2px 6px",
