@@ -2063,6 +2063,18 @@ async function cropFromImage(
   return canvas.toDataURL("image/jpeg", 0.9);
 }
 
+function makeColourImageDataUrl(hex: string): string {
+  if (typeof window === "undefined") return "";
+  const c = document.createElement("canvas");
+  c.width = 1024;
+  c.height = 1024;
+  const ctx = c.getContext("2d");
+  if (!ctx) return "";
+  ctx.fillStyle = hex;
+  ctx.fillRect(0, 0, 1024, 1024);
+  return c.toDataURL("image/png");
+}
+
 async function toPngBase64(imageUrl: string): Promise<string> {
   if (typeof window === "undefined") return "";
 
