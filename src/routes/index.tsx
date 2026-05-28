@@ -529,11 +529,22 @@ function App() {
       goto("16");
     }} />; break;
     case "17": content = colour && kibbe ? <Screen17 colour={colour} kibbe={kibbe} wardrobe={wardrobe} onRetakeColour={() => { setColourKnown(false); goto("04b"); }} onRetakeKibbe={() => { setKibbeKnown(false); goto("04c"); }} /> : null; break;
+    case "results":
+      content = (
+        <ScreenResults
+          colour={colour}
+          kibbe={kibbe}
+          meaning={meaning}
+          meaningLoading={meaningLoading}
+          onStartAnalysis={() => goto("01")}
+        />
+      );
+      break;
   }
 
-  const showNav = ["11", "16", "17"].includes(screen) || (screen === "11" && wardrobe.length === 0);
+  const showNav = ["11", "16", "17", "results"].includes(screen) || (screen === "11" && wardrobe.length === 0);
   // include nav padding on these screens
-  const hasNavClass = ["11", "16", "17"].includes(screen);
+  const hasNavClass = ["11", "16", "17", "results"].includes(screen);
   const isWardrobeFlowScreen = ["11", "12", "12s", "13", "14", "15", "16"].includes(screen);
   const wardrobeRecoveryTarget: Screen = pendingItems.length > 0 ? "15" : "16";
 
@@ -550,7 +561,7 @@ function App() {
           setTab={(t) => {
             setNavTab(t);
             if (t === "wardrobe") goto(wardrobe.length === 0 ? "11" : "16");
-            else if (t === "results") goto("08");
+            else if (t === "results") goto("results");
             else if (t === "profile") goto("17");
             else if (t === "outfits") toast("Outfits — coming soon.");
           }}
