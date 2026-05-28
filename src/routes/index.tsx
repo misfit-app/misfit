@@ -1848,8 +1848,17 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate }: { items: Ward
       if (normaliseCategory(i.category).toLowerCase().trim() !== target.toLowerCase().trim()) return false;
     }
     if (q) {
-      const hay = [i.category, i.colour, i.kibbeMatch, normaliseCategory(i.category)].filter(Boolean).join(" ").toLowerCase();
-      if (!hay.includes(q)) return false;
+      const gt = (i as any).garmentType as string | undefined;
+      const name = `${i.colour ?? ""} ${gt ?? i.category ?? ""}`.trim().toLowerCase();
+      return (
+        name.includes(q) ||
+        i.colour?.toLowerCase().includes(q) ||
+        i.category?.toLowerCase().includes(q) ||
+        normaliseCategory(i.category).toLowerCase().includes(q) ||
+        gt?.toLowerCase().includes(q) ||
+        i.kibbeMatch?.toLowerCase().includes(q) ||
+        i.paletteScore?.toString().includes(q)
+      );
     }
     return true;
   });
