@@ -347,9 +347,9 @@ function App() {
       finalType: "Soft Natural",
     };
     const mockItems: WardrobeItem[] = [
-      { id: "m1", thumb: "", sourceThumb: makeColourImageDataUrl("#C19A6B"), category: "Top", garmentType: "knit sweater", colour: "Camel", colourHex: "#C19A6B", paletteScore: 88, kibbeMatch: "Soft Natural", paletteNote: "In palette", kibbeNote: "On-type", rendering: true, imageFailed: false },
+      { id: "m1", thumb: "", sourceThumb: makeColourImageDataUrl("#C19A6B"), category: "Top", garmentType: "knit jumper", colour: "Camel", colourHex: "#C19A6B", paletteScore: 88, kibbeMatch: "Soft Natural", paletteNote: "In palette", kibbeNote: "On-type", rendering: true, imageFailed: false },
       { id: "m2", thumb: "", sourceThumb: makeColourImageDataUrl("#6B7C4B"), category: "Bottom", garmentType: "wide-leg trousers", colour: "Olive", colourHex: "#6B7C4B", paletteScore: 82, kibbeMatch: "Soft Natural", paletteNote: "In palette", kibbeNote: "On-type", rendering: true, imageFailed: false },
-      { id: "m3", thumb: "", sourceThumb: makeColourImageDataUrl("#F5F0E8"), category: "Top", garmentType: "blouse", colour: "Cream", colourHex: "#F5F0E8", paletteScore: 91, kibbeMatch: "Soft Natural", paletteNote: "In palette", kibbeNote: "On-type", rendering: true, imageFailed: false },
+      { id: "m3", thumb: "", sourceThumb: makeColourImageDataUrl("#F5F0E8"), category: "Top", garmentType: "linen blouse", colour: "Cream", colourHex: "#F5F0E8", paletteScore: 91, kibbeMatch: "Soft Natural", paletteNote: "In palette", kibbeNote: "On-type", rendering: true, imageFailed: false },
       { id: "m4", thumb: "", sourceThumb: makeColourImageDataUrl("#B5451B"), category: "Bottom", garmentType: "midi skirt", colour: "Rust", colourHex: "#B5451B", paletteScore: 94, kibbeMatch: "Romantic", paletteNote: "In palette", kibbeNote: "Adjacent type", rendering: true, imageFailed: false },
       { id: "m5", thumb: "", sourceThumb: makeColourImageDataUrl("#1A1A1A"), category: "Outerwear", garmentType: "structured blazer", colour: "Black", colourHex: "#1A1A1A", paletteScore: 31, kibbeMatch: "Dramatic Classic", paletteNote: "Off palette", kibbeNote: "Conflict", rendering: true, imageFailed: false },
       { id: "m6", thumb: "", sourceThumb: makeColourImageDataUrl("#C4622D"), category: "Dress", garmentType: "wrap dress", colour: "Terracotta", colourHex: "#C4622D", paletteScore: 89, kibbeMatch: "Soft Natural", paletteNote: "In palette", kibbeNote: "On-type", rendering: true, imageFailed: false },
@@ -2095,25 +2095,11 @@ async function toPngBase64(imageUrl: string): Promise<string> {
   return url.split(",")[1] || "";
 }
 
-function buildProductPrompt(item: Pick<WardrobeItem, "category" | "colour">): string {
-  const cat = (item.category || "").toLowerCase();
-  const c = item.colour || "neutral";
-  if (cat.includes("dress")) {
-    return `Professional fashion e-commerce product photo of a ${c} dress. Clean white background. Ghost mannequin style. No visible mannequin. Soft even studio lighting. Photorealistic, high resolution.`;
-  }
-  if (cat.includes("outerwear") || cat.includes("coat") || cat.includes("jacket")) {
-    return `Professional fashion e-commerce product photo of a ${c} ${cat}. Clean white background. Ghost mannequin style. No visible mannequin. Soft even studio lighting. Photorealistic, high resolution.`;
-  }
-  if (cat.includes("shoe")) {
-    return `Professional fashion e-commerce product photo of ${c} shoes. Clean white background. Side profile view. Soft even lighting. No model. Photorealistic, high resolution.`;
-  }
-  if (cat.includes("accessor") || cat.includes("bag") || cat.includes("jewel")) {
-    return `Professional fashion e-commerce product photo of a ${c} ${cat}. Clean white background. Centred. Soft even studio lighting. Photorealistic, high resolution.`;
-  }
-  if (cat.includes("bottom") || cat.includes("trouser") || cat.includes("pant") || cat.includes("skirt") || cat.includes("jean")) {
-    return `Professional fashion e-commerce product photo of ${c} ${cat}. Clean white background. Flat lay style. No model. Soft even studio lighting. Centred. Photorealistic, high resolution.`;
-  }
-  return `Professional fashion e-commerce product photo of a ${c} ${cat || "garment"}. Clean white background. Soft even studio lighting from above. No model, no hanger, no shadows. The item is centred and fills the frame. Photorealistic, high resolution.`;
+function buildProductPrompt(item: Pick<WardrobeItem, "category" | "colour" | "garmentType">): string {
+  const colour = (item.colour || "neutral").toLowerCase();
+  const garment = (item.garmentType || item.category || "garment").toLowerCase();
+  const colourTrue = item.colour || "neutral";
+  return `Professional fashion e-commerce product photo of a ${colour} ${garment}. Clean white background. Soft even studio lighting. No model, no hanger, no mannequin visible. The garment is centred and fills 80% of the frame. True-to-life colour: ${colourTrue}. Photorealistic, high resolution.`;
 }
 
 async function renderProductImage(
