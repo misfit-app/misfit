@@ -1438,8 +1438,13 @@ function Screen10({ onContinue }: { onContinue: () => void }) {
 
 function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate }: { items: WardrobeItem[]; onAdd: () => void; userKibbeType?: string; onUpdate?: (id: string, patch: Partial<WardrobeItem>) => void }) {
   const [filter, setFilter] = useState("All");
-  const filters = ["All", "Tops", "Bottoms", "Dresses", "Outerwear"];
-  const filtered = items.filter((i) => filter === "All" || i.category.toLowerCase().startsWith(filter.toLowerCase().slice(0, -1)));
+  const filters = ["All", "Tops", "Bottoms", "Dresses", "Outerwear", "Shoes", "Accessories"];
+  const FILTER_TO_CATEGORY: Record<string, string> = { Tops: "Top", Bottoms: "Bottom", Dresses: "Dress", Outerwear: "Outerwear", Shoes: "Shoes", Accessories: "Accessories" };
+  const filtered = items.filter((i) => {
+    if (filter === "All") return true;
+    const target = FILTER_TO_CATEGORY[filter] ?? filter;
+    return normaliseCategory(i.category).toLowerCase().trim() === target.toLowerCase().trim();
+  });
   return (
     <div className="screen has-nav">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
