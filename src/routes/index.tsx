@@ -305,7 +305,7 @@ function App() {
       } else if (selfie) {
         tasks.push(
           callClaude<ColourResult>({
-            system: `You are an expert colour season analyst trained in 12-season and 16-season colour theory. Analyse the portrait photo — focus only on natural features: skin undertone, eye colour, natural hair colour. DO NOT let clothing colour influence your assessment.\n\nApply these confidence rules strictly:\n- CLEAR: the features unambiguously point to one season with no meaningful overlap with adjacent seasons\n- BORDERLINE: one or more features point in different directions, OR the result sits between two seasons in the same family (e.g. Soft Autumn vs Warm Autumn), OR you have moderate but not strong confidence — when in doubt, use BORDERLINE not CLEAR\n- UNCLEAR: the photo quality prevents reliable feature reading\nMost real people are BORDERLINE. If you are assigning CLEAR, you should be very confident. Err toward BORDERLINE.\n\nFor each feature, return your best reading PLUS 5-6 ADJACENT alternatives that are plausible given what you see. Go 2 STEPS in EACH DIRECTION from the detected value on the spectrum (not just 1), giving the user a slightly wider confidence range to correct you within. Never include clearly implausible extremes (e.g. Platinum blonde when Dark brown was detected, or Cool when Warm was detected with strong warmth). Examples of the broader range:\n- Detected Warm undertone → Neutral-warm / Neutral / Neutral-cool / Cool / Olive\n- Detected Medium brown hair → Light brown / Dark blonde / Medium blonde / Dark brown / Warm dark brown\n- Detected Hazel-green eyes → Light green / Warm green / Hazel / Hazel-brown / Light brown / Amber\nThe original reading should NOT appear in the options array (only the alternatives).\n\nAllowed values (you may also use closely-related descriptive variants like "Warm dark brown" or "Medium blonde" when they help the user pick a more accurate label):\n- Skin undertone: Warm | Cool | Neutral | Neutral-warm | Neutral-cool | Olive\n- Eye colour: Blue | Blue-grey | Grey | Green | Hazel-green | Hazel-brown | Light brown | Medium brown | Dark brown | Black-brown | Amber\n- Hair colour: Platinum blonde | Light blonde | Medium blonde | Dark blonde | Light brown | Medium brown | Dark brown | Black | Red | Auburn\n\nAlso return a representative hex colour for each feature based on what you actually see in the photo (e.g. warm peachy skin = #E8B89A, cool = #C8BAD8, olive = #8B9B6A; eye colour hex matching the iris; hair colour hex matching the natural hair).\n\nReturn ONLY valid JSON, no other text:\n{\n  "season": string,\n  "confidence": "clear" | "borderline" | "unclear",\n  "alternateSeason": string | null,\n  "features": {\n    "skinUndertone": string,\n    "skinUndertoneOptions": [5-6 adjacent strings],\n    "eyeColour": string,\n    "eyeColourOptions": [5-6 adjacent strings],\n    "hairColour": string,\n    "hairColourOptions": [5-6 adjacent strings]\n  },\n  "featureSwatches": {\n    "skinUndertone": string (hex),\n    "eyeColour": string (hex),\n    "hairColour": string (hex)\n  },\n  "palette": [array of 6 hex colour codes],\n  "reasoning": string\n}`,
+            system: `You are an expert colour season analyst trained in 12-season and 16-season colour theory. Analyse the portrait photo — focus only on natural features: skin undertone, eye colour, natural hair colour. DO NOT let clothing colour influence your assessment.\n\nApply these confidence rules:\n- CLEAR: the features clearly and consistently point to one season with minimal overlap\n- BORDERLINE: genuine ambiguity exists — features point in different directions, OR the result sits meaningfully between two adjacent seasons, OR you can make a strong case for two different seasons. Do not use BORDERLINE just because colour analysis is generally subjective — use it when you genuinely see two plausible options.\n- UNCLEAR: photo quality prevents reliable reading\nAim for roughly 40% CLEAR, 50% BORDERLINE, 10% UNCLEAR across real users.\n\nFor each feature, return your best reading PLUS 5-6 ADJACENT alternatives that are plausible given what you see. Go 2 STEPS in EACH DIRECTION from the detected value on the spectrum (not just 1), giving the user a slightly wider confidence range to correct you within. Never include clearly implausible extremes (e.g. Platinum blonde when Dark brown was detected, or Cool when Warm was detected with strong warmth). Examples of the broader range:\n- Detected Warm undertone → Neutral-warm / Neutral / Neutral-cool / Cool / Olive\n- Detected Medium brown hair → Light brown / Dark blonde / Medium blonde / Dark brown / Warm dark brown\n- Detected Hazel-green eyes → Light green / Warm green / Hazel / Hazel-brown / Light brown / Amber\nThe original reading should NOT appear in the options array (only the alternatives).\n\nAllowed values (you may also use closely-related descriptive variants like "Warm dark brown" or "Medium blonde" when they help the user pick a more accurate label):\n- Skin undertone: Warm | Cool | Neutral | Neutral-warm | Neutral-cool | Olive\n- Eye colour: Blue | Blue-grey | Grey | Green | Hazel-green | Hazel-brown | Light brown | Medium brown | Dark brown | Black-brown | Amber\n- Hair colour: Platinum blonde | Light blonde | Medium blonde | Dark blonde | Light brown | Medium brown | Dark brown | Black | Red | Auburn\n\nAlso return a representative hex colour for each feature based on what you actually see in the photo (e.g. warm peachy skin = #E8B89A, cool = #C8BAD8, olive = #8B9B6A; eye colour hex matching the iris; hair colour hex matching the natural hair).\n\nReturn ONLY valid JSON, no other text:\n{\n  "season": string,\n  "confidence": "clear" | "borderline" | "unclear",\n  "alternateSeason": string | null,\n  "features": {\n    "skinUndertone": string,\n    "skinUndertoneOptions": [5-6 adjacent strings],\n    "eyeColour": string,\n    "eyeColourOptions": [5-6 adjacent strings],\n    "hairColour": string,\n    "hairColourOptions": [5-6 adjacent strings]\n  },\n  "featureSwatches": {\n    "skinUndertone": string (hex),\n    "eyeColour": string (hex),\n    "hairColour": string (hex)\n  },\n  "palette": [array of 6 hex colour codes],\n  "reasoning": string\n}`,
             user: "Please analyse the colour season from this portrait photo.",
             imageBase64: selfie.data,
             imageMediaType: selfie.mime,
@@ -330,7 +330,7 @@ function App() {
       } else if (fullbody) {
         tasks.push(
           callClaude<KibbeResult>({
-            system: `You are an expert Kibbe body type analyst with deep knowledge of all 13 Kibbe types. Analyse the full-body photo provided. Factor the user's height heavily in your vertical line assessment.\n\nApply these confidence rules strictly:\n- CLEAR: all three features (bone structure, flesh, vertical line) point unambiguously to one type\n- BORDERLINE: any single feature is ambiguous OR two types are plausible given the proportions — when in doubt use BORDERLINE not CLEAR. Most people sit between types. If bone structure says one thing and flesh says another, that is BORDERLINE.\n- UNCLEAR: the photo does not show enough to assess\nErr strongly toward BORDERLINE. CLEAR should be rare and only when all features align perfectly.\n\nEach feature reading must be a CONCISE LABEL of MAX 5 WORDS — not a sentence, not a paragraph. Each *Options array contains 5-6 short adjacent alternatives (also max 5 words each), excluding the chosen value. Go 2 STEPS in EACH DIRECTION from the detected value on the spectrum (not just 1), so a user who is genuinely between two descriptions can always find the right label. Never include clearly implausible extremes. Examples of the broader range:\n- Detected bone structure Delicate → Very delicate / Delicate-moderate / Moderate / Slightly broad / Fine with width\n- Detected body flesh Soft & rounded → Very soft / Soft-moderate / Moderate / Lightly curved / Balanced with softness\n- Detected vertical line Petite → Very petite / Petite-moderate / Moderate / Slightly elongated / Compact but tall\n\nReturn ONLY valid JSON, no other text:\n{\n  "type": string,\n  "confidence": "clear" | "borderline" | "unclear",\n  "alternateType": string | null,\n  "features": {\n    "boneStructure": string (max 5 words, e.g. "Delicate, narrow, rounded shoulders"),\n    "boneStructureOptions": [5-6 adjacent short alternatives],\n    "bodyFlesh": string (max 5 words, e.g. "Soft, curved, yin-dominant"),\n    "bodyFleshOptions": [5-6 adjacent short alternatives],\n    "verticalLine": string (max 5 words, e.g. "Petite, compact, short"),\n    "verticalLineOptions": [5-6 adjacent short alternatives],\n    "overallImpression": string (max 5 words)\n  },\n  "reasoning": string\n}`,
+            system: `You are an expert Kibbe body type analyst with deep knowledge of all 13 Kibbe types. Analyse the full-body photo provided. Factor the user's height heavily in your vertical line assessment.\n\nApply these confidence rules:\n- CLEAR: all key features align unambiguously to one type\n- BORDERLINE: at least one feature pulls toward a different type, OR two types are genuinely equally plausible\n- UNCLEAR: photo does not show enough\nAim for roughly 40% CLEAR, 50% BORDERLINE, 10% UNCLEAR.\n\nEach feature reading must be a CONCISE LABEL of MAX 5 WORDS — not a sentence, not a paragraph. Each *Options array contains 5-6 short adjacent alternatives (also max 5 words each), excluding the chosen value. Go 2 STEPS in EACH DIRECTION from the detected value on the spectrum (not just 1), so a user who is genuinely between two descriptions can always find the right label. Never include clearly implausible extremes. Examples of the broader range:\n- Detected bone structure Delicate → Very delicate / Delicate-moderate / Moderate / Slightly broad / Fine with width\n- Detected body flesh Soft & rounded → Very soft / Soft-moderate / Moderate / Lightly curved / Balanced with softness\n- Detected vertical line Petite → Very petite / Petite-moderate / Moderate / Slightly elongated / Compact but tall\n\nReturn ONLY valid JSON, no other text:\n{\n  "type": string,\n  "confidence": "clear" | "borderline" | "unclear",\n  "alternateType": string | null,\n  "features": {\n    "boneStructure": string (max 5 words, e.g. "Delicate, narrow, rounded shoulders"),\n    "boneStructureOptions": [5-6 adjacent short alternatives],\n    "bodyFlesh": string (max 5 words, e.g. "Soft, curved, yin-dominant"),\n    "bodyFleshOptions": [5-6 adjacent short alternatives],\n    "verticalLine": string (max 5 words, e.g. "Petite, compact, short"),\n    "verticalLineOptions": [5-6 adjacent short alternatives],\n    "overallImpression": string (max 5 words)\n  },\n  "reasoning": string\n}`,
             user: `User height: ${height} ${heightUnit}. Please analyse this photo.`,
             imageBase64: fullbody.data,
             imageMediaType: fullbody.mime,
@@ -387,7 +387,7 @@ function App() {
       if (colourCorrected) {
         reanalysis.push(
           callClaude<{ season: string; confidence: Confidence; alternateSeason: string | null; reasoning?: string }>({
-            system: `You are an expert colour season analyst trained in 12-season and 16-season colour theory. The user has manually confirmed their natural features. Determine the most accurate colour season based SOLELY on these confirmed values, ignoring any photo. Apply these confidence rules strictly:\n- CLEAR: features unambiguously point to one season\n- BORDERLINE: features point in different directions OR result sits between two seasons in the same family OR moderate confidence — when in doubt, use BORDERLINE\n- UNCLEAR: insufficient information\nMost real people are BORDERLINE. Err toward BORDERLINE.\n\nReturn ONLY valid JSON:\n{ "season": string, "confidence": "clear" | "borderline" | "unclear", "alternateSeason": string | null, "reasoning": string }`,
+            system: `You are an expert colour season analyst trained in 12-season and 16-season colour theory. The user has manually confirmed their natural features. Determine the most accurate colour season based SOLELY on these confirmed values, ignoring any photo. Apply these confidence rules:\n- CLEAR: the features clearly and consistently point to one season with minimal overlap\n- BORDERLINE: genuine ambiguity exists — features point in different directions, OR the result sits meaningfully between two adjacent seasons, OR you can make a strong case for two different seasons. Do not use BORDERLINE just because colour analysis is generally subjective — use it when you genuinely see two plausible options.\n- UNCLEAR: insufficient information\nAim for roughly 40% CLEAR, 50% BORDERLINE, 10% UNCLEAR.\n\nReturn ONLY valid JSON:\n{ "season": string, "confidence": "clear" | "borderline" | "unclear", "alternateSeason": string | null, "reasoning": string }`,
             user: `Based on these CONFIRMED features — skin undertone: ${finalColourFeatures.skinUndertone}, eye colour: ${finalColourFeatures.eyeColour}, natural hair: ${finalColourFeatures.hairColour} — what is the most accurate colour season? The user has manually confirmed these values. Return your season result and confidence based solely on these confirmed features, not on the photo.`,
           }).then((r) => {
             workingColour = { ...colour, season: r.season, confidence: r.confidence, alternateSeason: r.alternateSeason };
@@ -397,7 +397,7 @@ function App() {
       if (kibbeCorrected) {
         reanalysis.push(
           callClaude<{ type: string; confidence: Confidence; alternateType: string | null; reasoning?: string }>({
-            system: `You are an expert Kibbe body type analyst with deep knowledge of all 13 Kibbe types. The user has manually confirmed their body features. Determine the most accurate Kibbe type based SOLELY on these confirmed values plus height, ignoring any photo. Apply these confidence rules strictly:\n- CLEAR: all three features point unambiguously to one type\n- BORDERLINE: any single feature is ambiguous OR two types are plausible — when in doubt, use BORDERLINE. Most people sit between types.\n- UNCLEAR: insufficient information\nErr strongly toward BORDERLINE. CLEAR should be rare.\n\nReturn ONLY valid JSON:\n{ "type": string, "confidence": "clear" | "borderline" | "unclear", "alternateType": string | null, "reasoning": string }`,
+            system: `You are an expert Kibbe body type analyst with deep knowledge of all 13 Kibbe types. The user has manually confirmed their body features. Determine the most accurate Kibbe type based SOLELY on these confirmed values plus height, ignoring any photo. Apply these confidence rules:\n- CLEAR: all key features align unambiguously to one type\n- BORDERLINE: at least one feature pulls toward a different type, OR two types are genuinely equally plausible\n- UNCLEAR: insufficient information\nAim for roughly 40% CLEAR, 50% BORDERLINE, 10% UNCLEAR.\n\nReturn ONLY valid JSON:\n{ "type": string, "confidence": "clear" | "borderline" | "unclear", "alternateType": string | null, "reasoning": string }`,
             user: `Based on these CONFIRMED features — bone structure: ${finalKibbeFeatures.boneStructure}, body flesh: ${finalKibbeFeatures.bodyFlesh}, vertical line: ${finalKibbeFeatures.verticalLine}, height: ${height} ${heightUnit} — what is the most accurate Kibbe type? The user has manually confirmed these values. Return your type result and confidence based solely on these confirmed features, not on the photo.`,
           }).then((r) => {
             workingKibbe = { ...kibbe, type: r.type, confidence: r.confidence, alternateType: r.alternateType };
@@ -1285,6 +1285,28 @@ function ConfBadge({ c }: { c: Confidence }) {
   return <span className={`badge ${map[c]}`}>{c}</span>;
 }
 
+const SEASON_PALETTES: Record<string, string[]> = {
+  "Light Spring": ["#F5E1C8", "#F8C8A0", "#F5B7B1", "#A8D8B9", "#BFD8E6", "#E4C1F9"],
+  "Warm Spring": ["#F4A261", "#E76F51", "#E9C46A", "#A7C957", "#F6BD60", "#F28482"],
+  "Bright Spring": ["#FF6F61", "#FFB400", "#00B4D8", "#06D6A0", "#EF476F", "#FFD166"],
+  "Light Summer": ["#D8E2DC", "#FFE5D9", "#FFCAD4", "#F4ACB7", "#9D8189", "#BDE0FE"],
+  "Cool Summer": ["#A7C7E7", "#C9ADA7", "#B5838D", "#6D6875", "#9DB4C0", "#E5E5E5"],
+  "Soft Summer": ["#A9A9A9", "#B0A8B9", "#C9ADA7", "#9CAFB7", "#B8B5A1", "#D6CFCB"],
+  "Soft Autumn": ["#C9A66B", "#A47148", "#8A6E47", "#6E8B3D", "#C2956B", "#B5A28C"],
+  "Warm Autumn": ["#8B4513", "#CD853F", "#D2691E", "#556B2F", "#A0522D", "#DAA520"],
+  "Deep Autumn": ["#5C2018", "#7B3F00", "#3E2723", "#4E342E", "#6D4C41", "#A04000"],
+  "Cool Winter": ["#0B132B", "#1C2541", "#3A506B", "#5BC0BE", "#FFFFFF", "#9B2335"],
+  "Deep Winter": ["#0D0D0D", "#1A1A2E", "#16213E", "#0F3460", "#C9A84C", "#E94560"],
+  "Bright Winter": ["#000000", "#FFFFFF", "#E63946", "#1D3557", "#FFD60A", "#06AED5"],
+};
+
+function paletteForSeason(name: string | null | undefined): string[] {
+  if (!name) return [];
+  if (SEASON_PALETTES[name]) return SEASON_PALETTES[name];
+  const key = Object.keys(SEASON_PALETTES).find((k) => k.toLowerCase() === name.toLowerCase());
+  return key ? SEASON_PALETTES[key] : [];
+}
+
 function KeywordPills({ items, dark }: { items: string[]; dark?: boolean }) {
   return (
     <div style={{ marginTop: 12, display: "flex", gap: 6, flexWrap: "wrap" }}>
@@ -1330,10 +1352,16 @@ function Screen08({
         <div style={{ background: "var(--color-dark)", color: "var(--color-cream)", padding: 20, minHeight: "100%" }}>
           <div className="eyebrow">Kibbe</div>
           <div className="serif-italic" style={{ fontSize: 28, lineHeight: 1.1, marginTop: 10 }}>{kibbe.type}</div>
+          {kibbe.confidence === "borderline" && kibbe.alternateType && (
+            <>
+              <div style={{ marginTop: 6, fontFamily: "var(--font-mono)", fontSize: 11, color: "#888" }}>or</div>
+              <div className="serif-italic" style={{ fontSize: 22, lineHeight: 1.1, marginTop: 4, color: "#888" }}>{kibbe.alternateType}</div>
+            </>
+          )}
           <div style={{ marginTop: 12 }}><ConfBadge c={kibbe.confidence} /></div>
           {kibbe.confidence === "borderline" && kibbe.alternateType && (
-            <div className="serif-italic" style={{ marginTop: 12, fontSize: 13, color: "#bbb" }}>
-              Between {kibbe.type} & {kibbe.alternateType} — proportions lean either way.
+            <div style={{ marginTop: 12, fontSize: 12, color: "#bbb", lineHeight: 1.5 }}>
+              Your proportions sit between {kibbe.type} and {kibbe.alternateType} — both silhouettes work for you.
             </div>
           )}
           <div style={{ marginTop: 14, fontSize: 13, color: "#ddd", lineHeight: 1.5 }}>
@@ -1344,16 +1372,34 @@ function Screen08({
         <div style={{ background: "#fff", padding: 20, minHeight: "100%" }}>
           <div className="eyebrow light">Colour</div>
           <div className="serif-italic" style={{ fontSize: 26, lineHeight: 1.1, marginTop: 10 }}>{colour.season}</div>
+          {colour.confidence === "borderline" && colour.alternateSeason && (
+            <>
+              <div style={{ marginTop: 6, fontFamily: "var(--font-mono)", fontSize: 11, color: "#888" }}>or</div>
+              <div className="serif-italic" style={{ fontSize: 21, lineHeight: 1.1, marginTop: 4, color: "#888" }}>{colour.alternateSeason}</div>
+            </>
+          )}
           <div style={{ marginTop: 12 }}><ConfBadge c={colour.confidence} /></div>
+          {colour.confidence === "borderline" && colour.alternateSeason && (
+            <div style={{ marginTop: 12, fontSize: 12, color: "#555", lineHeight: 1.5 }}>
+              Your features sit between {colour.season} and {colour.alternateSeason}. Both palettes are shown.
+            </div>
+          )}
           <div style={{ marginTop: 14, fontSize: 13, color: "#555", lineHeight: 1.5 }}>
             {loading && !meaning ? "Updating your results…" : meaning?.colourDescription || colour.features.skinUndertone}
           </div>
           {meaning?.colourKeywords && <KeywordPills items={meaning.colourKeywords} />}
           <div style={{ marginTop: 14, display: "flex", flexWrap: "wrap", gap: 8 }}>
-            {colour.palette.slice(0, 6).map((c) => (
-              <div key={c} className="swatch" style={{ background: c }} />
+            {colour.palette.slice(0, 6).map((c, i) => (
+              <div key={`p-${i}-${c}`} className="swatch" style={{ background: c }} />
             ))}
           </div>
+          {colour.confidence === "borderline" && colour.alternateSeason && paletteForSeason(colour.alternateSeason).length > 0 && (
+            <div style={{ marginTop: 8, display: "flex", flexWrap: "wrap", gap: 8, opacity: 0.6 }}>
+              {paletteForSeason(colour.alternateSeason).slice(0, 6).map((c, i) => (
+                <div key={`a-${i}-${c}`} className="swatch" style={{ background: c }} />
+              ))}
+            </div>
+          )}
         </div>
       </div>
       <div style={{ background: "#fff", padding: 20 }}>
