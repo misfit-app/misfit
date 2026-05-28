@@ -363,8 +363,9 @@ function App() {
 
   // route on confidence
   const routeAfterAnalysis = (c: ColourResult, k: KibbeResult) => {
-    // If either side is user-provided, skip per-feature confirmation and go straight to meaning.
-    if (colourKnown || kibbeKnown) {
+    // Returning users: always re-build meaning and land on the results tab.
+    // Same path applies when either side is user-provided.
+    if (hasCompletedOnboarding || colourKnown || kibbeKnown) {
       void runMeaningWith(c, k);
       return goto("meaning");
     }
