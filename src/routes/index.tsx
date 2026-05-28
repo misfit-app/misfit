@@ -1285,6 +1285,28 @@ function ConfBadge({ c }: { c: Confidence }) {
   return <span className={`badge ${map[c]}`}>{c}</span>;
 }
 
+const SEASON_PALETTES: Record<string, string[]> = {
+  "Light Spring": ["#F5E1C8", "#F8C8A0", "#F5B7B1", "#A8D8B9", "#BFD8E6", "#E4C1F9"],
+  "Warm Spring": ["#F4A261", "#E76F51", "#E9C46A", "#A7C957", "#F6BD60", "#F28482"],
+  "Bright Spring": ["#FF6F61", "#FFB400", "#00B4D8", "#06D6A0", "#EF476F", "#FFD166"],
+  "Light Summer": ["#D8E2DC", "#FFE5D9", "#FFCAD4", "#F4ACB7", "#9D8189", "#BDE0FE"],
+  "Cool Summer": ["#A7C7E7", "#C9ADA7", "#B5838D", "#6D6875", "#9DB4C0", "#E5E5E5"],
+  "Soft Summer": ["#A9A9A9", "#B0A8B9", "#C9ADA7", "#9CAFB7", "#B8B5A1", "#D6CFCB"],
+  "Soft Autumn": ["#C9A66B", "#A47148", "#8A6E47", "#6E8B3D", "#C2956B", "#B5A28C"],
+  "Warm Autumn": ["#8B4513", "#CD853F", "#D2691E", "#556B2F", "#A0522D", "#DAA520"],
+  "Deep Autumn": ["#5C2018", "#7B3F00", "#3E2723", "#4E342E", "#6D4C41", "#A04000"],
+  "Cool Winter": ["#0B132B", "#1C2541", "#3A506B", "#5BC0BE", "#FFFFFF", "#9B2335"],
+  "Deep Winter": ["#0D0D0D", "#1A1A2E", "#16213E", "#0F3460", "#C9A84C", "#E94560"],
+  "Bright Winter": ["#000000", "#FFFFFF", "#E63946", "#1D3557", "#FFD60A", "#06AED5"],
+};
+
+function paletteForSeason(name: string | null | undefined): string[] {
+  if (!name) return [];
+  if (SEASON_PALETTES[name]) return SEASON_PALETTES[name];
+  const key = Object.keys(SEASON_PALETTES).find((k) => k.toLowerCase() === name.toLowerCase());
+  return key ? SEASON_PALETTES[key] : [];
+}
+
 function KeywordPills({ items, dark }: { items: string[]; dark?: boolean }) {
   return (
     <div style={{ marginTop: 12, display: "flex", gap: 6, flexWrap: "wrap" }}>
