@@ -1424,6 +1424,57 @@ function KeywordPills({ items, dark }: { items: string[]; dark?: boolean }) {
   );
 }
 
+function fallbackDesc(primary: string | undefined | null, secondary: string | undefined | null, kind: "kibbe" | "colour") {
+  const clean = (v: string | undefined | null) => {
+    const s = (v ?? "").trim();
+    if (!s || s === "—") return "";
+    return s;
+  };
+  return (
+    clean(primary) ||
+    clean(secondary) ||
+    (kind === "kibbe"
+      ? "A distinct body type with its own ideal silhouette and proportions."
+      : "A colour season with a specific palette that works in harmony with your natural colouring.")
+  );
+}
+
+function ScreenMeaningLoading({ ready, onContinue }: { ready: boolean; onContinue: () => void }) {
+  const [pct, setPct] = useState(8);
+  useEffect(() => {
+    const t = setInterval(() => {
+      setPct((p) => (p < 95 ? p + Math.random() * 10 : p));
+    }, 400);
+    return () => clearInterval(t);
+  }, []);
+  useEffect(() => {
+    if (ready) {
+      setPct(100);
+      const t = setTimeout(onContinue, 300);
+      return () => clearTimeout(t);
+    }
+  }, [ready, onContinue]);
+  return (
+    <div className="screen dark">
+      <div className="eyebrow">Almost there</div>
+      <h1 className="h1">Building your style profile…</h1>
+      <div style={{ marginTop: 28 }}>
+        <div className="card">
+          <div style={{ display: "flex", justifyContent: "space-between" }}>
+            <div style={{ fontWeight: 700 }}>Building your style profile</div>
+            <div style={{ fontSize: 12, color: "var(--color-grey)" }}>{Math.min(100, Math.round(pct))}%</div>
+          </div>
+          <div className="progress-bar"><span style={{ width: `${Math.min(100, pct)}%` }} /></div>
+          <div style={{ fontSize: 12, color: "var(--color-grey)", marginTop: 8 }}>Personalising your colour & silhouette guidance</div>
+        </div>
+      </div>
+      <div style={{ marginTop: 24, color: "#666", fontSize: 12, textAlign: "center" }}>~5 seconds</div>
+    </div>
+  );
+}
+
+
+
 function Screen08({
   colour,
   kibbe,
