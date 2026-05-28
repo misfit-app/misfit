@@ -77,12 +77,15 @@ type WardrobeItem = {
 };
 
 type Screen =
-  | "01" | "02"
+  | "01" | "01b" | "02"
   | "04a" | "04b" | "04c" | "04d"
   | "05" | "06" | "07" | "08" | "09" | "10"
   | "11" | "12" | "12s" | "13" | "14" | "15" | "16" | "17"
   | "results"
   | "meaning";
+
+type UserGender = "woman" | "man" | "nonbinary";
+
 
 class WardrobeFlowErrorBoundary extends Component<{
   children: ReactNode;
@@ -264,6 +267,7 @@ function App() {
   const [screen, setScreen] = useState<Screen>("01");
   const [navTab, setNavTab] = useState<"wardrobe" | "outfits" | "results" | "profile">("wardrobe");
   const [hasCompletedOnboarding, setHasCompletedOnboarding] = useState(false);
+  const [userGender, setUserGender] = useState<UserGender | null>(null);
 
   // Onboarding choices
   const [colourKnown, setColourKnown] = useState(false);
@@ -568,7 +572,8 @@ function App() {
   // Render
   let content: React.ReactNode = null;
   switch (screen) {
-    case "01": content = <Screen01 onStart={() => goto("02")} onSkipToWardrobe={loadReturningUserMock} />; break;
+    case "01": content = <Screen01 onStart={() => goto("01b")} onSkipToWardrobe={loadReturningUserMock} />; break;
+    case "01b": content = <Screen01b selected={userGender} onSelect={setUserGender} onContinue={() => goto("02")} />; break;
     case "02": content = <Screen02 onNext={() => goto("04a")} />; break;
     case "04a":
     case "04b":
@@ -827,6 +832,143 @@ function Screen01({ onStart, onSkipToWardrobe }: { onStart: () => void; onSkipTo
   );
 }
 
+
+function Screen01b({
+  selected,
+  onSelect,
+  onContinue,
+}: {
+  selected: UserGender | null;
+  onSelect: (g: UserGender) => void;
+  onContinue: () => void;
+}) {
+  const cards: { id: UserGender; label: string; sub: string; available: boolean }[] = [
+    { id: "woman", label: "Woman", sub: "Kibbe body types + colour season", available: true },
+    { id: "man", label: "Man", sub: "Male style archetypes + colour season", available: false },
+    { id: "nonbinary", label: "Non-binary", sub: "Colour season + personal style", available: false },
+  ];
+  const active = selected === "woman";
+  return (
+    <div className="screen dark" style={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}>
+      <div style={{ flex: 1 }}>
+        <div
+          style={{
+            fontFamily: "var(--font-mono)",
+            fontSize: 9,
+            color: "#888",
+            textTransform: "uppercase",
+            letterSpacing: "0.12em",
+          }}
+        >
+          Before we start
+        </div>
+        <h1
+          style={{
+            fontFamily: "var(--font-main)",
+            fontWeight: 700,
+            fontSize: 26,
+            color: "#F0F0EB",
+            letterSpacing: "-0.03em",
+            lineHeight: 1.15,
+            margin: "10px 0 8px",
+          }}
+        >
+          How should we analyse you?
+        </h1>
+        <p style={{ fontSize: 12, color: "#666", margin: "0 0 24px" }}>
+          This shapes your body type analysis and wardrobe scoring.
+        </p>
+
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          {cards.map((c) => {
+            const isSelected = c.available && selected === c.id;
+            return (
+              <button
+                key={c.id}
+                onClick={() => {
+                  if (c.available) onSelect(c.id);
+                }}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 14,
+                  width: "100%",
+                  padding: "14px 16px",
+                  background: isSelected ? "#1A1A1A" : "#111",
+                  border: `1px solid ${isSelected ? "#C8E600" : "#2A2A2A"}`,
+                  borderRadius: 0,
+                  opacity: c.available ? 1 : 0.5,
+                  cursor: c.available ? "pointer" : "default",
+                  textAlign: "left",
+                }}
+              >
+                <span
+                  style={{
+                    width: 14,
+                    height: 14,
+                    borderRadius: "50%",
+                    border: isSelected ? "1.5px solid #C8E600" : "1.5px solid #444",
+                    background: isSelected ? "#C8E600" : "transparent",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    flexShrink: 0,
+                  }}
+                >
+                  {isSelected && (
+                    <span style={{ width: 4, height: 4, borderRadius: "50%", background: "#0D0D0D" }} />
+                  )}
+                </span>
+                <span style={{ flex: 1, display: "flex", flexDirection: "column", gap: 2 }}>
+                  <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <span style={{ fontWeight: 700, fontSize: 13, color: "#F0F0EB" }}>{c.label}</span>
+                    {!c.available && (
+                      <span
+                        style={{
+                          fontFamily: "var(--font-mono)",
+                          fontSize: 8,
+                          color: "#555",
+                          background: "#1A1A1A",
+                          border: "1px solid #333",
+                          padding: "2px 6px",
+                          letterSpacing: "0.1em",
+                        }}
+                      >
+                        SOON
+                      </span>
+                    )}
+                  </span>
+                  <span style={{ fontSize: 11, color: isSelected ? "#888" : "#666" }}>{c.sub}</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <button
+        disabled={!active}
+        onClick={() => active && onContinue()}
+        style={{
+          width: "100%",
+          padding: "18px 20px",
+          fontFamily: "var(--font-main)",
+          fontWeight: 700,
+          textTransform: "uppercase",
+          letterSpacing: "0.08em",
+          fontSize: 13,
+          borderRadius: 0,
+          background: active ? "#C8E600" : "#1A1A1A",
+          color: active ? "#0D0D0D" : "#444",
+          cursor: active ? "pointer" : "not-allowed",
+          marginTop: 24,
+        }}
+      >
+        Continue
+      </button>
+    </div>
+  );
+}
 
 
 function Screen02({ onNext }: { onNext: () => void }) {
