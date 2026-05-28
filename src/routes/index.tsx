@@ -1342,6 +1342,9 @@ function PaletteRow({
       </div>
     </div>
   );
+}
+
+
 
 function KeywordPills({ items, dark }: { items: string[]; dark?: boolean }) {
   return (
