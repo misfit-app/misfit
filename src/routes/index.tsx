@@ -77,12 +77,15 @@ type WardrobeItem = {
 };
 
 type Screen =
-  | "01" | "02"
+  | "01" | "01b" | "02"
   | "04a" | "04b" | "04c" | "04d"
   | "05" | "06" | "07" | "08" | "09" | "10"
   | "11" | "12" | "12s" | "13" | "14" | "15" | "16" | "17"
   | "results"
   | "meaning";
+
+type UserGender = "woman" | "man" | "nonbinary";
+
 
 class WardrobeFlowErrorBoundary extends Component<{
   children: ReactNode;
