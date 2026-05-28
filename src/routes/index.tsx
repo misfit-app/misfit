@@ -1820,7 +1820,12 @@ function Screen10({ onContinue }: { onContinue: () => void }) {
             <div>{r}</div>
           </div>
         ))}
-        <div className="serif-italic" style={{ color: "#666", marginTop: 18 }}>Use this as a lens, not a label.</div>
+        <div style={{ marginTop: 18, paddingTop: 16, borderTop: "0.5px solid #D0D0C8", display: "flex", flexDirection: "column", gap: 2 }}>
+          <div className="serif-italic" style={{ fontSize: 22, lineHeight: 1.3, color: "#0D0D0D" }}>Not a label.</div>
+          <div className="serif-italic" style={{ fontSize: 22, lineHeight: 1.3, color: "#0D0D0D" }}>Not a verdict.</div>
+          <div className="serif-italic" style={{ fontSize: 22, lineHeight: 1.3, color: "#0D0D0D" }}>Not a rulebook.</div>
+          <div className="serif-italic" style={{ fontSize: 22, lineHeight: 1.3, color: "#C8E600" }}>Just a better mirror.</div>
+        </div>
       </div>
       <div style={{ padding: 20 }}>
         <button className="btn btn-primary-light" onClick={onContinue}>Show my wardrobe</button>
