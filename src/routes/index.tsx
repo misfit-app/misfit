@@ -1947,7 +1947,7 @@ function Screen14({
           if (d.bbox && typeof d.bbox.x === "number" && typeof d.bbox.w === "number") {
             try { thumb = await cropFromImage(image.url, d.bbox); } catch { thumb = image.url; }
           }
-          const newItem: WardrobeItem = { ...r, id: crypto.randomUUID(), thumb: "", sourceThumb: thumb, category: d.category, colour: d.colour, colourHex: r.colourHex || d.colourHex || "#888", rendering: true, imageFailed: false };
+          const newItem: WardrobeItem = { ...r, id: crypto.randomUUID(), thumb: "", sourceThumb: thumb, category: normaliseCategory(d.category), colour: d.colour, colourHex: r.colourHex || d.colourHex || "#888", rendering: true, imageFailed: false };
           scored.push(newItem);
           setItems((arr) => [...arr, newItem]);
         } catch (e) {
