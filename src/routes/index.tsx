@@ -1352,10 +1352,16 @@ function Screen08({
         <div style={{ background: "var(--color-dark)", color: "var(--color-cream)", padding: 20, minHeight: "100%" }}>
           <div className="eyebrow">Kibbe</div>
           <div className="serif-italic" style={{ fontSize: 28, lineHeight: 1.1, marginTop: 10 }}>{kibbe.type}</div>
+          {kibbe.confidence === "borderline" && kibbe.alternateType && (
+            <>
+              <div style={{ marginTop: 6, fontFamily: "var(--font-mono)", fontSize: 11, color: "#888" }}>or</div>
+              <div className="serif-italic" style={{ fontSize: 22, lineHeight: 1.1, marginTop: 4, color: "#888" }}>{kibbe.alternateType}</div>
+            </>
+          )}
           <div style={{ marginTop: 12 }}><ConfBadge c={kibbe.confidence} /></div>
           {kibbe.confidence === "borderline" && kibbe.alternateType && (
-            <div className="serif-italic" style={{ marginTop: 12, fontSize: 13, color: "#bbb" }}>
-              Between {kibbe.type} & {kibbe.alternateType} — proportions lean either way.
+            <div style={{ marginTop: 12, fontSize: 12, color: "#bbb", lineHeight: 1.5 }}>
+              Your proportions sit between {kibbe.type} and {kibbe.alternateType} — both silhouettes work for you.
             </div>
           )}
           <div style={{ marginTop: 14, fontSize: 13, color: "#ddd", lineHeight: 1.5 }}>
@@ -1366,16 +1372,34 @@ function Screen08({
         <div style={{ background: "#fff", padding: 20, minHeight: "100%" }}>
           <div className="eyebrow light">Colour</div>
           <div className="serif-italic" style={{ fontSize: 26, lineHeight: 1.1, marginTop: 10 }}>{colour.season}</div>
+          {colour.confidence === "borderline" && colour.alternateSeason && (
+            <>
+              <div style={{ marginTop: 6, fontFamily: "var(--font-mono)", fontSize: 11, color: "#888" }}>or</div>
+              <div className="serif-italic" style={{ fontSize: 21, lineHeight: 1.1, marginTop: 4, color: "#888" }}>{colour.alternateSeason}</div>
+            </>
+          )}
           <div style={{ marginTop: 12 }}><ConfBadge c={colour.confidence} /></div>
+          {colour.confidence === "borderline" && colour.alternateSeason && (
+            <div style={{ marginTop: 12, fontSize: 12, color: "#555", lineHeight: 1.5 }}>
+              Your features sit between {colour.season} and {colour.alternateSeason}. Both palettes are shown.
+            </div>
+          )}
           <div style={{ marginTop: 14, fontSize: 13, color: "#555", lineHeight: 1.5 }}>
             {loading && !meaning ? "Updating your results…" : meaning?.colourDescription || colour.features.skinUndertone}
           </div>
           {meaning?.colourKeywords && <KeywordPills items={meaning.colourKeywords} />}
           <div style={{ marginTop: 14, display: "flex", flexWrap: "wrap", gap: 8 }}>
-            {colour.palette.slice(0, 6).map((c) => (
-              <div key={c} className="swatch" style={{ background: c }} />
+            {colour.palette.slice(0, 6).map((c, i) => (
+              <div key={`p-${i}-${c}`} className="swatch" style={{ background: c }} />
             ))}
           </div>
+          {colour.confidence === "borderline" && colour.alternateSeason && paletteForSeason(colour.alternateSeason).length > 0 && (
+            <div style={{ marginTop: 8, display: "flex", flexWrap: "wrap", gap: 8, opacity: 0.6 }}>
+              {paletteForSeason(colour.alternateSeason).slice(0, 6).map((c, i) => (
+                <div key={`a-${i}-${c}`} className="swatch" style={{ background: c }} />
+              ))}
+            </div>
+          )}
         </div>
       </div>
       <div style={{ background: "#fff", padding: 20 }}>
