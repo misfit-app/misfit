@@ -289,6 +289,23 @@ function App() {
   const [pendingItems, setPendingItems] = useState<WardrobeItem[]>([]);
   const [flatlayImage, setFlatlayImage] = useState<{ data: string; mime: string; url: string } | null>(null);
 
+  // Email capture
+  const [hasSeenEmailCapture, setHasSeenEmailCapture] = useState(false);
+  const [showEmailSheet, setShowEmailSheet] = useState(false);
+  const allImagesResolved = wardrobe.length > 0 && wardrobe.every((it) => it.rendering !== true);
+  const onWardrobeScreen = screen === "11" || screen === "16";
+  useEffect(() => {
+    if (hasSeenEmailCapture) return;
+    if (!onWardrobeScreen) return;
+    if (!allImagesResolved) return;
+    const t = setTimeout(() => setShowEmailSheet(true), 2000);
+    return () => clearTimeout(t);
+  }, [hasSeenEmailCapture, onWardrobeScreen, allImagesResolved]);
+  const dismissEmailSheet = () => {
+    setShowEmailSheet(false);
+    setHasSeenEmailCapture(true);
+  };
+
   // Confirmation states for screens 06/07
   const [colourConfirmed, setColourConfirmed] = useState<Record<string, boolean>>({});
   const [kibbeConfirmed, setKibbeConfirmed] = useState<Record<string, boolean>>({});
