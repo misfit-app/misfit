@@ -80,7 +80,8 @@ type Screen =
   | "04a" | "04b" | "04c" | "04d"
   | "05" | "06" | "07" | "08" | "09" | "10"
   | "11" | "12" | "12s" | "13" | "14" | "15" | "16" | "17"
-  | "results";
+  | "results"
+  | "meaning";
 
 class WardrobeFlowErrorBoundary extends Component<{
   children: ReactNode;
@@ -281,6 +282,11 @@ function App() {
 
   // route on confidence
   const routeAfterAnalysis = (c: ColourResult, k: KibbeResult) => {
+    // If either side is user-provided, skip per-feature confirmation and go straight to meaning.
+    if (colourKnown || kibbeKnown) {
+      void runMeaningWith(c, k);
+      return goto("meaning");
+    }
     // both unclear → 08
     if (c.confidence === "unclear" && k.confidence === "unclear") return goto("08");
     if (c.confidence === "unclear") return goto("07");
@@ -424,6 +430,25 @@ function App() {
     }
   };
 
+  // API Call 3 — direct variant that takes colour/kibbe as args. Used when one or both
+  // sides are user-provided (04b/04c/04d) and no per-feature confirmation runs.
+  const runMeaningWith = async (c: ColourResult, k: KibbeResult) => {
+    setMeaningLoading(true);
+    try {
+      const m = await callClaude<StyleMeaning>({
+        system: `You are a personal stylist expert in colour theory and Kibbe body typing. Write a personalised style narrative grounded in the user's colour season and Kibbe type. Return ONLY valid JSON, no other text:\n{\n  "finalSeason": string,\n  "finalType": string,\n  "headline": string,\n  "palette": { "hero": [3 hex codes], "neutrals": [3 hex codes], "avoid": [2 hex codes] },\n  "silhouette": { "lines": string, "fabrics": string, "avoid": string },\n  "narrative": string,\n  "wearMore": [3 strings],\n  "avoid": [2 strings],\n  "kibbeDescription": string (MAX 2 short sentences, STRICTLY UNDER 30 WORDS TOTAL: what the type means + its key clothing principle),\n  "colourDescription": string (MAX 2 short sentences, STRICTLY UNDER 30 WORDS TOTAL: what the season means + its key palette characteristic),\n  "kibbeKeywords": [2 single-word tags],\n  "colourKeywords": [2 single-word tags]\n}`,
+        user: `Colour season: ${c.season} (confidence: ${c.confidence}). Kibbe type: ${k.type} (confidence: ${k.confidence}). Generate style meaning.`,
+      });
+      setMeaning(m);
+    } catch (e) {
+      toast(((e as Error).message || "Failed to generate meaning").slice(0, 100));
+    } finally {
+      setMeaningLoading(false);
+    }
+  };
+
+
+
 
   const patchItemById = (id: string, patch: Partial<WardrobeItem>) => {
     setWardrobe((arr) => arr.map((item) => item.id === id ? { ...item, ...patch } : item));
@@ -485,23 +510,26 @@ function App() {
           setKnownKibbe={setKnownKibbe}
           onAnalyse={fireAnalysis}
           onSkip={() => {
-            // 04d — fabricate results from known values then jump
-            setColour({
+            // 04d — fabricate results from known values, then fire API Call 3 and go to results
+            const c: ColourResult = {
               season: knownSeason,
               confidence: "clear",
               alternateSeason: null,
               features: { skinUndertone: "—", eyeColour: "—", hairColour: "—" },
               palette: ["#d8c2a8", "#a87560", "#5b3a2e", "#e8d5c0", "#3a2820", "#c89a7a"],
               reasoning: "User-provided.",
-            });
-            setKibbe({
+            };
+            const k: KibbeResult = {
               type: knownKibbe,
               confidence: "clear",
               alternateType: null,
               features: { boneStructure: "—", verticalLine: "—", bodyFlesh: "—", overallImpression: "—" },
               reasoning: "User-provided.",
-            });
-            goto("11");
+            };
+            setColour(c);
+            setKibbe(k);
+            void runMeaningWith(c, k);
+            goto("meaning");
           }}
         />
       );
@@ -510,6 +538,7 @@ function App() {
     case "06": content = colour ? <Screen06 colour={colour} confirmed={colourConfirmed} setConfirmed={setColourConfirmed} overrides={colourOverrides} setOverrides={setColourOverrides} onContinue={() => { if (kibbe?.confidence === "unclear") { runMeaning(); goto("08"); } else { goto("07"); } }} /> : null; break;
     case "07": content = kibbe ? <Screen07 kibbe={kibbe} confirmed={kibbeConfirmed} setConfirmed={setKibbeConfirmed} overrides={kibbeOverrides} setOverrides={setKibbeOverrides} onContinue={() => { runMeaning(); goto("08"); }} /> : null; break;
     case "08": content = colour && kibbe ? <Screen08 colour={colour} kibbe={kibbe} meaning={meaning} loading={meaningLoading} onContinue={() => goto("09")} /> : null; break;
+    case "meaning": content = <ScreenMeaningLoading hasMeaning={!!meaning} loading={meaningLoading} onContinue={() => goto("08")} />; break;
     case "09": content = meaning ? <Screen09 meaning={meaning} onContinue={() => goto("10")} /> : null; break;
     case "10": content = <Screen10 onContinue={() => goto("11")} />; break;
     case "11":
@@ -1395,6 +1424,62 @@ function KeywordPills({ items, dark }: { items: string[]; dark?: boolean }) {
   );
 }
 
+function fallbackDesc(primary: string | undefined | null, secondary: string | undefined | null, kind: "kibbe" | "colour") {
+  const clean = (v: string | undefined | null) => {
+    const s = (v ?? "").trim();
+    if (!s || s === "—") return "";
+    return s;
+  };
+  return (
+    clean(primary) ||
+    clean(secondary) ||
+    (kind === "kibbe"
+      ? "A distinct body type with its own ideal silhouette and proportions."
+      : "A colour season with a specific palette that works in harmony with your natural colouring.")
+  );
+}
+
+function ScreenMeaningLoading({ hasMeaning, loading, onContinue }: { hasMeaning: boolean; loading: boolean; onContinue: () => void }) {
+  const [pct, setPct] = useState(8);
+  const startedRef = useRef(false);
+  useEffect(() => {
+    if (loading) startedRef.current = true;
+  }, [loading]);
+  useEffect(() => {
+    const t = setInterval(() => {
+      setPct((p) => (p < 95 ? p + Math.random() * 10 : p));
+    }, 400);
+    return () => clearInterval(t);
+  }, []);
+  useEffect(() => {
+    // Advance when meaning is ready, OR after the request has finished (success or error)
+    if (hasMeaning || (startedRef.current && !loading)) {
+      setPct(100);
+      const t = setTimeout(onContinue, 300);
+      return () => clearTimeout(t);
+    }
+  }, [hasMeaning, loading, onContinue]);
+  return (
+    <div className="screen dark">
+      <div className="eyebrow">Almost there</div>
+      <h1 className="h1">Building your style profile…</h1>
+      <div style={{ marginTop: 28 }}>
+        <div className="card">
+          <div style={{ display: "flex", justifyContent: "space-between" }}>
+            <div style={{ fontWeight: 700 }}>Building your style profile</div>
+            <div style={{ fontSize: 12, color: "var(--color-grey)" }}>{Math.min(100, Math.round(pct))}%</div>
+          </div>
+          <div className="progress-bar"><span style={{ width: `${Math.min(100, pct)}%` }} /></div>
+          <div style={{ fontSize: 12, color: "var(--color-grey)", marginTop: 8 }}>Personalising your colour & silhouette guidance</div>
+        </div>
+      </div>
+      <div style={{ marginTop: 24, color: "#666", fontSize: 12, textAlign: "center" }}>~5 seconds</div>
+    </div>
+  );
+}
+
+
+
 function Screen08({
   colour,
   kibbe,
@@ -1430,7 +1515,7 @@ function Screen08({
             </div>
           )}
           <div style={{ marginTop: 14, fontSize: 11, color: "#ddd", lineHeight: 1.5, overflow: "hidden" }}>
-            {meaning?.kibbeDescription || kibbe.features.overallImpression}
+            {fallbackDesc(meaning?.kibbeDescription, kibbe.features.overallImpression, "kibbe")}
           </div>
           {meaning?.kibbeKeywords && <KeywordPills items={meaning.kibbeKeywords} dark />}
         </div>
@@ -1450,7 +1535,7 @@ function Screen08({
             </div>
           )}
           <div style={{ marginTop: 14, fontSize: 11, color: "#555", lineHeight: 1.5, overflow: "hidden" }}>
-            {meaning?.colourDescription || colour.features.skinUndertone}
+            {fallbackDesc(meaning?.colourDescription, colour.features.skinUndertone, "colour")}
           </div>
           {meaning?.colourKeywords && <KeywordPills items={meaning.colourKeywords} />}
           {colour.confidence === "borderline" && colour.alternateSeason ? (
