@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useHydrated } from "@tanstack/react-router";
 import { Component, useEffect, useMemo, useRef, useState, type ErrorInfo, type ReactNode } from "react";
 import { toast } from "sonner";
 
@@ -264,6 +264,7 @@ async function fileToBase64Flatlay(
 
 // ──────────────────────────────────────────────────────────────────────────
 function App() {
+  const hydrated = useHydrated();
   const [screen, setScreen] = useState<Screen>("01");
   const [navTab, setNavTab] = useState<"wardrobe" | "outfits" | "results" | "profile">("wardrobe");
   const [hasCompletedOnboarding, setHasCompletedOnboarding] = useState(false);
@@ -295,12 +296,13 @@ function App() {
   const allImagesResolved = wardrobe.length > 0 && wardrobe.every((it) => it.rendering !== true);
   const onWardrobeScreen = screen === "11" || screen === "16";
   useEffect(() => {
+    if (!hydrated) return;
     if (hasSeenEmailCapture) return;
     if (!onWardrobeScreen) return;
     if (!allImagesResolved) return;
     const t = setTimeout(() => setShowEmailSheet(true), 2000);
     return () => clearTimeout(t);
-  }, [hasSeenEmailCapture, onWardrobeScreen, allImagesResolved]);
+  }, [hydrated, hasSeenEmailCapture, onWardrobeScreen, allImagesResolved]);
   const dismissEmailSheet = () => {
     setShowEmailSheet(false);
     setHasSeenEmailCapture(true);
@@ -703,7 +705,7 @@ function App() {
           }}
         />
       )}
-      {showEmailSheet && (
+      {hydrated && showEmailSheet && (
         <EmailCaptureSheet onClose={dismissEmailSheet} />
       )}
     </div>
