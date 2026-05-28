@@ -170,6 +170,7 @@ Garment type — return a SPECIFIC garmentType using ONLY these exact values:
 - Bottoms: jeans | trousers | wide-leg trousers | tailored trousers | leggings | mini skirt | midi skirt | maxi skirt | pleated skirt | denim skirt
 - Dresses: mini dress | midi dress | maxi dress | slip dress | wrap dress | shirt dress | bodycon dress | fit-and-flare dress | structured dress | sundress
 - Outerwear: blazer | structured blazer | oversized blazer | trench coat | wool coat | leather jacket | denim jacket | bomber jacket | cardigan coat
+- One-piece: jumpsuit | boilersuit | overall | playsuit | romper
 - Shoes: heels | block heels | stilettos | boots | ankle boots | knee-high boots | trainers | loafers | ballet flats | sandals | mules
 - Accessories: belt | scarf | bag | tote | crossbody bag | clutch | jewellery | hat | sunglasses
 Pick the closest match from the list — never invent new garmentType values.
