@@ -1285,7 +1285,7 @@ function Screen08({
           <div className="serif-italic" style={{ fontSize: 26, lineHeight: 1.1, marginTop: 10 }}>{colour.season}</div>
           <div style={{ marginTop: 12 }}><ConfBadge c={colour.confidence} /></div>
           <div style={{ marginTop: 14, fontSize: 13, color: "#555", lineHeight: 1.5 }}>
-            {loading && !meaning ? "Reading your palette…" : meaning?.colourDescription || colour.features.skinUndertone}
+            {loading && !meaning ? "Updating your results…" : meaning?.colourDescription || colour.features.skinUndertone}
           </div>
           {meaning?.colourKeywords && <KeywordPills items={meaning.colourKeywords} />}
           <div style={{ marginTop: 14, display: "flex", flexWrap: "wrap", gap: 8 }}>
