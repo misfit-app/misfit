@@ -1307,6 +1307,42 @@ function paletteForSeason(name: string | null | undefined): string[] {
   return key ? SEASON_PALETTES[key] : [];
 }
 
+function abbrSeason(name: string): string {
+  if (!name) return "";
+  return name
+    .split(/\s+/)
+    .map((w) => w[0]?.toUpperCase() ?? "")
+    .join("")
+    .slice(0, 3);
+}
+
+function PaletteRow({
+  label,
+  colours,
+  size,
+  gap,
+  opacity = 1,
+}: {
+  label: string;
+  colours: string[];
+  size: number;
+  gap: number;
+  opacity?: number;
+}) {
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+      <div style={{ fontFamily: "var(--font-mono)", fontSize: 8, color: "#888", width: 18, flexShrink: 0 }}>{label}</div>
+      <div style={{ display: "flex", flexWrap: "nowrap", gap, opacity }}>
+        {colours.map((c, i) => (
+          <div
+            key={`${label}-${i}-${c}`}
+            style={{ width: size, height: size, background: c, border: "1px solid rgba(0,0,0,0.1)", flexShrink: 0 }}
+          />
+        ))}
+      </div>
+    </div>
+  );
+
 function KeywordPills({ items, dark }: { items: string[]; dark?: boolean }) {
   return (
     <div style={{ marginTop: 12, display: "flex", gap: 6, flexWrap: "wrap" }}>
