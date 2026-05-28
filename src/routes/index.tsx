@@ -2112,15 +2112,23 @@ function Screen14({
         <div className="eyebrow">Detection check</div>
         <h1 className="h1">We found {detected.length} items</h1>
         <div style={{ marginTop: 8, color: "#aaa", fontSize: 14 }}>Does that look right?</div>
-        <div style={{ marginTop: 16, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+        <div style={{ marginTop: 16, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
           {detected.map((d) => (
-            <div key={d.id} style={{ background: "#1a1a1a", padding: 10, fontSize: 12 }}>
+            <div key={d.id} style={{ background: "#1a1a1a", padding: "10px 12px", position: "relative" }}>
+              {detected.length > 1 && (
+                <button
+                  onClick={() => setDetected((prev) => prev.filter((it) => it.id !== d.id))}
+                  aria-label="Remove item"
+                  style={{ position: "absolute", top: 6, right: 6, width: 20, height: 20, background: "#333", color: "#888", borderRadius: 0, fontSize: 14, lineHeight: 1, display: "flex", alignItems: "center", justifyContent: "center", padding: 0 }}
+                >
+                  ×
+                </button>
+              )}
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <span style={{ width: 12, height: 12, background: d.colourHex, display: "inline-block" }} />
-                <span style={{ color: "#fff", fontWeight: 700 }}>{d.category}</span>
+                <span style={{ width: 16, height: 16, background: d.colourHex, display: "inline-block", borderRadius: 0 }} />
+                <span style={{ fontFamily: "var(--font-mono)", fontSize: 9, textTransform: "uppercase", color: "#C8E600", letterSpacing: "0.08em" }}>{d.category}</span>
               </div>
-              <div style={{ color: "#aaa", marginTop: 4 }}>{d.description}</div>
-              <div style={{ color: "#666", marginTop: 2, fontSize: 10 }}>{d.position}</div>
+              <div style={{ fontFamily: "var(--font-main)", fontSize: 13, color: "#F0F0EB", marginTop: 4 }}>{d.description}</div>
             </div>
           ))}
         </div>
