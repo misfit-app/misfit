@@ -1348,20 +1348,23 @@ function PaletteRow({
 
 function KeywordPills({ items, dark }: { items: string[]; dark?: boolean }) {
   return (
-    <div style={{ marginTop: 12, display: "flex", gap: 6, flexWrap: "wrap" }}>
-      {items.map((k) => (
+    <div style={{ marginTop: 12, display: "flex", gap: 4, flexWrap: "nowrap", overflow: "hidden" }}>
+      {items.slice(0, 2).map((k) => (
         <span
           key={k}
           style={{
             display: "inline-block",
-            padding: "4px 10px",
-            borderRadius: 999,
-            fontSize: 10,
+            padding: "3px 6px",
+            borderRadius: 0,
+            fontFamily: "var(--font-mono)",
+            fontSize: 8,
             letterSpacing: "0.08em",
             textTransform: "uppercase",
             fontWeight: 700,
-            background: dark ? "#1f1f1f" : "#f0f0eb",
+            background: "transparent",
+            border: `1px solid ${dark ? "#333" : "#ddd"}`,
             color: dark ? "var(--color-primary)" : "#333",
+            whiteSpace: "nowrap",
           }}
         >
           {k}
