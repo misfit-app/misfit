@@ -347,10 +347,12 @@ function App() {
       finalType: "Soft Natural",
     };
     const mockItems: WardrobeItem[] = [
-      { id: "m1", thumb: "", category: "Top", garmentType: "brushed knit jumper", colour: "Camel", colourHex: "#c9a47a", paletteScore: 88, kibbeMatch: "Soft Natural", paletteNote: "In palette", kibbeNote: "On-type", imageFailed: true },
-      { id: "m2", thumb: "", category: "Bottom", garmentType: "wide-leg trousers", colour: "Olive", colourHex: "#6e7d52", paletteScore: 82, kibbeMatch: "Soft Natural", paletteNote: "In palette", kibbeNote: "On-type", imageFailed: true },
-      { id: "m3", thumb: "", category: "Dress", garmentType: "slip dress", colour: "Rust", colourHex: "#8a6a48", paletteScore: 76, kibbeMatch: "Soft Natural", paletteNote: "In palette", kibbeNote: "On-type", imageFailed: true },
-      { id: "m4", thumb: "", category: "Outerwear", garmentType: "soft blazer", colour: "Sand", colourHex: "#d8c2a8", paletteScore: 71, kibbeMatch: "Natural", paletteNote: "Close to palette", kibbeNote: "Alternate-type", imageFailed: true },
+      { id: "m1", thumb: "", sourceThumb: makeColourImageDataUrl("#C19A6B"), category: "Top", garmentType: "knit sweater", colour: "Camel", colourHex: "#C19A6B", paletteScore: 88, kibbeMatch: "Soft Natural", paletteNote: "In palette", kibbeNote: "On-type", rendering: true, imageFailed: false },
+      { id: "m2", thumb: "", sourceThumb: makeColourImageDataUrl("#6B7C4B"), category: "Bottom", garmentType: "wide-leg trousers", colour: "Olive", colourHex: "#6B7C4B", paletteScore: 82, kibbeMatch: "Soft Natural", paletteNote: "In palette", kibbeNote: "On-type", rendering: true, imageFailed: false },
+      { id: "m3", thumb: "", sourceThumb: makeColourImageDataUrl("#F5F0E8"), category: "Top", garmentType: "blouse", colour: "Cream", colourHex: "#F5F0E8", paletteScore: 91, kibbeMatch: "Soft Natural", paletteNote: "In palette", kibbeNote: "On-type", rendering: true, imageFailed: false },
+      { id: "m4", thumb: "", sourceThumb: makeColourImageDataUrl("#B5451B"), category: "Bottom", garmentType: "midi skirt", colour: "Rust", colourHex: "#B5451B", paletteScore: 94, kibbeMatch: "Romantic", paletteNote: "In palette", kibbeNote: "Adjacent type", rendering: true, imageFailed: false },
+      { id: "m5", thumb: "", sourceThumb: makeColourImageDataUrl("#1A1A1A"), category: "Outerwear", garmentType: "structured blazer", colour: "Black", colourHex: "#1A1A1A", paletteScore: 31, kibbeMatch: "Dramatic Classic", paletteNote: "Off palette", kibbeNote: "Conflict", rendering: true, imageFailed: false },
+      { id: "m6", thumb: "", sourceThumb: makeColourImageDataUrl("#C4622D"), category: "Dress", garmentType: "wrap dress", colour: "Terracotta", colourHex: "#C4622D", paletteScore: 89, kibbeMatch: "Soft Natural", paletteNote: "In palette", kibbeNote: "On-type", rendering: true, imageFailed: false },
     ];
     setColour(mockColour);
     setKibbe(mockKibbe);
@@ -1962,7 +1964,7 @@ function ItemCard({ item, onRemove, userKibbeType, onCategoryChange }: { item: W
       {onRemove && (
         <button onClick={onRemove} style={{ position: "absolute", top: 4, right: 6, fontSize: 16, color: "#888", zIndex: 2, background: "rgba(255,255,255,0.8)", width: 22, height: 22, borderRadius: "50%" }}>×</button>
       )}
-      <div style={{ background: showImg ? item.colourHex : "#d8d8d4", aspectRatio: "3 / 4", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", position: "relative" }}>
+      <div style={{ background: item.colourHex || "#d8d8d4", aspectRatio: "3 / 4", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", position: "relative" }}>
         {showImg ? (
           <img
             src={item.thumb}
@@ -1971,24 +1973,16 @@ function ItemCard({ item, onRemove, userKibbeType, onCategoryChange }: { item: W
             style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
           />
         ) : (
-          <div
-            className={item.rendering || item.imageFailed ? "animate-pulse" : undefined}
-            style={{
-              width: "100%",
-              height: "100%",
-              background: "linear-gradient(180deg, #dadad5 0%, #c9c9c3 100%)",
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 6,
-            }}
-          >
-            <i className="ti ti-photo" style={{ fontSize: 30, color: "#7a7a74" }} />
-            <div style={{ fontSize: 9, color: "#70706a", letterSpacing: "0.08em", textTransform: "uppercase" }}>
-              {item.rendering ? "Rendering…" : item.imageFailed ? "Preview unavailable" : "Loading preview"}
-            </div>
-          </div>
+          <i
+            className={`ti ${
+              (item.category || "").toLowerCase().includes("dress")
+                ? "ti-dress"
+                : (item.category || "").toLowerCase().includes("shoe")
+                  ? "ti-shoe"
+                  : "ti-shirt"
+            }${item.rendering ? " animate-pulse" : ""}`}
+            style={{ fontSize: 56, color: "#ffffff", opacity: 0.95 }}
+          />
         )}
       </div>
       <div style={{ fontSize: 12, marginTop: 8, fontWeight: 600 }}>{item.colour} {item.garmentType || item.category}</div>
@@ -2067,6 +2061,18 @@ async function cropFromImage(
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(img, x, y, w, h, 0, 0, canvas.width, canvas.height);
   return canvas.toDataURL("image/jpeg", 0.9);
+}
+
+function makeColourImageDataUrl(hex: string): string {
+  if (typeof window === "undefined") return "";
+  const c = document.createElement("canvas");
+  c.width = 1024;
+  c.height = 1024;
+  const ctx = c.getContext("2d");
+  if (!ctx) return "";
+  ctx.fillStyle = hex;
+  ctx.fillRect(0, 0, 1024, 1024);
+  return c.toDataURL("image/png");
 }
 
 async function toPngBase64(imageUrl: string): Promise<string> {
