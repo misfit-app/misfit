@@ -65,6 +65,7 @@ type WardrobeItem = {
   thumb: string;
   sourceThumb?: string;
   category: string;
+  garmentType?: string;
   colour: string;
   colourHex: string;
   paletteScore: number;
