@@ -1928,7 +1928,21 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate }: { items: Ward
           </div>
           {filtered.length === 0 ? (
             <div style={{ marginTop: 40, textAlign: "center", color: "#888", fontSize: 13 }}>
-              {q ? `Nothing found for "${query}"` : "No items in this category"}
+              {q ? (
+                <>
+                  <div>
+                    {filter !== "All"
+                      ? `No ${filter.toLowerCase()} matching "${query}"`
+                      : `Nothing found for "${query}"`}
+                  </div>
+                  <button
+                    onClick={() => setQuery("")}
+                    style={{ marginTop: 10, color: "#C8E600", fontSize: 12, textDecoration: "underline" }}
+                  >
+                    Clear search
+                  </button>
+                </>
+              ) : "No items in this category"}
             </div>
           ) : (
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 16 }}>
