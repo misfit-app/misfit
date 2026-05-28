@@ -1484,7 +1484,7 @@ function Screen08({
   );
 }
 
-function Screen09({ meaning, onContinue }: { meaning: StyleMeaning; onContinue: () => void }) {
+function Screen09({ meaning, onContinue, hideCta = false }: { meaning: StyleMeaning; onContinue: () => void; hideCta?: boolean }) {
   return (
     <div className="screen" style={{ padding: 0 }}>
       <div style={{ background: "var(--color-dark)", color: "#fff", padding: "28px 20px 36px" }}>
@@ -1513,9 +1513,47 @@ function Screen09({ meaning, onContinue }: { meaning: StyleMeaning; onContinue: 
           ))}
         </div>
       </div>
-      <div style={{ padding: 20 }}>
-        <button className="btn btn-primary-light" onClick={onContinue}>Continue</button>
+      {!hideCta && (
+        <div style={{ padding: 20 }}>
+          <button className="btn btn-primary-light" onClick={onContinue}>Continue</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ScreenResults({
+  colour,
+  kibbe,
+  meaning,
+  meaningLoading,
+  onStartAnalysis,
+}: {
+  colour: ColourResult | null;
+  kibbe: KibbeResult | null;
+  meaning: StyleMeaning | null;
+  meaningLoading: boolean;
+  onStartAnalysis: () => void;
+}) {
+  if (!colour || !kibbe) {
+    return (
+      <div className="screen has-nav" style={{ display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", padding: 24 }}>
+        <div>
+          <i className="ti ti-sparkles" style={{ color: "#D0D0CA", fontSize: 32 }} />
+          <div style={{ color: "#888", fontSize: 13, marginTop: 12, marginBottom: 20 }}>
+            Complete your analysis to see results.
+          </div>
+          <button className="btn btn-primary-dark" onClick={onStartAnalysis} style={{ maxWidth: 240, margin: "0 auto" }}>
+            Start analysis
+          </button>
+        </div>
       </div>
+    );
+  }
+  return (
+    <div style={{ paddingBottom: 88, background: "var(--color-cream)" }}>
+      <Screen08 colour={colour} kibbe={kibbe} meaning={meaning} loading={meaningLoading} onContinue={() => {}} hideCta />
+      {meaning && <Screen09 meaning={meaning} onContinue={() => {}} hideCta />}
     </div>
   );
 }
