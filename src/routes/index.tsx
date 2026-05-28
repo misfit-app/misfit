@@ -855,7 +855,7 @@ function Screen01b({
           style={{
             fontFamily: "var(--font-mono)",
             fontSize: 9,
-            color: "#888",
+            color: "#C8E600",
             textTransform: "uppercase",
             letterSpacing: "0.12em",
           }}
@@ -866,8 +866,8 @@ function Screen01b({
           style={{
             fontFamily: "var(--font-main)",
             fontWeight: 700,
-            fontSize: 26,
-            color: "#F0F0EB",
+            fontSize: 24,
+            color: "#FFFFFF",
             letterSpacing: "-0.03em",
             lineHeight: 1.15,
             margin: "10px 0 8px",
@@ -875,7 +875,7 @@ function Screen01b({
         >
           How should we analyse you?
         </h1>
-        <p style={{ fontSize: 12, color: "#666", margin: "0 0 24px" }}>
+        <p style={{ fontSize: 12, color: "#888", margin: "0 0 24px" }}>
           This shapes your body type analysis and wardrobe scoring.
         </p>
 
@@ -894,10 +894,10 @@ function Screen01b({
                   gap: 14,
                   width: "100%",
                   padding: "14px 16px",
-                  background: isSelected ? "#1A1A1A" : "#111",
-                  border: `1px solid ${isSelected ? "#C8E600" : "#2A2A2A"}`,
+                  background: isSelected ? "#1A1A1A" : "#161616",
+                  border: `1px solid ${isSelected ? "#C8E600" : "#444"}`,
                   borderRadius: 0,
-                  opacity: c.available ? 1 : 0.5,
+                  opacity: c.available ? 1 : 0.65,
                   cursor: c.available ? "pointer" : "default",
                   textAlign: "left",
                 }}
@@ -907,7 +907,7 @@ function Screen01b({
                     width: 14,
                     height: 14,
                     borderRadius: "50%",
-                    border: isSelected ? "1.5px solid #C8E600" : "1.5px solid #444",
+                    border: isSelected ? "1.5px solid #C8E600" : "1.5px solid #555",
                     background: isSelected ? "#C8E600" : "transparent",
                     display: "flex",
                     alignItems: "center",
@@ -921,15 +921,15 @@ function Screen01b({
                 </span>
                 <span style={{ flex: 1, display: "flex", flexDirection: "column", gap: 2 }}>
                   <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <span style={{ fontWeight: 700, fontSize: 13, color: "#F0F0EB" }}>{c.label}</span>
+                    <span style={{ fontWeight: 700, fontSize: 14, color: "#FFFFFF" }}>{c.label}</span>
                     {!c.available && (
                       <span
                         style={{
                           fontFamily: "var(--font-mono)",
                           fontSize: 8,
-                          color: "#555",
+                          color: "#888",
                           background: "#1A1A1A",
-                          border: "1px solid #333",
+                          border: "1px solid #444",
                           padding: "2px 6px",
                           letterSpacing: "0.1em",
                         }}
@@ -938,11 +938,12 @@ function Screen01b({
                       </span>
                     )}
                   </span>
-                  <span style={{ fontSize: 11, color: isSelected ? "#888" : "#666" }}>{c.sub}</span>
+                  <span style={{ fontSize: 11, color: isSelected ? "#999" : "#888" }}>{c.sub}</span>
                 </span>
               </button>
             );
           })}
+
         </div>
       </div>
 
