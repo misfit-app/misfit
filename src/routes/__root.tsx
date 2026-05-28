@@ -4,7 +4,6 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
-  useRouterState,
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
@@ -92,6 +91,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
+      { rel: "manifest", href: "/manifest.json" },
       { rel: "apple-touch-icon", href: "/icon-192.png" },
     ],
   }),
@@ -102,15 +102,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: React.ReactNode }) {
-  const manifestHref = useRouterState({
-    select: (state) => `/manifest.json${state.location.searchStr || ""}`,
-  });
-
   return (
     <html lang="en">
       <head>
         <HeadContent />
-        <link rel="manifest" href={manifestHref} />
       </head>
       <body>
         {children}
