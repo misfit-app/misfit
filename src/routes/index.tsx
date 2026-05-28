@@ -2590,6 +2590,7 @@ function Screen15({
             item={it}
             onRemove={() => setItems((arr) => arr.filter((x) => x.id !== it.id))}
             onCategoryChange={(category) => setItems((arr) => arr.map((x) => x.id === it.id ? { ...x, category } : x))}
+            onRefresh={() => setItems((arr) => arr.map((x) => x.id === it.id ? { ...x, thumb: "", rendering: true, imageFailed: false } : x))}
             userKibbeType={userKibbeType}
           />
 
