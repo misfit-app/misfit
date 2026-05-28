@@ -2272,7 +2272,7 @@ function Screen12Single({
   const [img, setImg] = useState<{ data: string; mime: string; url: string } | null>(null);
   const [category, setCategory] = useState("Top");
   const [loading, setLoading] = useState(false);
-  const categories = ["Top", "Bottom", "Dress", "Outerwear", "Shoes", "Accessories"];
+  const categories = ["Top", "Bottom", "Dress", "One-piece", "Outerwear", "Shoes", "Accessories"];
 
   const onPick = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
