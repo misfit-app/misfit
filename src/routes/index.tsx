@@ -2036,6 +2036,7 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate }: { items: Ward
     return true;
   });
 
+  const isFull = items.length >= 10;
   return (
     <div className="screen has-nav">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
@@ -2046,7 +2047,9 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate }: { items: Ward
               <i className="ti ti-search" style={{ fontSize: 22 }} />
             </button>
           )}
-          <button onClick={onAdd}><i className="ti ti-plus" style={{ fontSize: 22 }} /></button>
+          <button onClick={onAdd} disabled={isFull} style={{ opacity: isFull ? 0.6 : 1, cursor: isFull ? "not-allowed" : "pointer" }} aria-label={isFull ? "Wardrobe full" : "Add items"}>
+            <i className={`ti ${isFull ? "ti-lock" : "ti-plus"}`} style={{ fontSize: 22, color: isFull ? "#888" : undefined }} />
+          </button>
         </div>
       </div>
 
@@ -2076,8 +2079,8 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate }: { items: Ward
           <div style={{ color: "var(--color-grey)", maxWidth: 280, marginTop: 8, fontSize: 14 }}>
             Add clothes and every piece gets scored against your colour season and Kibbe type.
           </div>
-          <button className="btn btn-primary-light" style={{ marginTop: 24, maxWidth: 240 }} onClick={onAdd}>
-            Add first items
+          <button className="btn btn-primary-light" style={{ marginTop: 24, maxWidth: 240, opacity: isFull ? 0.6 : 1 }} onClick={onAdd} disabled={isFull}>
+            {isFull ? <><i className="ti ti-lock" style={{ fontSize: 16, marginRight: 6, color: "#888" }} />Wardrobe full</> : "Add first items"}
           </button>
         </div>
       ) : (
@@ -2099,6 +2102,11 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate }: { items: Ward
               </button>
             ))}
           </div>
+          {isFull && (
+            <div style={{ marginTop: 10, paddingTop: 10, borderTop: "1px solid #E8E8E2", fontFamily: "'Space Mono', monospace", fontSize: 9, color: "#888", textAlign: "center" }}>
+              You've reached the 10 item limit for the beta.
+            </div>
+          )}
           {filtered.length === 0 ? (
             <div style={{ marginTop: 40, textAlign: "center", color: "#888", fontSize: 13 }}>
               {q ? (
