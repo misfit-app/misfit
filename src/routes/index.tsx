@@ -621,7 +621,7 @@ function App() {
     case "08": content = colour && kibbe ? <Screen08 colour={colour} kibbe={kibbe} meaning={meaning} loading={meaningLoading} onContinue={() => goto("09")} /> : null; break;
     case "meaning": content = <ScreenMeaningLoading hasMeaning={!!meaning} loading={meaningLoading} onContinue={() => { if (hasCompletedOnboarding) { setNavTab("results"); goto("results"); } else { goto("08"); } }} />; break;
     case "09": content = meaning ? <Screen09 meaning={meaning} onContinue={() => goto("10")} /> : null; break;
-    case "10": content = <Screen10 onContinue={() => goto("11")} />; break;
+    case "10": content = <Screen10 onContinue={() => { setHasCompletedOnboarding(true); goto("11"); }} />; break;
     case "11":
     case "16":
       content = <ScreenWardrobe items={wardrobe} onAdd={() => goto("12")} userKibbeType={kibbe?.type} onUpdate={patchItemById} />;
