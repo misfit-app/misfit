@@ -367,19 +367,62 @@ function App() {
     if (!colour || !kibbe || !finalColourFeatures || !finalKibbeFeatures) return;
     setMeaningLoading(true);
     try {
+      let workingColour = colour;
+      let workingKibbe = kibbe;
+
+      const colourCorrected =
+        !colourKnown && (
+          colourOverrides.skin && colourOverrides.skin !== colour.features.skinUndertone ||
+          colourOverrides.eye && colourOverrides.eye !== colour.features.eyeColour ||
+          colourOverrides.hair && colourOverrides.hair !== colour.features.hairColour
+        );
+      const kibbeCorrected =
+        !kibbeKnown && (
+          kibbeOverrides.bone && kibbeOverrides.bone !== kibbe.features.boneStructure ||
+          kibbeOverrides.flesh && kibbeOverrides.flesh !== kibbe.features.bodyFlesh ||
+          kibbeOverrides.line && kibbeOverrides.line !== kibbe.features.verticalLine
+        );
+
+      const reanalysis: Promise<unknown>[] = [];
+      if (colourCorrected) {
+        reanalysis.push(
+          callClaude<{ season: string; confidence: Confidence; alternateSeason: string | null; reasoning?: string }>({
+            system: `You are an expert colour season analyst trained in 12-season and 16-season colour theory. The user has manually confirmed their natural features. Determine the most accurate colour season based SOLELY on these confirmed values, ignoring any photo. Apply these confidence rules strictly:\n- CLEAR: features unambiguously point to one season\n- BORDERLINE: features point in different directions OR result sits between two seasons in the same family OR moderate confidence — when in doubt, use BORDERLINE\n- UNCLEAR: insufficient information\nMost real people are BORDERLINE. Err toward BORDERLINE.\n\nReturn ONLY valid JSON:\n{ "season": string, "confidence": "clear" | "borderline" | "unclear", "alternateSeason": string | null, "reasoning": string }`,
+            user: `Based on these CONFIRMED features — skin undertone: ${finalColourFeatures.skinUndertone}, eye colour: ${finalColourFeatures.eyeColour}, natural hair: ${finalColourFeatures.hairColour} — what is the most accurate colour season? The user has manually confirmed these values. Return your season result and confidence based solely on these confirmed features, not on the photo.`,
+          }).then((r) => {
+            workingColour = { ...colour, season: r.season, confidence: r.confidence, alternateSeason: r.alternateSeason };
+          }),
+        );
+      }
+      if (kibbeCorrected) {
+        reanalysis.push(
+          callClaude<{ type: string; confidence: Confidence; alternateType: string | null; reasoning?: string }>({
+            system: `You are an expert Kibbe body type analyst with deep knowledge of all 13 Kibbe types. The user has manually confirmed their body features. Determine the most accurate Kibbe type based SOLELY on these confirmed values plus height, ignoring any photo. Apply these confidence rules strictly:\n- CLEAR: all three features point unambiguously to one type\n- BORDERLINE: any single feature is ambiguous OR two types are plausible — when in doubt, use BORDERLINE. Most people sit between types.\n- UNCLEAR: insufficient information\nErr strongly toward BORDERLINE. CLEAR should be rare.\n\nReturn ONLY valid JSON:\n{ "type": string, "confidence": "clear" | "borderline" | "unclear", "alternateType": string | null, "reasoning": string }`,
+            user: `Based on these CONFIRMED features — bone structure: ${finalKibbeFeatures.boneStructure}, body flesh: ${finalKibbeFeatures.bodyFlesh}, vertical line: ${finalKibbeFeatures.verticalLine}, height: ${height} ${heightUnit} — what is the most accurate Kibbe type? The user has manually confirmed these values. Return your type result and confidence based solely on these confirmed features, not on the photo.`,
+          }).then((r) => {
+            workingKibbe = { ...kibbe, type: r.type, confidence: r.confidence, alternateType: r.alternateType };
+          }),
+        );
+      }
+      if (reanalysis.length) await Promise.all(reanalysis);
+
+      if (colourCorrected) setColour(workingColour);
+      if (kibbeCorrected) setKibbe(workingKibbe);
+
       const m = await callClaude<StyleMeaning>({
         system: `You are a personal stylist expert in colour theory and Kibbe body typing. The user has confirmed/corrected the underlying feature readings. FIRST, re-determine the final colour season and final Kibbe type using the CONFIRMED features (not the original AI guesses) — return them as finalSeason and finalType. THEN write a personalised style narrative grounded in those confirmed features. Return ONLY valid JSON, no other text:\n{\n  "finalSeason": string,\n  "finalType": string,\n  "headline": string,\n  "palette": { "hero": [3 hex codes], "neutrals": [3 hex codes], "avoid": [2 hex codes] },\n  "silhouette": { "lines": string, "fabrics": string, "avoid": string },\n  "narrative": string,\n  "wearMore": [3 strings],\n  "avoid": [2 strings],\n  "kibbeDescription": string (exactly 2 sentences: what the type means + its key clothing principle),\n  "colourDescription": string (exactly 2 sentences: what the season means + its key palette characteristic),\n  "kibbeKeywords": [3 single-word tags],\n  "colourKeywords": [3 single-word tags]\n}`,
-        user: `Colour season: ${colour.season} (confidence: ${colour.confidence}). Confirmed features: skin undertone ${finalColourFeatures.skinUndertone}, eye colour ${finalColourFeatures.eyeColour}, hair colour ${finalColourFeatures.hairColour}. Kibbe type: ${kibbe.type} (confidence: ${kibbe.confidence}). Confirmed features: bone structure ${finalKibbeFeatures.boneStructure}, body flesh ${finalKibbeFeatures.bodyFlesh}, vertical line ${finalKibbeFeatures.verticalLine}. Generate style meaning based on these confirmed values.`,
+        user: `Colour season: ${workingColour.season} (confidence: ${workingColour.confidence}). Confirmed features: skin undertone ${finalColourFeatures.skinUndertone}, eye colour ${finalColourFeatures.eyeColour}, hair colour ${finalColourFeatures.hairColour}. Kibbe type: ${workingKibbe.type} (confidence: ${workingKibbe.confidence}). Confirmed features: bone structure ${finalKibbeFeatures.boneStructure}, body flesh ${finalKibbeFeatures.bodyFlesh}, vertical line ${finalKibbeFeatures.verticalLine}. Generate style meaning based on these confirmed values.`,
       });
       setMeaning(m);
-      if (m.finalSeason) setColour({ ...colour, season: m.finalSeason });
-      if (m.finalType) setKibbe({ ...kibbe, type: m.finalType });
+      if (m.finalSeason) setColour({ ...workingColour, season: m.finalSeason });
+      if (m.finalType) setKibbe({ ...workingKibbe, type: m.finalType });
     } catch (e) {
       toast(((e as Error).message || "Failed to generate meaning").slice(0, 100));
     } finally {
       setMeaningLoading(false);
     }
   };
+
 
   const patchItemById = (id: string, patch: Partial<WardrobeItem>) => {
     setWardrobe((arr) => arr.map((item) => item.id === id ? { ...item, ...patch } : item));
