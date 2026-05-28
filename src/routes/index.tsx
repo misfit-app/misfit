@@ -1459,7 +1459,7 @@ function Screen08({
             </div>
           )}
           <div style={{ marginTop: 14, fontSize: 11, color: "#ddd", lineHeight: 1.5, overflow: "hidden" }}>
-            {meaning?.kibbeDescription || kibbe.features.overallImpression}
+            {fallbackDesc(meaning?.kibbeDescription, kibbe.features.overallImpression, "kibbe")}
           </div>
           {meaning?.kibbeKeywords && <KeywordPills items={meaning.kibbeKeywords} dark />}
         </div>
