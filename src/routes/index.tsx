@@ -282,6 +282,11 @@ function App() {
 
   // route on confidence
   const routeAfterAnalysis = (c: ColourResult, k: KibbeResult) => {
+    // If either side is user-provided, skip per-feature confirmation and go straight to meaning.
+    if (colourKnown || kibbeKnown) {
+      void runMeaningWith(c, k);
+      return goto("meaning");
+    }
     // both unclear → 08
     if (c.confidence === "unclear" && k.confidence === "unclear") return goto("08");
     if (c.confidence === "unclear") return goto("07");
