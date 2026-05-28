@@ -691,7 +691,7 @@ function updateUploadVariant(c: boolean, k: boolean, goto: (s: Screen) => void) 
 // ──────────────────────────────────────────────────────────────────────────
 // Screens
 
-function Screen01({ onStart }: { onStart: () => void }) {
+function Screen01({ onStart, onSkipToWardrobe }: { onStart: () => void; onSkipToWardrobe: () => void }) {
   const handleStart = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
     e.stopPropagation();
