@@ -170,6 +170,7 @@ Garment type — return a SPECIFIC garmentType using ONLY these exact values:
 - Bottoms: jeans | trousers | wide-leg trousers | tailored trousers | leggings | mini skirt | midi skirt | maxi skirt | pleated skirt | denim skirt
 - Dresses: mini dress | midi dress | maxi dress | slip dress | wrap dress | shirt dress | bodycon dress | fit-and-flare dress | structured dress | sundress
 - Outerwear: blazer | structured blazer | oversized blazer | trench coat | wool coat | leather jacket | denim jacket | bomber jacket | cardigan coat
+- One-piece: jumpsuit | boilersuit | overall | playsuit | romper
 - Shoes: heels | block heels | stilettos | boots | ankle boots | knee-high boots | trainers | loafers | ballet flats | sandals | mules
 - Accessories: belt | scarf | bag | tote | crossbody bag | clutch | jewellery | hat | sunglasses
 Pick the closest match from the list — never invent new garmentType values.
@@ -1840,8 +1841,8 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate }: { items: Ward
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
-  const filters = ["All", "Tops", "Bottoms", "Dresses", "Outerwear", "Shoes", "Accessories"];
-  const FILTER_TO_CATEGORY: Record<string, string> = { Tops: "Top", Bottoms: "Bottom", Dresses: "Dress", Outerwear: "Outerwear", Shoes: "Shoes", Accessories: "Accessories" };
+  const filters = ["All", "Tops", "Bottoms", "Dresses", "One-piece", "Outerwear", "Shoes", "Accessories"];
+  const FILTER_TO_CATEGORY: Record<string, string> = { Tops: "Top", Bottoms: "Bottom", Dresses: "Dress", "One-piece": "One-piece", Outerwear: "Outerwear", Shoes: "Shoes", Accessories: "Accessories" };
 
   useEffect(() => {
     if (searchOpen) searchRef.current?.focus();
@@ -1952,7 +1953,7 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate }: { items: Ward
             </div>
           ) : (
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 16 }}>
-              {filtered.map((it) => <ItemCard key={it.id} item={it} userKibbeType={userKibbeType} onCategoryChange={onUpdate ? (category) => onUpdate(it.id, { category }) : undefined} />)}
+              {filtered.map((it) => <ItemCard key={it.id} item={it} userKibbeType={userKibbeType} onCategoryChange={onUpdate ? (category) => onUpdate(it.id, { category }) : undefined} onRefresh={onUpdate ? () => onUpdate(it.id, { thumb: "", rendering: true, imageFailed: false }) : undefined} />)}
             </div>
           )}
           <div style={{ marginTop: 16, fontSize: 11, color: "#888", textAlign: "center" }}>
@@ -1964,11 +1965,12 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate }: { items: Ward
   );
 }
 
-const CATEGORY_OPTIONS = ["Top", "Bottom", "Dress", "Outerwear", "Shoes", "Accessories"];
+const CATEGORY_OPTIONS = ["Top", "Bottom", "Dress", "One-piece", "Outerwear", "Shoes", "Accessories"];
 
 function normaliseCategory(raw?: string): string {
   const val = raw?.toLowerCase().trim();
   if (!val) return "Accessories";
+  if (val.includes("jumpsuit") || val.includes("overall") || val.includes("boilersuit") || val.includes("playsuit") || val.includes("romper")) return "One-piece";
   if (val.includes("dress")) return "Dress";
   if (val.includes("coat") || val.includes("jacket") || val.includes("outerwear") || val.includes("blazer")) return "Outerwear";
   if (val.includes("shoe") || val.includes("boot") || val.includes("heel") || val.includes("sneaker")) return "Shoes";
@@ -1977,7 +1979,7 @@ function normaliseCategory(raw?: string): string {
   return "Accessories";
 }
 
-function ItemCard({ item, onRemove, userKibbeType, onCategoryChange }: { item: WardrobeItem; onRemove?: () => void; userKibbeType?: string; onCategoryChange?: (category: string) => void }) {
+function ItemCard({ item, onRemove, userKibbeType, onCategoryChange, onRefresh }: { item: WardrobeItem; onRemove?: () => void; userKibbeType?: string; onCategoryChange?: (category: string) => void; onRefresh?: () => void }) {
   const [imgFailed, setImgFailed] = useState(false);
   const showImg = Boolean(item.thumb) && !imgFailed && !item.imageFailed;
   const tone = kibbeMatchTone(userKibbeType, item.kibbeMatch);
@@ -1987,6 +1989,8 @@ function ItemCard({ item, onRemove, userKibbeType, onCategoryChange }: { item: W
       : tone === "adjacent"
         ? { background: "#fff3c0", color: "#7a5500" }
         : { background: "#f0f0ea", color: "#888" };
+
+  const showRefresh = Boolean(onRefresh) && !showImg;
 
   return (
     <div style={{ background: "#fff", border: "1px solid #ececeb", padding: 10, position: "relative" }}>
@@ -2012,6 +2016,30 @@ function ItemCard({ item, onRemove, userKibbeType, onCategoryChange }: { item: W
             }${item.rendering ? " animate-pulse" : ""}`}
             style={{ fontSize: 56, color: "#ffffff", opacity: 0.95 }}
           />
+        )}
+        {showRefresh && (
+          <button
+            onClick={(e) => { e.stopPropagation(); setImgFailed(false); onRefresh!(); }}
+            aria-label="Regenerate image"
+            disabled={item.rendering}
+            style={{
+              position: "absolute",
+              bottom: 6,
+              right: 6,
+              width: 24,
+              height: 24,
+              borderRadius: "50%",
+              background: "rgba(13,13,13,0.7)",
+              color: "#F0F0EB",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              cursor: item.rendering ? "default" : "pointer",
+              padding: 0,
+            }}
+          >
+            <i className="ti ti-refresh" style={{ fontSize: 12, color: "#F0F0EB" }} />
+          </button>
         )}
       </div>
       <div style={{ fontSize: 12, marginTop: 8, fontWeight: 600 }}>{item.colour} {item.garmentType || item.category}</div>
@@ -2270,7 +2298,7 @@ function Screen12Single({
   const [img, setImg] = useState<{ data: string; mime: string; url: string } | null>(null);
   const [category, setCategory] = useState("Top");
   const [loading, setLoading] = useState(false);
-  const categories = ["Top", "Bottom", "Dress", "Outerwear", "Shoes", "Accessories"];
+  const categories = ["Top", "Bottom", "Dress", "One-piece", "Outerwear", "Shoes", "Accessories"];
 
   const onPick = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
@@ -2375,7 +2403,7 @@ function Screen14({
     setPhase("detect");
     try {
       const r = await callClaude<{ itemCount: number; items: Detected[] }>({
-        system: `You are analysing a flat-lay photo of clothing items laid out on a surface. Your job is to identify and count EVERY individual clothing item visible in the image — do not miss any. Be thorough: scan the entire image systematically from top-left to bottom-right. Count items before responding. Each item should be a distinct piece of clothing. If items are partially overlapping, still count each one separately.\n\nFor EACH item, also return a tight bounding box around it in fractional image coordinates (0 = top/left edge, 1 = bottom/right edge). Be accurate — the box should hug the item.\n\nCategorise each clothing item using these exact definitions:\n- Top: anything worn on the upper body only — shirts, blouses, t-shirts, sweaters, cardigans, tank tops, crop tops\n- Bottom: anything worn on the lower body only — trousers, jeans, skirts, shorts\n- Dress: any single garment that covers both the upper AND lower body — midi dress, maxi dress, mini dress, slip dress, shirt dress, wrap dress. If it has a bodice and a skirt attached as one piece, it is a Dress.\n- Outerwear: coats, jackets, blazers worn over other clothing\n- Shoes: any footwear\n- Accessories: bags, belts, scarves, jewellery, hats\nWhen in doubt between Top and Dress — if the garment extends past the hips, categorise as Dress.\n\nReturn ONLY valid JSON:\n{\n  "itemCount": number,\n  "items": [\n    {\n      "id": number,\n      "category": "Top" | "Bottom" | "Dress" | "Outerwear" | "Shoes" | "Accessories",\n      "colour": string,\n      "colourHex": string,\n      "description": string (max 4 words),\n      "position": "e.g. top-left, center, bottom-right",\n      "bbox": { "x": number, "y": number, "w": number, "h": number }\n    }\n  ]\n}`,
+        system: `You are analysing a flat-lay photo of clothing items laid out on a surface. Your job is to identify and count EVERY individual clothing item visible in the image — do not miss any. Be thorough: scan the entire image systematically from top-left to bottom-right. Count items before responding. Each item should be a distinct piece of clothing. If items are partially overlapping, still count each one separately.\n\nFor EACH item, also return a tight bounding box around it in fractional image coordinates (0 = top/left edge, 1 = bottom/right edge). Be accurate — the box should hug the item.\n\nCategorise each clothing item using these exact definitions:\n- Top: anything worn on the upper body only — shirts, blouses, t-shirts, sweaters, cardigans, tank tops, crop tops\n- Bottom: anything worn on the lower body only — trousers, jeans, skirts, shorts\n- Dress: any single garment that covers both the upper AND lower body with a SKIRT (no separate legs) — midi dress, maxi dress, mini dress, slip dress, shirt dress, wrap dress. If it has a bodice and a skirt attached as one piece, it is a Dress.\n- One-piece: any single garment that covers both upper AND lower body but has SEPARATE LEGS (trousers/shorts) — jumpsuit, boilersuit, overall, dungarees, playsuit, romper. Distinct from Dress: a jumpsuit has legs, a dress does not.\n- Outerwear: coats, jackets, blazers worn over other clothing\n- Shoes: any footwear\n- Accessories: bags, belts, scarves, jewellery, hats\nWhen in doubt between Top and Dress — if the garment extends past the hips, categorise as Dress. When in doubt between Dress and One-piece — look for two distinct leg openings: if present, it is One-piece; if a single skirt opening, it is Dress.\n\nReturn ONLY valid JSON:\n{\n  "itemCount": number,\n  "items": [\n    {\n      "id": number,\n      "category": "Top" | "Bottom" | "Dress" | "One-piece" | "Outerwear" | "Shoes" | "Accessories",\n      "colour": string,\n      "colourHex": string,\n      "description": string (max 4 words),\n      "position": "e.g. top-left, center, bottom-right",\n      "bbox": { "x": number, "y": number, "w": number, "h": number }\n    }\n  ]\n}`,
         user: forcedCount
           ? `The user says there are ${forcedCount} items in this photo. Look more carefully and find all ${forcedCount} items.`
           : `Identify every clothing item in this flat-lay.`,
@@ -2562,6 +2590,7 @@ function Screen15({
             item={it}
             onRemove={() => setItems((arr) => arr.filter((x) => x.id !== it.id))}
             onCategoryChange={(category) => setItems((arr) => arr.map((x) => x.id === it.id ? { ...x, category } : x))}
+            onRefresh={() => setItems((arr) => arr.map((x) => x.id === it.id ? { ...x, thumb: "", rendering: true, imageFailed: false } : x))}
             userKibbeType={userKibbeType}
           />
 
