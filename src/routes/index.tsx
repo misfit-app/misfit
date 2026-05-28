@@ -1515,7 +1515,7 @@ function Screen08({
 }) {
   return (
     <div className="screen" style={{ padding: 0, minHeight: hideCta ? undefined : "100vh", display: "flex", flexDirection: "column" }}>
-      <div className="eyebrow" style={{ color: "var(--color-grey)", padding: "20px 20px 0" }}>Your results</div>
+      {!hideCta && <div className="eyebrow" style={{ color: "var(--color-grey)", padding: "20px 20px 0" }}>Your results</div>}
       <div style={{ display: "flex", marginTop: 16, flex: 1, alignItems: "stretch", width: "100%" }}>
         <div style={{ width: "50%", flexShrink: 0, flexGrow: 0, overflow: "hidden", background: "var(--color-dark)", color: "var(--color-cream)", padding: 20, minHeight: "100%" }}>
           <div className="eyebrow">Kibbe</div>
