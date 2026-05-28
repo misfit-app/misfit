@@ -1484,22 +1484,61 @@ function Screen10({ onContinue }: { onContinue: () => void }) {
 
 function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate }: { items: WardrobeItem[]; onAdd: () => void; userKibbeType?: string; onUpdate?: (id: string, patch: Partial<WardrobeItem>) => void }) {
   const [filter, setFilter] = useState("All");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const searchRef = useRef<HTMLInputElement>(null);
   const filters = ["All", "Tops", "Bottoms", "Dresses", "Outerwear", "Shoes", "Accessories"];
   const FILTER_TO_CATEGORY: Record<string, string> = { Tops: "Top", Bottoms: "Bottom", Dresses: "Dress", Outerwear: "Outerwear", Shoes: "Shoes", Accessories: "Accessories" };
+
+  useEffect(() => {
+    if (searchOpen) searchRef.current?.focus();
+  }, [searchOpen]);
+
+  const q = query.trim().toLowerCase();
   const filtered = items.filter((i) => {
-    if (filter === "All") return true;
-    const target = FILTER_TO_CATEGORY[filter] ?? filter;
-    return normaliseCategory(i.category).toLowerCase().trim() === target.toLowerCase().trim();
+    if (filter !== "All") {
+      const target = FILTER_TO_CATEGORY[filter] ?? filter;
+      if (normaliseCategory(i.category).toLowerCase().trim() !== target.toLowerCase().trim()) return false;
+    }
+    if (q) {
+      const hay = [i.category, i.colour, i.kibbeMatch, normaliseCategory(i.category)].filter(Boolean).join(" ").toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
   });
+
   return (
     <div className="screen has-nav">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700 }}>My wardrobe</h1>
         <div style={{ display: "flex", gap: 14 }}>
-          {items.length > 0 && <i className="ti ti-search" style={{ fontSize: 22 }} />}
+          {items.length > 0 && (
+            <button onClick={() => setSearchOpen((v) => !v)} aria-label="Search">
+              <i className="ti ti-search" style={{ fontSize: 22 }} />
+            </button>
+          )}
           <button onClick={onAdd}><i className="ti ti-plus" style={{ fontSize: 22 }} /></button>
         </div>
       </div>
+
+      {items.length > 0 && searchOpen && (
+        <div style={{ marginTop: 12, display: "flex", alignItems: "center", background: "#F5F5F0", border: "1px solid #E0E0DA", borderRadius: 0, padding: "10px 14px", gap: 8 }}>
+          <input
+            ref={searchRef}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search your wardrobe..."
+            style={{ flex: 1, background: "transparent", border: 0, outline: "none", fontFamily: "var(--font-main)", fontSize: 14, color: "#0d0d0d" }}
+          />
+          <button
+            onClick={() => { setQuery(""); setSearchOpen(false); }}
+            aria-label="Close search"
+            style={{ color: "#999", display: "flex", alignItems: "center" }}
+          >
+            <i className="ti ti-x" style={{ fontSize: 18 }} />
+          </button>
+        </div>
+      )}
 
       {items.length === 0 ? (
         <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center" }}>
@@ -1531,9 +1570,15 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate }: { items: Ward
               </button>
             ))}
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 16 }}>
-            {filtered.map((it) => <ItemCard key={it.id} item={it} userKibbeType={userKibbeType} onCategoryChange={onUpdate ? (category) => onUpdate(it.id, { category }) : undefined} />)}
-          </div>
+          {filtered.length === 0 ? (
+            <div style={{ marginTop: 40, textAlign: "center", color: "#888", fontSize: 13 }}>
+              {q ? `Nothing found for "${query}"` : "No items in this category"}
+            </div>
+          ) : (
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 16 }}>
+              {filtered.map((it) => <ItemCard key={it.id} item={it} userKibbeType={userKibbeType} onCategoryChange={onUpdate ? (category) => onUpdate(it.id, { category }) : undefined} />)}
+            </div>
+          )}
           <div style={{ marginTop: 16, fontSize: 11, color: "#888", textAlign: "center" }}>
             Palette % · Kibbe type
           </div>
