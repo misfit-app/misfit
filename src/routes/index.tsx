@@ -2374,9 +2374,32 @@ async function renderProductImage(
   }
 }
 
-function Screen12({ onFlatlay, onSingle }: { onFlatlay: () => void; onSingle: () => void }) {
+function Screen12({ onFlatlay, onSingle, onBack, wardrobeCount }: { onFlatlay: () => void; onSingle: () => void; onBack: () => void; wardrobeCount: number }) {
+  const BackBtn = (
+    <button
+      onClick={onBack}
+      style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: 6, background: "transparent", border: 0, padding: 0, marginBottom: 12, color: "#0D0D0D" }}
+    >
+      <i className="ti ti-arrow-left" style={{ fontSize: 18, color: "#0D0D0D" }} />
+      <span style={{ fontFamily: "var(--font-main)", fontSize: 13, color: "#0D0D0D" }}>Back</span>
+    </button>
+  );
+  if (wardrobeCount >= 10) {
+    return (
+      <div className="screen">
+        {BackBtn}
+        <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", gap: 12 }}>
+          <i className="ti ti-lock" style={{ fontSize: 28, color: "#D0D0CA" }} />
+          <div style={{ fontFamily: "var(--font-display, 'Space Grotesk')", fontWeight: 700, fontSize: 16, color: "#0D0D0D" }}>Wardrobe full</div>
+          <div style={{ fontSize: 12, color: "#888", maxWidth: 280 }}>The beta is limited to 10 items. Full version coming soon.</div>
+          <button onClick={onBack} className="btn" style={{ marginTop: 16, background: "#0D0D0D", color: "#fff", maxWidth: 240 }}>Back to wardrobe</button>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="screen">
+      {BackBtn}
       <div style={{ fontSize: 12, color: "#888", textTransform: "uppercase", letterSpacing: "0.08em" }}>Add items</div>
       <h1 className="h1">Choose how to add</h1>
       <div style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 20 }}>
