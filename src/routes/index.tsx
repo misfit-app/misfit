@@ -65,6 +65,7 @@ type WardrobeItem = {
   thumb: string;
   sourceThumb?: string;
   category: string;
+  garmentType?: string;
   colour: string;
   colourHex: string;
   paletteScore: number;
@@ -164,8 +165,25 @@ Palette score (against the user's season):
 - 40-64%: colour is outside the palette but wearable in small doses
 - 0-39%: colour actively clashes with the season — avoid
 
+Garment type — return a SPECIFIC garmentType using ONLY these exact values:
+- Tops: t-shirt | fitted top | blouse | button shirt | linen shirt | knit sweater | cardigan | turtleneck | crop top | tank top | corset top | wrap top | bodysuit
+- Bottoms: jeans | trousers | wide-leg trousers | tailored trousers | leggings | mini skirt | midi skirt | maxi skirt | pleated skirt | denim skirt
+- Dresses: mini dress | midi dress | maxi dress | slip dress | wrap dress | shirt dress | bodycon dress | fit-and-flare dress | structured dress | sundress
+- Outerwear: blazer | structured blazer | oversized blazer | trench coat | wool coat | leather jacket | denim jacket | bomber jacket | cardigan coat
+- Shoes: heels | block heels | stilettos | boots | ankle boots | knee-high boots | trainers | loafers | ballet flats | sandals | mules
+- Accessories: belt | scarf | bag | tote | crossbody bag | clutch | jewellery | hat | sunglasses
+Pick the closest match from the list — never invent new garmentType values.
+
 Kibbe match (independent of the user):
 - kibbeMatch is the Kibbe type this item itself naturally belongs to, based on its silhouette, structure, fabric weight and lines — NOT a score against the user. A structured blazer is "Dramatic Classic" regardless of who wears it. Use one of: Dramatic, Soft Dramatic, Natural, Soft Natural, Flamboyant Natural, Classic, Soft Classic, Dramatic Classic, Gamine, Soft Gamine, Flamboyant Gamine, Romantic, Theatrical Romantic.
+
+Use the specific garmentType to inform your Kibbe assessment. Examples:
+- slip dress, wrap dress, midi skirt → naturally suit Romantic, Soft Natural, Soft Classic
+- structured blazer, tailored trousers, bodycon dress → naturally suit Dramatic, Classic, Dramatic Classic
+- oversized blazer, wide-leg trousers, linen shirt → naturally suit Natural, Flamboyant Natural
+- fit-and-flare dress, pleated skirt, crop top → naturally suit Gamine, Soft Gamine
+- wool coat, trench coat, button shirt → naturally suit Classic, Dramatic Classic, Soft Classic
+A garment's structure, silhouette and fabric weight are the primary Kibbe signals — always factor the garmentType into your kibbeMatch.
 
 Be specific in paletteNote and kibbeNote — explain exactly why in one short sentence each.`;
 
@@ -1838,7 +1856,12 @@ function ItemCard({ item, onRemove, userKibbeType, onCategoryChange }: { item: W
           </div>
         )}
       </div>
-      <div style={{ fontSize: 12, marginTop: 8, fontWeight: 600 }}>{item.colour} {item.category}</div>
+      <div style={{ fontSize: 12, marginTop: 8, fontWeight: 600 }}>{item.colour} {item.garmentType || item.category}</div>
+      {item.garmentType && (
+        <div style={{ fontFamily: "var(--font-mono)", fontSize: 8, color: "#888", textTransform: "lowercase", marginTop: 2 }}>
+          {item.garmentType}
+        </div>
+      )}
       <div style={{ display: "flex", gap: 4, marginTop: 6, flexWrap: "wrap", alignItems: "center" }}>
         {onCategoryChange ? (
           <span style={{ position: "relative", display: "inline-block" }}>
@@ -2104,7 +2127,7 @@ function Screen12Single({
     setLoading(true);
     try {
       const r = await callClaude<Omit<WardrobeItem, "id" | "thumb">>({
-        system: `${STRICT_SCORING_PROMPT}\n\nThe user already labelled the category as "${category}" — use it. Return ONLY valid JSON:\n{\n  "category": "${category}",\n  "colour": string,\n  "colourHex": string,\n  "paletteScore": number (0-100),\n  "kibbeMatch": string (the Kibbe type this item itself represents),\n  "paletteNote": string (one short sentence),\n  "kibbeNote": string (one short sentence)\n}`,
+        system: `${STRICT_SCORING_PROMPT}\n\nThe user already labelled the category as "${category}" — use it. Return ONLY valid JSON:\n{\n  "category": "${category}",\n  "garmentType": string (one of the exact values from the garment type list above for category "${category}"),\n  "colour": string,\n  "colourHex": string,\n  "paletteScore": number (0-100),\n  "kibbeMatch": string (the Kibbe type this item itself represents),\n  "paletteNote": string (one short sentence),\n  "kibbeNote": string (one short sentence)\n}`,
         user: `User colour season: ${colour.season}. Kibbe type: ${kibbe.type}. Score this ${category} critically.`,
         imageBase64: img.data,
         imageMediaType: img.mime,
@@ -2221,7 +2244,7 @@ function Screen14({
       for (const d of detected) {
         try {
           const r = await callClaude<Omit<WardrobeItem, "id" | "thumb">>({
-            system: `${STRICT_SCORING_PROMPT}\n\nScore one specific item from a flat-lay photo. Return ONLY valid JSON:\n{\n  "category": "${d.category}",\n  "colour": "${d.colour}",\n  "colourHex": "${d.colourHex}",\n  "paletteScore": number (0-100),\n  "kibbeMatch": string (the Kibbe type this item itself represents),\n  "paletteNote": string (one short sentence),\n  "kibbeNote": string (one short sentence)\n}`,
+            system: `${STRICT_SCORING_PROMPT}\n\nScore one specific item from a flat-lay photo. Return ONLY valid JSON:\n{\n  "category": "${d.category}",\n  "garmentType": string (one of the exact values from the garment type list above for category "${d.category}"),\n  "colour": "${d.colour}",\n  "colourHex": "${d.colourHex}",\n  "paletteScore": number (0-100),\n  "kibbeMatch": string (the Kibbe type this item itself represents),\n  "paletteNote": string (one short sentence),\n  "kibbeNote": string (one short sentence)\n}`,
             user: `User colour season: ${colour.season}. Kibbe type: ${kibbe.type}. Score the item described as "${d.description}" (${d.category}, ${d.colour}) located at ${d.position}.`,
             imageBase64: image.data,
             imageMediaType: image.mime,
