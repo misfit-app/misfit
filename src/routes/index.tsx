@@ -289,6 +289,23 @@ function App() {
   const [pendingItems, setPendingItems] = useState<WardrobeItem[]>([]);
   const [flatlayImage, setFlatlayImage] = useState<{ data: string; mime: string; url: string } | null>(null);
 
+  // Email capture
+  const [hasSeenEmailCapture, setHasSeenEmailCapture] = useState(false);
+  const [showEmailSheet, setShowEmailSheet] = useState(false);
+  const allImagesResolved = wardrobe.length > 0 && wardrobe.every((it) => it.rendering !== true);
+  const onWardrobeScreen = screen === "11" || screen === "16";
+  useEffect(() => {
+    if (hasSeenEmailCapture) return;
+    if (!onWardrobeScreen) return;
+    if (!allImagesResolved) return;
+    const t = setTimeout(() => setShowEmailSheet(true), 2000);
+    return () => clearTimeout(t);
+  }, [hasSeenEmailCapture, onWardrobeScreen, allImagesResolved]);
+  const dismissEmailSheet = () => {
+    setShowEmailSheet(false);
+    setHasSeenEmailCapture(true);
+  };
+
   // Confirmation states for screens 06/07
   const [colourConfirmed, setColourConfirmed] = useState<Record<string, boolean>>({});
   const [kibbeConfirmed, setKibbeConfirmed] = useState<Record<string, boolean>>({});
@@ -685,6 +702,9 @@ function App() {
             else if (t === "outfits") toast("Outfits — coming soon.");
           }}
         />
+      )}
+      {showEmailSheet && (
+        <EmailCaptureSheet onClose={dismissEmailSheet} />
       )}
     </div>
   );
@@ -2817,6 +2837,177 @@ function BottomNav({
           <div>{l}</div>
         </button>
       ))}
+    </div>
+  );
+}
+
+// ──────────────────────────────────────────────────────────────────────────
+function EmailCaptureSheet({ onClose }: { onClose: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [email, setEmail] = useState("");
+  const [submitted, setSubmitted] = useState(false);
+  useEffect(() => {
+    const r = requestAnimationFrame(() => setOpen(true));
+    return () => cancelAnimationFrame(r);
+  }, []);
+  const close = () => {
+    setOpen(false);
+    setTimeout(onClose, 300);
+  };
+  const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+  const submit = () => {
+    if (!validEmail) return;
+    console.log("Email captured:", email.trim());
+    setSubmitted(true);
+    setTimeout(close, 2000);
+  };
+  return (
+    <div
+      style={{
+        position: "fixed",
+        inset: 0,
+        background: "rgba(13,13,13,0.7)",
+        zIndex: 50,
+        opacity: open ? 1 : 0,
+        transition: "opacity 300ms ease-out",
+        display: "flex",
+        alignItems: "flex-end",
+        justifyContent: "center",
+      }}
+      onClick={close}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        style={{
+          width: "100%",
+          maxWidth: 430,
+          background: "#0D0D0D",
+          borderRadius: "14px 14px 0 0",
+          padding: "10px 20px 28px",
+          transform: open ? "translateY(0)" : "translateY(100%)",
+          transition: "transform 300ms ease-out",
+        }}
+      >
+        <div style={{ display: "flex", justifyContent: "center", marginBottom: 12 }}>
+          <div style={{ width: 28, height: 3, background: "#333", borderRadius: 99 }} />
+        </div>
+        {submitted ? (
+          <div style={{ textAlign: "center", padding: "16px 0 8px" }}>
+            <div
+              style={{
+                width: 40,
+                height: 40,
+                borderRadius: "50%",
+                background: "#C8E600",
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                marginBottom: 14,
+              }}
+            >
+              <i className="ti ti-check" style={{ fontSize: 20, color: "#0D0D0D" }} />
+            </div>
+            <div style={{ fontFamily: "Space Grotesk", fontWeight: 700, fontSize: 16, color: "#F0F0EB" }}>
+              You're on the list.
+            </div>
+            <div style={{ fontFamily: "Space Grotesk", fontSize: 11, color: "#888", marginTop: 6 }}>
+              We'll let you know when misfit launches for real.
+            </div>
+            <div
+              style={{
+                fontFamily: "Space Mono",
+                fontSize: 8,
+                color: "#C8E600",
+                marginTop: 10,
+                letterSpacing: "0.12em",
+                textTransform: "uppercase",
+              }}
+            >
+              Closing in a moment...
+            </div>
+          </div>
+        ) : (
+          <>
+            <div
+              style={{
+                fontFamily: "Space Mono",
+                fontSize: 7,
+                color: "#C8E600",
+                letterSpacing: "0.12em",
+                textTransform: "uppercase",
+              }}
+            >
+              While you're here
+            </div>
+            <h2
+              style={{
+                fontFamily: "Space Grotesk",
+                fontWeight: 700,
+                fontSize: 18,
+                color: "#F0F0EB",
+                letterSpacing: "-0.03em",
+                lineHeight: 1.2,
+                margin: "8px 0 6px",
+              }}
+            >
+              Want to know when misfit launches properly?
+            </h2>
+            <div style={{ fontFamily: "Space Grotesk", fontSize: 11, color: "#888", marginBottom: 14 }}>
+              No spam — just a launch notification.
+            </div>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="your@email.com"
+              className="email-capture-input"
+              style={{
+                width: "100%",
+                background: "#111",
+                border: "1px solid #444",
+                padding: "12px 14px",
+                fontFamily: "Space Grotesk",
+                fontSize: 13,
+                color: "#F0F0EB",
+                borderRadius: 0,
+                outline: "none",
+                marginBottom: 14,
+              }}
+              onFocus={(e) => (e.currentTarget.style.borderColor = "#C8E600")}
+              onBlur={(e) => (e.currentTarget.style.borderColor = "#444")}
+              onKeyDown={(e) => { if (e.key === "Enter") submit(); }}
+            />
+            <button
+              onClick={submit}
+              disabled={!validEmail}
+              className="btn"
+              style={{
+                background: validEmail ? "#C8E600" : "#1A1A1A",
+                color: validEmail ? "#0D0D0D" : "#444",
+              }}
+            >
+              Notify me
+            </button>
+            <button
+              onClick={close}
+              style={{
+                display: "block",
+                margin: "10px auto 0",
+                fontFamily: "Space Mono",
+                fontSize: 9,
+                color: "#555",
+                letterSpacing: "0.08em",
+                textTransform: "uppercase",
+                background: "none",
+                border: 0,
+              }}
+            >
+              Skip for now
+            </button>
+          </>
+        )}
+      </div>
+      <style>{`.email-capture-input::placeholder{color:#555;}`}</style>
     </div>
   );
 }
