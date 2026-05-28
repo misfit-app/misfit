@@ -79,7 +79,8 @@ type Screen =
   | "01" | "02"
   | "04a" | "04b" | "04c" | "04d"
   | "05" | "06" | "07" | "08" | "09" | "10"
-  | "11" | "12" | "12s" | "13" | "14" | "15" | "16" | "17";
+  | "11" | "12" | "12s" | "13" | "14" | "15" | "16" | "17"
+  | "results";
 
 class WardrobeFlowErrorBoundary extends Component<{
   children: ReactNode;
@@ -528,11 +529,22 @@ function App() {
       goto("16");
     }} />; break;
     case "17": content = colour && kibbe ? <Screen17 colour={colour} kibbe={kibbe} wardrobe={wardrobe} onRetakeColour={() => { setColourKnown(false); goto("04b"); }} onRetakeKibbe={() => { setKibbeKnown(false); goto("04c"); }} /> : null; break;
+    case "results":
+      content = (
+        <ScreenResults
+          colour={colour}
+          kibbe={kibbe}
+          meaning={meaning}
+          meaningLoading={meaningLoading}
+          onStartAnalysis={() => goto("01")}
+        />
+      );
+      break;
   }
 
-  const showNav = ["11", "16", "17"].includes(screen) || (screen === "11" && wardrobe.length === 0);
+  const showNav = ["11", "16", "17", "results"].includes(screen) || (screen === "11" && wardrobe.length === 0);
   // include nav padding on these screens
-  const hasNavClass = ["11", "16", "17"].includes(screen);
+  const hasNavClass = ["11", "16", "17", "results"].includes(screen);
   const isWardrobeFlowScreen = ["11", "12", "12s", "13", "14", "15", "16"].includes(screen);
   const wardrobeRecoveryTarget: Screen = pendingItems.length > 0 ? "15" : "16";
 
@@ -549,7 +561,7 @@ function App() {
           setTab={(t) => {
             setNavTab(t);
             if (t === "wardrobe") goto(wardrobe.length === 0 ? "11" : "16");
-            else if (t === "results") goto("08");
+            else if (t === "results") goto("results");
             else if (t === "profile") goto("17");
             else if (t === "outfits") toast("Outfits — coming soon.");
           }}
@@ -1389,15 +1401,17 @@ function Screen08({
   meaning,
   loading,
   onContinue,
+  hideCta = false,
 }: {
   colour: ColourResult;
   kibbe: KibbeResult;
   meaning: StyleMeaning | null;
   loading: boolean;
   onContinue: () => void;
+  hideCta?: boolean;
 }) {
   return (
-    <div className="screen" style={{ padding: 0, minHeight: "100vh", display: "flex", flexDirection: "column" }}>
+    <div className="screen" style={{ padding: 0, minHeight: hideCta ? undefined : "100vh", display: "flex", flexDirection: "column" }}>
       <div className="eyebrow" style={{ color: "var(--color-grey)", padding: "20px 20px 0" }}>Your results</div>
       <div style={{ display: "flex", marginTop: 16, flex: 1, alignItems: "stretch", width: "100%" }}>
         <div style={{ width: "50%", flexShrink: 0, flexGrow: 0, overflow: "hidden", background: "var(--color-dark)", color: "var(--color-cream)", padding: 20, minHeight: "100%" }}>
@@ -1455,20 +1469,22 @@ function Screen08({
           )}
         </div>
       </div>
-      <div style={{ background: "#fff", padding: 20 }}>
-        <button
-          className={`btn ${meaning ? "btn-primary-dark" : "btn-disabled"}`}
-          disabled={!meaning}
-          onClick={onContinue}
-        >
-          {meaning ? "What does this mean?" : "Generating…"}
-        </button>
-      </div>
+      {!hideCta && (
+        <div style={{ background: "#fff", padding: 20 }}>
+          <button
+            className={`btn ${meaning ? "btn-primary-dark" : "btn-disabled"}`}
+            disabled={!meaning}
+            onClick={onContinue}
+          >
+            {meaning ? "What does this mean?" : "Generating…"}
+          </button>
+        </div>
+      )}
     </div>
   );
 }
 
-function Screen09({ meaning, onContinue }: { meaning: StyleMeaning; onContinue: () => void }) {
+function Screen09({ meaning, onContinue, hideCta = false }: { meaning: StyleMeaning; onContinue: () => void; hideCta?: boolean }) {
   return (
     <div className="screen" style={{ padding: 0 }}>
       <div style={{ background: "var(--color-dark)", color: "#fff", padding: "28px 20px 36px" }}>
@@ -1497,9 +1513,47 @@ function Screen09({ meaning, onContinue }: { meaning: StyleMeaning; onContinue: 
           ))}
         </div>
       </div>
-      <div style={{ padding: 20 }}>
-        <button className="btn btn-primary-light" onClick={onContinue}>Continue</button>
+      {!hideCta && (
+        <div style={{ padding: 20 }}>
+          <button className="btn btn-primary-light" onClick={onContinue}>Continue</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ScreenResults({
+  colour,
+  kibbe,
+  meaning,
+  meaningLoading,
+  onStartAnalysis,
+}: {
+  colour: ColourResult | null;
+  kibbe: KibbeResult | null;
+  meaning: StyleMeaning | null;
+  meaningLoading: boolean;
+  onStartAnalysis: () => void;
+}) {
+  if (!colour || !kibbe) {
+    return (
+      <div className="screen has-nav" style={{ display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", padding: 24 }}>
+        <div>
+          <i className="ti ti-sparkles" style={{ color: "#D0D0CA", fontSize: 32 }} />
+          <div style={{ color: "#888", fontSize: 13, marginTop: 12, marginBottom: 20 }}>
+            Complete your analysis to see results.
+          </div>
+          <button className="btn btn-primary-dark" onClick={onStartAnalysis} style={{ maxWidth: 240, margin: "0 auto" }}>
+            Start analysis
+          </button>
+        </div>
       </div>
+    );
+  }
+  return (
+    <div style={{ paddingBottom: 88, background: "var(--color-cream)" }}>
+      <Screen08 colour={colour} kibbe={kibbe} meaning={meaning} loading={meaningLoading} onContinue={() => {}} hideCta />
+      {meaning && <Screen09 meaning={meaning} onContinue={() => {}} hideCta />}
     </div>
   );
 }
