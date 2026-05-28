@@ -299,6 +299,68 @@ function App() {
     setScreen(s);
   };
 
+  const loadReturningUserMock = () => {
+    const mockColour: ColourResult = {
+      season: "Soft Autumn",
+      confidence: "clear",
+      alternateSeason: null,
+      features: {
+        skinUndertone: "Warm neutral",
+        eyeColour: "Hazel green",
+        hairColour: "Warm medium brown",
+      },
+      palette: ["#c9a47a", "#8a6a48", "#5b4a36", "#d8c2a8", "#6e7d52", "#a3856b"],
+      reasoning: "Returning user — saved profile.",
+    };
+    const mockKibbe: KibbeResult = {
+      type: "Soft Natural",
+      confidence: "borderline",
+      alternateType: "Natural",
+      features: {
+        boneStructure: "Moderate, slightly blunt",
+        bodyFlesh: "Soft with some flesh",
+        verticalLine: "Moderate, slightly broken",
+        overallImpression: "Soft, fresh, slightly angular",
+      },
+      reasoning: "Returning user — saved profile.",
+    };
+    const mockMeaning: StyleMeaning = {
+      headline: "Soft Natural in a Soft Autumn palette — easy, lived-in warmth.",
+      palette: {
+        hero: ["#c9a47a", "#8a6a48", "#6e7d52"],
+        neutrals: ["#d8c2a8", "#5b4a36", "#a3856b"],
+        avoid: ["#000000", "#ffffff", "#ff0080"],
+      },
+      silhouette: {
+        lines: "Soft, slightly draped, with gentle structure.",
+        fabrics: "Suede, brushed cotton, soft knits, washed silk.",
+        avoid: "Stiff tailoring, rigid geometry, micro-prints.",
+      },
+      narrative: "Your edge is warmth and ease — relaxed lines in muted, dusty tones.",
+      wearMore: ["Soft blazers", "Wide-leg trousers", "Slip dresses", "Brushed knits"],
+      avoid: ["Sharp pencil skirts", "Neon brights", "Glossy metallics"],
+      kibbeDescription: "Soft Natural balances ease with a softly defined silhouette.",
+      colourDescription: "Soft Autumn is warm, muted and gently golden.",
+      kibbeKeywords: ["soft", "fresh", "easy"],
+      colourKeywords: ["warm", "muted", "golden"],
+      finalSeason: "Soft Autumn",
+      finalType: "Soft Natural",
+    };
+    const mockItems: WardrobeItem[] = [
+      { id: "m1", thumb: "", category: "Top", garmentType: "brushed knit jumper", colour: "Camel", colourHex: "#c9a47a", paletteScore: 88, kibbeMatch: "Soft Natural", paletteNote: "In palette", kibbeNote: "On-type", imageFailed: true },
+      { id: "m2", thumb: "", category: "Bottom", garmentType: "wide-leg trousers", colour: "Olive", colourHex: "#6e7d52", paletteScore: 82, kibbeMatch: "Soft Natural", paletteNote: "In palette", kibbeNote: "On-type", imageFailed: true },
+      { id: "m3", thumb: "", category: "Dress", garmentType: "slip dress", colour: "Rust", colourHex: "#8a6a48", paletteScore: 76, kibbeMatch: "Soft Natural", paletteNote: "In palette", kibbeNote: "On-type", imageFailed: true },
+      { id: "m4", thumb: "", category: "Outerwear", garmentType: "soft blazer", colour: "Sand", colourHex: "#d8c2a8", paletteScore: 71, kibbeMatch: "Natural", paletteNote: "Close to palette", kibbeNote: "Alternate-type", imageFailed: true },
+    ];
+    setColour(mockColour);
+    setKibbe(mockKibbe);
+    setMeaning(mockMeaning);
+    setWardrobe(mockItems);
+    setHasCompletedOnboarding(true);
+    setNavTab("wardrobe");
+    goto("16");
+  };
+
   // route on confidence
   const routeAfterAnalysis = (c: ColourResult, k: KibbeResult) => {
     // If either side is user-provided, skip per-feature confirmation and go straight to meaning.
