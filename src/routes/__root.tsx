@@ -4,6 +4,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
@@ -69,7 +70,7 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  head: ({ location }) => ({
+  head: () => ({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
@@ -91,7 +92,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
-      { rel: "manifest", href: `/manifest.json${location.searchStr || ""}` },
       { rel: "apple-touch-icon", href: "/icon-192.png" },
     ],
   }),
@@ -102,10 +102,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: React.ReactNode }) {
+  const manifestHref = useRouterState({
+    select: (state) => `/manifest.json${state.location.searchStr || ""}`,
+  });
+
   return (
     <html lang="en">
       <head>
         <HeadContent />
+        <link rel="manifest" href={manifestHref} />
       </head>
       <body>
         {children}
