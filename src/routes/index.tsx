@@ -1439,8 +1439,12 @@ function fallbackDesc(primary: string | undefined | null, secondary: string | un
   );
 }
 
-function ScreenMeaningLoading({ ready, onContinue }: { ready: boolean; onContinue: () => void }) {
+function ScreenMeaningLoading({ hasMeaning, loading, onContinue }: { hasMeaning: boolean; loading: boolean; onContinue: () => void }) {
   const [pct, setPct] = useState(8);
+  const startedRef = useRef(false);
+  useEffect(() => {
+    if (loading) startedRef.current = true;
+  }, [loading]);
   useEffect(() => {
     const t = setInterval(() => {
       setPct((p) => (p < 95 ? p + Math.random() * 10 : p));
@@ -1448,12 +1452,13 @@ function ScreenMeaningLoading({ ready, onContinue }: { ready: boolean; onContinu
     return () => clearInterval(t);
   }, []);
   useEffect(() => {
-    if (ready) {
+    // Advance when meaning is ready, OR after the request has finished (success or error)
+    if (hasMeaning || (startedRef.current && !loading)) {
       setPct(100);
       const t = setTimeout(onContinue, 300);
       return () => clearTimeout(t);
     }
-  }, [ready, onContinue]);
+  }, [hasMeaning, loading, onContinue]);
   return (
     <div className="screen dark">
       <div className="eyebrow">Almost there</div>
