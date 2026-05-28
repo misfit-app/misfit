@@ -1856,7 +1856,12 @@ function ItemCard({ item, onRemove, userKibbeType, onCategoryChange }: { item: W
           </div>
         )}
       </div>
-      <div style={{ fontSize: 12, marginTop: 8, fontWeight: 600 }}>{item.colour} {item.category}</div>
+      <div style={{ fontSize: 12, marginTop: 8, fontWeight: 600 }}>{item.colour} {item.garmentType || item.category}</div>
+      {item.garmentType && (
+        <div style={{ fontFamily: "var(--font-mono)", fontSize: 8, color: "#888", textTransform: "lowercase", marginTop: 2 }}>
+          {item.garmentType}
+        </div>
+      )}
       <div style={{ display: "flex", gap: 4, marginTop: 6, flexWrap: "wrap", alignItems: "center" }}>
         {onCategoryChange ? (
           <span style={{ position: "relative", display: "inline-block" }}>
