@@ -262,6 +262,7 @@ async function fileToBase64Flatlay(
 function App() {
   const [screen, setScreen] = useState<Screen>("01");
   const [navTab, setNavTab] = useState<"wardrobe" | "outfits" | "results" | "profile">("wardrobe");
+  const [hasCompletedOnboarding, setHasCompletedOnboarding] = useState(false);
 
   // Onboarding choices
   const [colourKnown, setColourKnown] = useState(false);
