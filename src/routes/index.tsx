@@ -1962,7 +1962,7 @@ function ItemCard({ item, onRemove, userKibbeType, onCategoryChange }: { item: W
       {onRemove && (
         <button onClick={onRemove} style={{ position: "absolute", top: 4, right: 6, fontSize: 16, color: "#888", zIndex: 2, background: "rgba(255,255,255,0.8)", width: 22, height: 22, borderRadius: "50%" }}>×</button>
       )}
-      <div style={{ background: showImg ? item.colourHex : "#d8d8d4", aspectRatio: "3 / 4", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", position: "relative" }}>
+      <div style={{ background: item.colourHex || "#d8d8d4", aspectRatio: "3 / 4", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", position: "relative" }}>
         {showImg ? (
           <img
             src={item.thumb}
@@ -1971,24 +1971,16 @@ function ItemCard({ item, onRemove, userKibbeType, onCategoryChange }: { item: W
             style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
           />
         ) : (
-          <div
-            className={item.rendering || item.imageFailed ? "animate-pulse" : undefined}
-            style={{
-              width: "100%",
-              height: "100%",
-              background: "linear-gradient(180deg, #dadad5 0%, #c9c9c3 100%)",
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 6,
-            }}
-          >
-            <i className="ti ti-photo" style={{ fontSize: 30, color: "#7a7a74" }} />
-            <div style={{ fontSize: 9, color: "#70706a", letterSpacing: "0.08em", textTransform: "uppercase" }}>
-              {item.rendering ? "Rendering…" : item.imageFailed ? "Preview unavailable" : "Loading preview"}
-            </div>
-          </div>
+          <i
+            className={`ti ${
+              (item.category || "").toLowerCase().includes("dress")
+                ? "ti-dress"
+                : (item.category || "").toLowerCase().includes("shoe")
+                  ? "ti-shoe"
+                  : "ti-shirt"
+            }${item.rendering ? " animate-pulse" : ""}`}
+            style={{ fontSize: 56, color: "#ffffff", opacity: 0.95 }}
+          />
         )}
       </div>
       <div style={{ fontSize: 12, marginTop: 8, fontWeight: 600 }}>{item.colour} {item.garmentType || item.category}</div>
