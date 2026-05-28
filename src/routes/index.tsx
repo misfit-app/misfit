@@ -1848,8 +1848,17 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate }: { items: Ward
       if (normaliseCategory(i.category).toLowerCase().trim() !== target.toLowerCase().trim()) return false;
     }
     if (q) {
-      const hay = [i.category, i.colour, i.kibbeMatch, normaliseCategory(i.category)].filter(Boolean).join(" ").toLowerCase();
-      if (!hay.includes(q)) return false;
+      const gt = (i as any).garmentType as string | undefined;
+      const name = `${i.colour ?? ""} ${gt ?? i.category ?? ""}`.trim().toLowerCase();
+      return (
+        name.includes(q) ||
+        i.colour?.toLowerCase().includes(q) ||
+        i.category?.toLowerCase().includes(q) ||
+        normaliseCategory(i.category).toLowerCase().includes(q) ||
+        gt?.toLowerCase().includes(q) ||
+        i.kibbeMatch?.toLowerCase().includes(q) ||
+        i.paletteScore?.toString().includes(q)
+      );
     }
     return true;
   });
@@ -1919,7 +1928,21 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate }: { items: Ward
           </div>
           {filtered.length === 0 ? (
             <div style={{ marginTop: 40, textAlign: "center", color: "#888", fontSize: 13 }}>
-              {q ? `Nothing found for "${query}"` : "No items in this category"}
+              {q ? (
+                <>
+                  <div>
+                    {filter !== "All"
+                      ? `No ${filter.toLowerCase()} matching "${query}"`
+                      : `Nothing found for "${query}"`}
+                  </div>
+                  <button
+                    onClick={() => setQuery("")}
+                    style={{ marginTop: 10, color: "#C8E600", fontSize: 12, textDecoration: "underline" }}
+                  >
+                    Clear search
+                  </button>
+                </>
+              ) : "No items in this category"}
             </div>
           ) : (
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 16 }}>
