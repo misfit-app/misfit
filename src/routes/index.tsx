@@ -267,6 +267,7 @@ function App() {
   const [screen, setScreen] = useState<Screen>("01");
   const [navTab, setNavTab] = useState<"wardrobe" | "outfits" | "results" | "profile">("wardrobe");
   const [hasCompletedOnboarding, setHasCompletedOnboarding] = useState(false);
+  const [userGender, setUserGender] = useState<UserGender | null>(null);
 
   // Onboarding choices
   const [colourKnown, setColourKnown] = useState(false);
