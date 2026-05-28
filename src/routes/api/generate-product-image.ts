@@ -73,16 +73,15 @@ export const Route = createFileRoute("/api/generate-product-image")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        if (!process.env.OPENAI_API_KEY || !/^[a-zA-Z0-9\-_]+$/.test(process.env.OPENAI_API_KEY.trim())) {
-          console.error("[generate-product-image] OPENAI_API_KEY is missing or invalid format");
-          return new Response(JSON.stringify({ error: "Invalid API key format" }), {
+        const apiKey = process.env.OPENAI_API_KEY?.trim();
+        if (!apiKey || !apiKey.startsWith("sk-")) {
+          console.error("[generate-product-image] OPENAI_API_KEY is missing or does not start with sk-");
+          return new Response(JSON.stringify({ error: "Invalid API key" }), {
             status: 500,
             headers: { "content-type": "application/json" },
           });
         }
 
-        const apiKey = process.env.OPENAI_API_KEY.trim();
-        console.log("[generate-product-image] API key prefix:", apiKey.substring(0, 10), "length:", apiKey.length);
         let body: Body;
         try {
           body = (await request.json()) as Body;
