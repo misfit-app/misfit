@@ -2616,7 +2616,7 @@ function Screen13({ onPhoto, onBack }: { onPhoto: (img: { data: string; mime: st
         Max 8 items per photo for best detection.
       </div>
       <div style={{ marginTop: "auto" }}>
-        <input ref={inputRef} type="file" accept="image/*" capture="environment" style={{ display: "none" }} onChange={onPick} />
+        <input ref={inputRef} type="file" accept="image/*" style={{ display: "none" }} onChange={onPick} />
         <button className="btn btn-primary-light" onClick={() => inputRef.current?.click()}>Take flat-lay photo</button>
       </div>
     </div>
