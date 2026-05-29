@@ -1420,6 +1420,7 @@ function CheckRow({
   onEdit,
   options,
   onPick,
+  optionDescriptors,
 }: {
   label: string;
   value: string;
@@ -1431,6 +1432,7 @@ function CheckRow({
   onEdit: () => void;
   options?: string[];
   onPick?: (v: string) => void;
+  optionDescriptors?: Record<string, string>;
 }) {
   return (
     <div
@@ -1454,19 +1456,34 @@ function CheckRow({
         {desc && <div style={{ fontSize: 12, color: "var(--color-grey)", marginTop: 2 }}>{desc}</div>}
         {editing && options && (
           <div style={{ marginTop: 10 }}>
-            {options.map((o) => (
-              <button
-                key={o}
-                className={`chip ${o === value ? "active" : ""}`}
-                onClick={(e) => { e.stopPropagation(); onPick?.(o); }}
-              >
-                {o}
-              </button>
-            ))}
+            {options.map((o) => {
+              const d = optionDescriptors?.[o];
+              return (
+                <button
+                  key={o}
+                  className={`chip ${o === value ? "active" : ""}`}
+                  onClick={(e) => { e.stopPropagation(); onPick?.(o); }}
+                >
+                  {o}
+                  {d && (
+                    <span style={{ fontFamily: "var(--font-serif)", fontStyle: "italic", marginLeft: 5, opacity: 0.75 }}>
+                      ({d})
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </div>
         )}
       </div>
       {swatch && <div className="swatch" style={{ background: swatch }} />}
+      {!confirmed && !editing && (
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", justifyContent: "center", gap: 2 }}>
+          <span style={{ fontFamily: "var(--font-mono)", fontSize: 8, color: "#555", letterSpacing: "0.04em" }}>
+            Tap to correct
+          </span>
+        </div>
+      )}
       <button
         onClick={(e) => { e.stopPropagation(); onToggle(); }}
         style={{
@@ -1479,12 +1496,63 @@ function CheckRow({
           alignItems: "center",
           justifyContent: "center",
           color: "#0d0d0d",
+          flexShrink: 0,
         }}
       >
         {confirmed && <i className="ti ti-check" style={{ fontSize: 14 }} />}
       </button>
+      {!confirmed && !editing && (
+        <i className="ti ti-chevron-right" style={{ fontSize: 10, color: "#444", alignSelf: "center", marginLeft: -4 }} />
+      )}
     </div>
   );
+}
+
+// Swatch lookup tables for live preview when user picks a correction
+const SKIN_SWATCHES: Array<[string, string]> = [
+  ["neutral-warm", "#DEB99A"],
+  ["neutral warm", "#DEB99A"],
+  ["neutral-cool", "#C4A090"],
+  ["neutral cool", "#C4A090"],
+  ["olive", "#8B9B6A"],
+  ["warm", "#E8B89A"],
+  ["cool", "#B8A0A0"],
+  ["neutral", "#D4A88A"],
+];
+const EYE_SWATCHES: Array<[string, string]> = [
+  ["blue-grey", "#7A90A0"],
+  ["blue grey", "#7A90A0"],
+  ["hazel-green", "#7A8C52"],
+  ["hazel green", "#7A8C52"],
+  ["hazel-brown", "#8A7A52"],
+  ["hazel brown", "#8A7A52"],
+  ["black-brown", "#2A1A10"],
+  ["black brown", "#2A1A10"],
+  ["light brown", "#9A8060"],
+  ["medium brown", "#7A6040"],
+  ["dark brown", "#4A3020"],
+  ["blue", "#5B8DB8"],
+  ["grey", "#8A9090"],
+  ["gray", "#8A9090"],
+  ["green", "#6A8C5A"],
+  ["hazel", "#7A8C52"],
+];
+const HAIR_SWATCHES: Array<[string, string]> = [
+  ["platinum", "#F0E8D0"],
+  ["light blonde", "#E0CC90"],
+  ["dark blonde", "#C8A850"],
+  ["blonde", "#E0CC90"],
+  ["auburn", "#802010"],
+  ["red", "#A03020"],
+  ["light brown", "#A07840"],
+  ["medium brown", "#7B5230"],
+  ["dark brown", "#4A2E18"],
+  ["black", "#1A0E08"],
+];
+function lookupSwatch(table: Array<[string, string]>, value: string, fallback?: string): string | undefined {
+  const v = (value || "").toLowerCase();
+  for (const [k, c] of table) if (v.includes(k)) return c;
+  return fallback;
 }
 
 function Screen06({
@@ -1503,27 +1571,30 @@ function Screen06({
   onContinue: () => void;
 }) {
   const [editing, setEditing] = useState<string | null>(null);
+  const skinValue = overrides.skin ?? colour.features.skinUndertone;
+  const eyeValue = overrides.eye ?? colour.features.eyeColour;
+  const hairValue = overrides.hair ?? colour.features.hairColour;
   const rows = [
     {
       key: "skin",
       label: "Skin undertone",
-      value: overrides.skin ?? colour.features.skinUndertone,
+      value: skinValue,
       desc: "Warm / cool / neutral cast",
-      swatch: colour.featureSwatches?.skinUndertone,
+      swatch: lookupSwatch(SKIN_SWATCHES, skinValue, colour.featureSwatches?.skinUndertone),
       options: colour.features.skinUndertoneOptions ?? [],
     },
     {
       key: "eye",
       label: "Eye colour",
-      value: overrides.eye ?? colour.features.eyeColour,
-      swatch: colour.featureSwatches?.eyeColour ?? colour.palette[0],
+      value: eyeValue,
+      swatch: lookupSwatch(EYE_SWATCHES, eyeValue, colour.featureSwatches?.eyeColour ?? colour.palette[0]),
       options: colour.features.eyeColourOptions ?? [],
     },
     {
       key: "hair",
       label: "Natural hair",
-      value: overrides.hair ?? colour.features.hairColour,
-      swatch: colour.featureSwatches?.hairColour ?? colour.palette[2],
+      value: hairValue,
+      swatch: lookupSwatch(HAIR_SWATCHES, hairValue, colour.featureSwatches?.hairColour ?? colour.palette[2]),
       options: colour.features.hairColourOptions ?? [],
     },
   ];
@@ -1531,8 +1602,8 @@ function Screen06({
 
   return (
     <div className="screen dark">
-      <div className="eyebrow">colour · check my read</div>
-      <h1 className="h1">Does this look right?</h1>
+      <div className="eyebrow">colour · check my reading</div>
+      <h1 className="h1">Does this look right? Tap to correct.</h1>
       <div style={{ marginTop: 20 }}>
         {rows.map((r) => (
           <CheckRow
@@ -1581,31 +1652,58 @@ function Screen07({
   onContinue: () => void;
 }) {
   const [editing, setEditing] = useState<string | null>(null);
+  const descriptorFor = (text: string, kind: "bone" | "flesh" | "line"): string | undefined => {
+    const v = text.toLowerCase();
+    if (kind === "bone") {
+      if (/delicate|petite|narrow|small/.test(v)) return "delicate";
+      if (/broad|wide|large|bold/.test(v)) return "broad";
+      return "moderate";
+    }
+    if (kind === "flesh") {
+      if (/soft|fleshy|lush|curv/.test(v)) return "soft";
+      if (/angular|lean|taut|sharp|sinewy/.test(v)) return "angular";
+      return "balanced";
+    }
+    if (/long|elongat|tall|vertical/.test(v)) return "elongated";
+    if (/short|petite|compact|broken/.test(v)) return "compact";
+    return "moderate height";
+  };
+  const buildDescriptors = (opts: string[], kind: "bone" | "flesh" | "line") => {
+    const m: Record<string, string> = {};
+    for (const o of opts) {
+      const d = descriptorFor(o, kind);
+      if (d) m[o] = d;
+    }
+    return m;
+  };
   const rows = [
     {
       key: "bone",
       label: "Bone structure",
       value: overrides.bone ?? kibbe.features.boneStructure,
       options: kibbe.features.boneStructureOptions ?? [],
+      kind: "bone" as const,
     },
     {
       key: "flesh",
       label: "Body flesh",
       value: overrides.flesh ?? kibbe.features.bodyFlesh,
       options: kibbe.features.bodyFleshOptions ?? [],
+      kind: "flesh" as const,
     },
     {
       key: "line",
       label: "Vertical line",
       value: overrides.line ?? kibbe.features.verticalLine,
       options: kibbe.features.verticalLineOptions ?? [],
+      kind: "line" as const,
     },
   ];
   const allOk = rows.every((r) => confirmed[r.key]);
   return (
     <div className="screen dark">
-      <div className="eyebrow">kibbe · check my read</div>
-      <h1 className="h1">Does this look right?</h1>
+      <div className="eyebrow">kibbe · check my reading</div>
+      <h1 className="h1">Does this look right? Tap to correct.</h1>
       <div style={{ marginTop: 20 }}>
         {rows.map((r) => (
           <CheckRow
@@ -1617,6 +1715,7 @@ function Screen07({
             onEdit={() => setEditing(editing === r.key ? null : r.key)}
             onToggle={() => setConfirmed((c) => ({ ...c, [r.key]: !c[r.key] }))}
             options={editing === r.key ? r.options : undefined}
+            optionDescriptors={editing === r.key ? buildDescriptors(r.options, r.kind) : undefined}
             onPick={(v) => {
               setOverrides((o) => ({ ...o, [r.key]: v }));
               setEditing(null);
