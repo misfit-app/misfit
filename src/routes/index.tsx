@@ -1207,8 +1207,12 @@ function Screen04(props: {
         setKnownValue={props.setKnownSeason}
         groups={SEASONS_BY_GROUP}
         icon="ti-face-id"
-        photoLabel="Selfie"
-        photoSub="Natural light · no filters"
+        photoLabel="SELFIE"
+        tips={[
+          "Natural light — near a window works best",
+          "No make-up, no filters",
+          "Face clearly visible, no sunglasses",
+        ]}
         knownHint="Taken as your result — no photo needed."
       />
 
