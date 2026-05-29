@@ -1076,6 +1076,19 @@ function Screen02({ onNext }: { onNext: () => void }) {
                 <div>
                   <div style={{ fontWeight: 700, fontSize: 14, color: "#0D0D0D" }}>{label}</div>
                   <div style={{ color: "#888", fontSize: 12, marginTop: 2 }}>{sub}</div>
+                  {n === "02" && (
+                    <div
+                      style={{
+                        color: "#666",
+                        fontSize: 10,
+                        fontStyle: "italic",
+                        marginTop: 3,
+                        lineHeight: 1.4,
+                      }}
+                    >
+                      A system that maps your bone structure and proportions to dressing styles that work with your natural shape.
+                    </div>
+                  )}
                 </div>
               </div>
             ))}
