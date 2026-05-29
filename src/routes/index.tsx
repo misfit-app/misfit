@@ -1652,31 +1652,58 @@ function Screen07({
   onContinue: () => void;
 }) {
   const [editing, setEditing] = useState<string | null>(null);
+  const descriptorFor = (text: string, kind: "bone" | "flesh" | "line"): string | undefined => {
+    const v = text.toLowerCase();
+    if (kind === "bone") {
+      if (/delicate|petite|narrow|small/.test(v)) return "delicate";
+      if (/broad|wide|large|bold/.test(v)) return "broad";
+      return "moderate";
+    }
+    if (kind === "flesh") {
+      if (/soft|fleshy|lush|curv/.test(v)) return "soft";
+      if (/angular|lean|taut|sharp|sinewy/.test(v)) return "angular";
+      return "balanced";
+    }
+    if (/long|elongat|tall|vertical/.test(v)) return "elongated";
+    if (/short|petite|compact|broken/.test(v)) return "compact";
+    return "moderate height";
+  };
+  const buildDescriptors = (opts: string[], kind: "bone" | "flesh" | "line") => {
+    const m: Record<string, string> = {};
+    for (const o of opts) {
+      const d = descriptorFor(o, kind);
+      if (d) m[o] = d;
+    }
+    return m;
+  };
   const rows = [
     {
       key: "bone",
       label: "Bone structure",
       value: overrides.bone ?? kibbe.features.boneStructure,
       options: kibbe.features.boneStructureOptions ?? [],
+      kind: "bone" as const,
     },
     {
       key: "flesh",
       label: "Body flesh",
       value: overrides.flesh ?? kibbe.features.bodyFlesh,
       options: kibbe.features.bodyFleshOptions ?? [],
+      kind: "flesh" as const,
     },
     {
       key: "line",
       label: "Vertical line",
       value: overrides.line ?? kibbe.features.verticalLine,
       options: kibbe.features.verticalLineOptions ?? [],
+      kind: "line" as const,
     },
   ];
   const allOk = rows.every((r) => confirmed[r.key]);
   return (
     <div className="screen dark">
-      <div className="eyebrow">kibbe · check my read</div>
-      <h1 className="h1">Does this look right?</h1>
+      <div className="eyebrow">kibbe · check my reading</div>
+      <h1 className="h1">Does this look right? Tap to correct.</h1>
       <div style={{ marginTop: 20 }}>
         {rows.map((r) => (
           <CheckRow
@@ -1688,6 +1715,7 @@ function Screen07({
             onEdit={() => setEditing(editing === r.key ? null : r.key)}
             onToggle={() => setConfirmed((c) => ({ ...c, [r.key]: !c[r.key] }))}
             options={editing === r.key ? r.options : undefined}
+            optionDescriptors={editing === r.key ? buildDescriptors(r.options, r.kind) : undefined}
             onPick={(v) => {
               setOverrides((o) => ({ ...o, [r.key]: v }));
               setEditing(null);
