@@ -1229,8 +1229,13 @@ function Screen04(props: {
         setKnownValue={props.setKnownKibbe}
         groups={KIBBE_BY_GROUP}
         icon="ti-camera"
-        photoLabel="Full-body photo"
-        photoSub="Fitted clothing, head to toe"
+        photoLabel="FULL BODY"
+        tips={[
+          "Fitted clothing — avoid baggy layers",
+          "Head to toe — full height visible",
+          "No shoes — bare feet or socks only",
+          "Mirror selfie works great — phone below chest",
+        ]}
         knownHint="Taken as your result — no photo needed."
         extra={!props.kibbeKnown ? (
           <div style={{ marginTop: 14 }}>
