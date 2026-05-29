@@ -1571,27 +1571,30 @@ function Screen06({
   onContinue: () => void;
 }) {
   const [editing, setEditing] = useState<string | null>(null);
+  const skinValue = overrides.skin ?? colour.features.skinUndertone;
+  const eyeValue = overrides.eye ?? colour.features.eyeColour;
+  const hairValue = overrides.hair ?? colour.features.hairColour;
   const rows = [
     {
       key: "skin",
       label: "Skin undertone",
-      value: overrides.skin ?? colour.features.skinUndertone,
+      value: skinValue,
       desc: "Warm / cool / neutral cast",
-      swatch: colour.featureSwatches?.skinUndertone,
+      swatch: lookupSwatch(SKIN_SWATCHES, skinValue, colour.featureSwatches?.skinUndertone),
       options: colour.features.skinUndertoneOptions ?? [],
     },
     {
       key: "eye",
       label: "Eye colour",
-      value: overrides.eye ?? colour.features.eyeColour,
-      swatch: colour.featureSwatches?.eyeColour ?? colour.palette[0],
+      value: eyeValue,
+      swatch: lookupSwatch(EYE_SWATCHES, eyeValue, colour.featureSwatches?.eyeColour ?? colour.palette[0]),
       options: colour.features.eyeColourOptions ?? [],
     },
     {
       key: "hair",
       label: "Natural hair",
-      value: overrides.hair ?? colour.features.hairColour,
-      swatch: colour.featureSwatches?.hairColour ?? colour.palette[2],
+      value: hairValue,
+      swatch: lookupSwatch(HAIR_SWATCHES, hairValue, colour.featureSwatches?.hairColour ?? colour.palette[2]),
       options: colour.features.hairColourOptions ?? [],
     },
   ];
@@ -1599,8 +1602,8 @@ function Screen06({
 
   return (
     <div className="screen dark">
-      <div className="eyebrow">colour · check my read</div>
-      <h1 className="h1">Does this look right?</h1>
+      <div className="eyebrow">colour · check my reading</div>
+      <h1 className="h1">Does this look right? Tap to correct.</h1>
       <div style={{ marginTop: 20 }}>
         {rows.map((r) => (
           <CheckRow
