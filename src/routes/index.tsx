@@ -1310,8 +1310,19 @@ function BlockUpload(props: {
             ) : (
               <>
                 <i className={`ti ${props.icon}`} style={{ fontSize: 32, color: "#888" }} />
-                <div style={{ fontWeight: 600, marginTop: 8 }}>{props.photoLabel}</div>
-                <div style={{ color: "#888", fontSize: 12, marginTop: 4 }}>{props.photoSub}</div>
+                <div style={{ fontWeight: 700, marginTop: 8, fontSize: 13, letterSpacing: "0.08em", textTransform: "uppercase" }}>{props.photoLabel}</div>
+                {props.tips ? (
+                  <div style={{ borderTop: "0.5px solid #E8E8E2", marginTop: 12, paddingTop: 10, textAlign: "left" }}>
+                    {props.tips.map((t, i) => (
+                      <div key={i} style={{ fontSize: 10, color: "#888", lineHeight: 1.5, display: "flex", gap: 6 }}>
+                        <span style={{ color: "#C8E600" }}>·</span>
+                        <span>{t}</span>
+                      </div>
+                    ))}
+                  </div>
+                ) : props.photoSub ? (
+                  <div style={{ color: "#888", fontSize: 12, marginTop: 4 }}>{props.photoSub}</div>
+                ) : null}
               </>
             )}
             <input
