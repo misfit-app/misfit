@@ -1286,7 +1286,8 @@ function BlockUpload(props: {
   groups: Record<string, string[]>;
   icon: string;
   photoLabel: string;
-  photoSub: string;
+  photoSub?: string;
+  tips?: string[];
   knownHint: string;
   extra?: React.ReactNode;
 }) {
