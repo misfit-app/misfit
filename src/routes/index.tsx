@@ -2668,7 +2668,7 @@ function Screen12Single({
       </div>
       <h1 className="h1">Add one item</h1>
 
-      <input ref={inputRef} type="file" accept="image/*" capture="environment" style={{ display: "none" }} onChange={onPick} />
+      <input ref={inputRef} type="file" accept="image/*" style={{ display: "none" }} onChange={onPick} />
       <div
         onClick={() => inputRef.current?.click()}
         className="upload-zone"
