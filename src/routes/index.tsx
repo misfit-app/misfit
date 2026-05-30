@@ -706,6 +706,33 @@ function App() {
           }}
         />
       )}
+      {showNav && (
+        <a
+          href="https://tally.so/r/xXvdWr"
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{
+            position: "fixed",
+            bottom: 84,
+            right: 20,
+            zIndex: 50,
+            background: "#0D0D0D",
+            color: "#C8E600",
+            fontFamily: '"Space Grotesk", sans-serif',
+            fontWeight: 700,
+            fontSize: 12,
+            letterSpacing: "0.08em",
+            textTransform: "uppercase",
+            padding: "10px 18px",
+            borderRadius: 999,
+            textDecoration: "none",
+            lineHeight: 1,
+            boxShadow: "0 2px 8px rgba(0,0,0,0.25)",
+          }}
+        >
+          feedback
+        </a>
+      )}
       {hydrated && showEmailSheet && (
         <EmailCaptureSheet onClose={dismissEmailSheet} />
       )}
