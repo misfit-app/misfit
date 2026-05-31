@@ -592,10 +592,11 @@ function App() {
     let remaining = toScore.length;
 
     toScore.forEach((item) => {
-      console.log("[outfit-flow] Scoring triggered for item:", item.garmentType);
+      const scoringHex = normaliseHex(item.colourHex);
+      console.log("[outfit-flow] Scoring triggered for item:", item.garmentType, "hex:", item.colourHex, "→", scoringHex);
       void callClaude<{ paletteScore: number; kibbeMatch: string; kibbeMatchType?: "match" | "adjacent" | "conflict"; paletteNote: string; kibbeNote: string }>({
-        system: `You are a fashion analyst expert in colour theory and Kibbe styling. Score a clothing item against the user's colour season and Kibbe type. Return ONLY valid JSON:\n{\n  "category": "${item.category}",\n  "garmentType": "${item.garmentType}",\n  "colour": "${item.colour}",\n  "colourHex": "${item.colourHex}",\n  "paletteScore": number (0-100),\n  "kibbeMatch": string,\n  "kibbeMatchType": "match" | "adjacent" | "conflict",\n  "paletteNote": string,\n  "kibbeNote": string\n}`,
-        user: `User colour season: ${confirmedSeason}. Kibbe type: ${confirmedKibbeType}. Score this item: garment type is ${item.garmentType}, colour is ${item.colour} (${item.colourHex}), category is ${item.category}. No photo available — score based on garment description and colour only. Be honest and critical with scores.`,
+        system: `You are a fashion analyst expert in colour theory and Kibbe styling. Score a clothing item against the user's colour season and Kibbe type.\n\nCRITICAL SCORING RULE: When no photo is available, base the paletteScore SOLELY on the colourHex value provided. The garment type and category MUST NOT influence paletteScore — they only influence kibbeMatch. Two items with the same colourHex must receive the exact same paletteScore regardless of garment type, category, or name.\n\nReturn ONLY valid JSON:\n{\n  "category": "${item.category}",\n  "garmentType": "${item.garmentType}",\n  "colour": "${item.colour}",\n  "colourHex": "${scoringHex}",\n  "paletteScore": number (0-100, derived ONLY from colourHex vs user's season palette),\n  "kibbeMatch": string,\n  "kibbeMatchType": "match" | "adjacent" | "conflict",\n  "paletteNote": string,\n  "kibbeNote": string\n}`,
+        user: `User colour season: ${confirmedSeason}. Kibbe type: ${confirmedKibbeType}. Score this item — colourHex: ${scoringHex} (use this hex value ONLY for paletteScore). Garment type: ${item.garmentType}. Category: ${item.category}. No photo available. paletteScore must depend on colourHex only; garment/category influence kibbeMatch only. Be honest and critical.`,
       })
         .then((scored) => {
           console.log("[outfit-flow] Score returned:", scored.paletteScore, scored.kibbeMatch);
