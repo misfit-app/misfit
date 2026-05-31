@@ -943,6 +943,38 @@ function App() {
       >
         FEEDBACK
       </a>
+      {showOutfitsToast && (
+        <div
+          role="status"
+          style={{
+            position: "fixed",
+            left: "50%",
+            bottom: 70,
+            transform: "translateX(-50%)",
+            zIndex: 50,
+            background: "#1A1A1A",
+            color: "#F0F0EB",
+            fontFamily: '"Space Mono", monospace',
+            fontSize: 11,
+            letterSpacing: "0.06em",
+            padding: "10px 14px",
+            display: "flex",
+            alignItems: "center",
+            gap: 10,
+            maxWidth: "calc(100% - 32px)",
+            boxShadow: "0 6px 24px rgba(0,0,0,0.35)",
+          }}
+        >
+          <span>Outfits — coming soon.</span>
+          <button
+            onClick={() => setShowOutfitsToast(false)}
+            aria-label="Dismiss"
+            style={{ color: "#888", fontSize: 16, lineHeight: 1, padding: 0 }}
+          >
+            ×
+          </button>
+        </div>
+      )}
       {hydrated && showEmailSheet && (
         <EmailCaptureSheet onClose={dismissEmailSheet} />
       )}
