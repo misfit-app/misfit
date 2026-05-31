@@ -2711,7 +2711,12 @@ function ItemCard({ item, onRemove, userKibbeType, onCategoryChange, onRefresh }
           </button>
         )}
       </div>
-      <div style={{ fontSize: 12, marginTop: 8, fontWeight: 600 }}>{item.colour} {item.garmentType || item.category}</div>
+      <div style={{ fontSize: 12, marginTop: 8, fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}>
+        {item.colourHex && (
+          <span aria-label={`Detected colour ${item.colourHex}`} title={item.colourHex} style={{ width: 10, height: 10, borderRadius: "50%", background: item.colourHex, border: "1px solid rgba(0,0,0,0.1)", flexShrink: 0, display: "inline-block" }} />
+        )}
+        <span>{item.colour} {item.garmentType || item.category}</span>
+      </div>
       {item.garmentType && (
         <div style={{ fontFamily: "var(--font-mono)", fontSize: 8, color: "#888", textTransform: "lowercase", marginTop: 2 }}>
           {item.garmentType}
