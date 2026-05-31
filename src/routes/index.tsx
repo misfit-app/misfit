@@ -738,9 +738,37 @@ function App() {
     case "09": content = meaning ? <Screen09 meaning={meaning} onContinue={() => goto("10")} /> : null; break;
     case "10": content = <Screen10 onContinue={() => { setHasCompletedOnboarding(true); goto("11"); }} />; break;
     case "11":
-    case "16":
-      content = <ScreenWardrobe items={wardrobe} onAdd={() => goto("12")} userKibbeType={kibbe?.type} onUpdate={patchItemById} />;
+    case "16": {
+      const shouldShowInterstitial =
+        screen === "11" &&
+        wardrobe.length === 0 &&
+        !photoInterstitialDone &&
+        (detectionStatus === "running" || (detectionStatus === "ready" && detectedItems.length > 0));
+      if (shouldShowInterstitial) {
+        content = (
+          <ScreenPhotoInterstitial
+            status={detectionStatus}
+            items={detectedItems}
+            setItems={setDetectedItems}
+            userKibbeType={kibbe?.type}
+            onTimeout={() => { setPhotoInterstitialDone(true); }}
+            onSkip={() => { setPhotoInterstitialDone(true); setDetectedItems([]); }}
+            onAdd={() => {
+              const toAdd = detectedItems.slice(0, 10);
+              if (toAdd.length === 0) { setPhotoInterstitialDone(true); return; }
+              setWardrobe((w) => [...toAdd, ...w].slice(0, 10));
+              setPhotoInterstitialDone(true);
+              setDetectedItems([]);
+              toast(`${toAdd.length} item${toAdd.length === 1 ? "" : "s"} added from your photo. Add more anytime.`, { duration: 3000 });
+              goto("16");
+            }}
+          />
+        );
+      } else {
+        content = <ScreenWardrobe items={wardrobe} onAdd={() => goto("12")} userKibbeType={kibbe?.type} onUpdate={patchItemById} />;
+      }
       break;
+    }
     case "12": content = <Screen12 wardrobeCount={wardrobe.length} onBack={() => goto("16")} onFlatlay={() => goto("13")} onSingle={() => goto("12s")} />; break;
     case "12s": content = <Screen12Single colour={colour} kibbe={kibbe} onDone={(item) => {
       setWardrobe((w) => [item, ...w].slice(0, 10));
