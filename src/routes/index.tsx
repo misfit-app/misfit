@@ -74,7 +74,7 @@ type WardrobeItem = {
   kibbeNote: string;
   rendering?: boolean;
   imageFailed?: boolean;
-  fromPhoto?: boolean;
+  
 };
 
 type Screen =
@@ -512,7 +512,6 @@ function App() {
         kibbeNote: "Scoring…",
         rendering: true,
         imageFailed: false,
-        fromPhoto: true,
       }));
       setDetectedItems(provisional);
       setDetectionStatus("ready");
@@ -552,29 +551,36 @@ function App() {
   // Score detected items once colour + kibbe are known
   useEffect(() => {
     if (detectionStatus !== "ready") return;
-    if (!colour || !kibbe) return;
     if (detectedItems.length === 0) return;
     if (scoringStartedRef.current) return;
-    scoringStartedRef.current = true;
 
-    const seasonName = meaning?.finalSeason || colour.season;
-    const kibbeType = meaning?.finalType || kibbe.type;
+    const confirmedSeason = meaning?.finalSeason || colour?.season;
+    const confirmedKibbeType = meaning?.finalType || kibbe?.type;
+
+    if (!confirmedSeason || !confirmedKibbeType) {
+      console.warn("[outfit-scoring] Missing season or type — skipping scoring");
+      return;
+    }
+
+    scoringStartedRef.current = true;
+    console.log("[outfit-scoring] firing scoring for", detectedItems.length, "items — season:", confirmedSeason, "kibbe:", confirmedKibbeType);
 
     detectedItems.forEach((item) => {
-      void callClaude<Omit<WardrobeItem, "id" | "thumb">>({
-        system: `${STRICT_SCORING_PROMPT}\n\nReturn ONLY valid JSON:\n{\n  "category": "${item.category}",\n  "garmentType": "${item.garmentType}",\n  "colour": "${item.colour}",\n  "colourHex": "${item.colourHex}",\n  "paletteScore": number (0-100),\n  "kibbeMatch": string,\n  "paletteNote": string,\n  "kibbeNote": string\n}`,
-        user: `User colour season: ${seasonName}. Kibbe type: ${kibbeType}. Item: ${item.garmentType} in ${item.colour}. Score this item.`,
+      void callClaude<{ paletteScore: number; kibbeMatch: string; kibbeMatchType?: string; paletteNote: string; kibbeNote: string }>({
+        system: `${STRICT_SCORING_PROMPT}\n\nReturn ONLY valid JSON:\n{\n  "category": "${item.category}",\n  "garmentType": "${item.garmentType}",\n  "colour": "${item.colour}",\n  "colourHex": "${item.colourHex}",\n  "paletteScore": number (0-100),\n  "kibbeMatch": string,\n  "kibbeMatchType": "match" | "adjacent" | "conflict",\n  "paletteNote": string,\n  "kibbeNote": string\n}`,
+        user: `User colour season: ${confirmedSeason}. Kibbe type: ${confirmedKibbeType}. Score this item — Garment type: ${item.garmentType}. Colour: ${item.colour} (hex: ${item.colourHex}). Category: ${item.category}. No image available — score based on garment type and colour description only.`,
       })
-        .then((r) => {
+        .then((response) => {
+          console.log("[outfit-scoring] Item:", item.garmentType, "Palette:", response.paletteScore, "Kibbe:", response.kibbeMatch);
           setDetectedItems((arr) => arr.map((it) => it.id === item.id ? {
             ...it,
-            paletteScore: r.paletteScore ?? 0,
-            kibbeMatch: r.kibbeMatch || "—",
-            paletteNote: r.paletteNote || "",
-            kibbeNote: r.kibbeNote || "",
+            paletteScore: response.paletteScore ?? 0,
+            kibbeMatch: response.kibbeMatch || "—",
+            paletteNote: response.paletteNote || "",
+            kibbeNote: response.kibbeNote || "",
           } : it));
         })
-        .catch((e) => console.warn("[score detected] failed", e));
+        .catch((e) => console.warn("[outfit-scoring] failed for", item.garmentType, e));
     });
   }, [detectionStatus, colour, kibbe, meaning, detectedItems.length]);
 
@@ -2444,7 +2450,7 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate }: { items: Ward
             </div>
           ) : (
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 16 }}>
-              {filtered.map((it) => <ItemCard key={it.id} item={it} userKibbeType={userKibbeType} onCategoryChange={onUpdate ? (category) => onUpdate(it.id, { category, fromPhoto: false }) : undefined} onRefresh={onUpdate ? () => onUpdate(it.id, { thumb: "", rendering: true, imageFailed: false, fromPhoto: false }) : undefined} />)}
+              {filtered.map((it) => <ItemCard key={it.id} item={it} userKibbeType={userKibbeType} onCategoryChange={onUpdate ? (category) => onUpdate(it.id, { category }) : undefined} onRefresh={onUpdate ? () => onUpdate(it.id, { thumb: "", rendering: true, imageFailed: false }) : undefined} />)}
             </div>
           )}
           <div style={{ marginTop: 16, fontSize: 11, color: "#888", textAlign: "center" }}>
@@ -2697,21 +2703,6 @@ function ItemCard({ item, onRemove, userKibbeType, onCategoryChange, onRefresh }
         <span style={{ fontSize: 10, padding: "2px 6px", fontWeight: 700, ...kibbeBadgeStyle }}>
           {item.kibbeMatch || "—"}
         </span>
-        {item.fromPhoto && (
-          <span style={{
-            fontFamily: "var(--font-mono)",
-            fontSize: 7,
-            padding: "2px 6px",
-            background: "#1A1A1A",
-            color: "#555",
-            border: "1px solid #333",
-            textTransform: "uppercase",
-            letterSpacing: "0.08em",
-            fontWeight: 700,
-          }}>
-            From photo
-          </span>
-        )}
       </div>
     </div>
   );
@@ -3039,7 +3030,7 @@ function Screen12Photo({
         kibbeNote: "Scoring…",
         rendering: true,
         imageFailed: false,
-        fromPhoto: true,
+        
       }));
       setItems(provisional);
       setPhase("ready");
