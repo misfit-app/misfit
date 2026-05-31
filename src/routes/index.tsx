@@ -74,6 +74,8 @@ type WardrobeItem = {
   kibbeNote: string;
   rendering?: boolean;
   imageFailed?: boolean;
+  scored?: boolean;
+  
   
 };
 
