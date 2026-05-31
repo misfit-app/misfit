@@ -2115,7 +2115,7 @@ function ScreenMeaningLoading({ hasMeaning, loading, onContinue }: { hasMeaning:
           <div style={{ fontSize: 12, color: "var(--color-grey)", marginTop: 8 }}>Personalising your colour & silhouette guidance</div>
         </div>
       </div>
-      <div style={{ marginTop: 24, color: "#666", fontSize: 12, textAlign: "center" }}>~5 seconds</div>
+      <div style={{ marginTop: 24, fontFamily: "var(--font-mono)", color: "#555", fontSize: 9, textAlign: "center", letterSpacing: "0.1em", textTransform: "uppercase" }}>Analysing… {elapsed}s</div>
     </div>
   );
 }
