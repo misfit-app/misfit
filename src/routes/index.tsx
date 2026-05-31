@@ -293,6 +293,12 @@ function App() {
   const [pendingItems, setPendingItems] = useState<WardrobeItem[]>([]);
   const [flatlayImage, setFlatlayImage] = useState<{ data: string; mime: string; url: string } | null>(null);
 
+  // Outfit detection (background, from full-body Kibbe photo)
+  const [detectedItems, setDetectedItems] = useState<WardrobeItem[]>([]);
+  const [detectionStatus, setDetectionStatus] = useState<"idle" | "running" | "ready" | "empty" | "failed">("idle");
+  const [photoInterstitialDone, setPhotoInterstitialDone] = useState(false);
+  const scoringStartedRef = useRef(false);
+
   // Email capture
   const [hasSeenEmailCapture, setHasSeenEmailCapture] = useState(false);
   const [showEmailSheet, setShowEmailSheet] = useState(false);
