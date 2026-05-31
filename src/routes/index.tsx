@@ -81,7 +81,7 @@ type Screen =
   | "01" | "01b" | "02"
   | "04a" | "04b" | "04c" | "04d"
   | "05" | "06" | "07" | "08" | "09" | "10"
-  | "11" | "11b" | "12" | "12s" | "13" | "14" | "15" | "16" | "17"
+  | "11" | "11b" | "12" | "12s" | "12p" | "13" | "14" | "15" | "16" | "17"
   | "results"
   | "meaning";
 
@@ -796,7 +796,22 @@ function App() {
       }
       break;
     }
-    case "12": content = <Screen12 wardrobeCount={wardrobe.length} onBack={() => goto("16")} onFlatlay={() => goto("13")} onSingle={() => goto("12s")} />; break;
+    case "12": content = <Screen12 wardrobeCount={wardrobe.length} onBack={() => goto("16")} onFlatlay={() => goto("13")} onSingle={() => goto("12s")} onPhotoOfSelf={() => goto("12p")} />; break;
+    case "12p": content = <Screen12Photo
+      colour={colour}
+      kibbe={kibbe}
+      wardrobeCount={wardrobe.length}
+      userKibbeType={kibbe?.type}
+      onCancel={() => goto("12")}
+      onAdded={(items) => {
+        const remaining = Math.max(0, 10 - wardrobe.length);
+        const toAdd = items.slice(0, remaining).map((it) => ({ ...it, rendering: !it.thumb && !it.imageFailed }));
+        if (toAdd.length === 0) { goto("16"); return; }
+        setWardrobe((w) => [...toAdd, ...w].slice(0, 10));
+        toast(`${toAdd.length} item${toAdd.length === 1 ? "" : "s"} added from your photo. Add more anytime.`, { duration: 3000 });
+        goto("16");
+      }}
+    />; break;
     case "12s": content = <Screen12Single colour={colour} kibbe={kibbe} onDone={(item) => {
       setWardrobe((w) => [item, ...w].slice(0, 10));
       goto("16");
@@ -2442,7 +2457,7 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate }: { items: Ward
 }
 
 function ScreenPhotoInterstitial({
-  status, items, setItems, userKibbeType, onAdd, onSkip, onTimeout,
+  status, items, setItems, userKibbeType, onAdd, onSkip, onTimeout, note,
 }: {
   status: "running" | "ready" | "empty" | "failed" | "idle";
   items: WardrobeItem[];
@@ -2451,6 +2466,7 @@ function ScreenPhotoInterstitial({
   onAdd: () => void;
   onSkip: () => void;
   onTimeout: () => void;
+  note?: string;
 }) {
   useEffect(() => {
     if (status !== "running") return;
@@ -2485,6 +2501,12 @@ function ScreenPhotoInterstitial({
       <div style={{ fontFamily: "var(--font-main)", fontSize: 13, color: "#888" }}>
         We detected these pieces from your photo. Want to add them?
       </div>
+      {note && (
+        <div style={{ marginTop: 10, fontFamily: "var(--font-main)", fontSize: 12, color: "#FFC107" }}>
+          {note}
+        </div>
+      )}
+
 
       {allRemoved ? (
         <div style={{ marginTop: 32, color: "#888", fontSize: 13, textAlign: "center" }}>
@@ -2805,7 +2827,7 @@ async function renderProductImage(
   }
 }
 
-function Screen12({ onFlatlay, onSingle, onBack, wardrobeCount }: { onFlatlay: () => void; onSingle: () => void; onBack: () => void; wardrobeCount: number }) {
+function Screen12({ onFlatlay, onSingle, onPhotoOfSelf, onBack, wardrobeCount }: { onFlatlay: () => void; onSingle: () => void; onPhotoOfSelf: () => void; onBack: () => void; wardrobeCount: number }) {
   const BackBtn = (
     <button
       onClick={onBack}
@@ -2844,6 +2866,17 @@ function Screen12({ onFlatlay, onSingle, onBack, wardrobeCount }: { onFlatlay: (
             <div style={{ fontSize: 12, color: "#333" }}>Multiple items at once</div>
           </div>
           <i className="ti ti-arrow-right" style={{ fontSize: 18 }} />
+        </button>
+        <button
+          onClick={onPhotoOfSelf}
+          style={{ background: "#fff", border: "1px solid #ececeb", padding: 18, display: "flex", alignItems: "center", gap: 14, textAlign: "left" }}
+        >
+          <i className="ti ti-user" style={{ fontSize: 26, color: "#0D0D0D" }} />
+          <div style={{ flex: 1 }}>
+            <div style={{ fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 13, color: "#0D0D0D" }}>Photo of yourself</div>
+            <div style={{ fontFamily: "var(--font-main)", fontSize: 11, color: "#555" }}>Upload any photo — we’ll detect what you’re wearing</div>
+          </div>
+          <i className="ti ti-arrow-right" style={{ fontSize: 18, color: "#888" }} />
         </button>
         <button
           onClick={onSingle}
@@ -2920,6 +2953,343 @@ function Screen13({ onPhoto, onBack }: { onPhoto: (img: { data: string; mime: st
     </div>
   );
 }
+
+function Screen12Photo({
+  colour, kibbe, wardrobeCount, userKibbeType, onCancel, onAdded,
+}: {
+  colour: ColourResult | null;
+  kibbe: KibbeResult | null;
+  wardrobeCount: number;
+  userKibbeType?: string;
+  onCancel: () => void;
+  onAdded: (items: WardrobeItem[]) => void;
+}) {
+  type Phase = "upload" | "running" | "ready" | "empty" | "failed" | "timeout";
+  const [phase, setPhase] = useState<Phase>("upload");
+  const [photo, setPhoto] = useState<{ data: string; mime: string; url: string } | null>(null);
+  const [items, setItems] = useState<WardrobeItem[]>([]);
+  const [allLowConfidence, setAllLowConfidence] = useState(false);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const timeoutRef = useRef<number | null>(null);
+  const startedRef = useRef(false);
+
+  const BackBtn = (
+    <button
+      onClick={onCancel}
+      style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: 6, background: "transparent", border: 0, padding: 0, marginBottom: 12, color: "#0D0D0D" }}
+    >
+      <i className="ti ti-arrow-left" style={{ fontSize: 18, color: "#0D0D0D" }} />
+      <span style={{ fontFamily: "var(--font-main)", fontSize: 13, color: "#0D0D0D" }}>Back</span>
+    </button>
+  );
+
+  const onPick = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    setPhoto(await fileToBase64(f));
+  };
+
+  const runDetection = async () => {
+    if (!photo) return;
+    if (startedRef.current) return;
+    startedRef.current = true;
+    setPhase("running");
+    setItems([]);
+    setAllLowConfidence(false);
+
+    if (timeoutRef.current) window.clearTimeout(timeoutRef.current);
+    timeoutRef.current = window.setTimeout(() => setPhase("timeout"), 15000);
+
+    try {
+      type Detected = {
+        id: number;
+        category: string;
+        garmentType: string;
+        colour: string;
+        colourHex: string;
+        description: string;
+        confidence: "high" | "medium" | "low";
+      };
+      const r = await callClaude<{ itemCount: number; items: Detected[] }>({
+        system: `You are a clothing detection specialist. Analyse this full-body photo and identify every individual clothing item the person is wearing. For each item, describe it precisely. Ignore shoes unless clearly visible. Ignore accessories unless very prominent. Focus on main garments only.\n\nReturn ONLY valid JSON:\n{\n  "itemCount": number,\n  "items": [\n    {\n      "id": number,\n      "category": "Top" | "Bottom" | "Dress" | "Outerwear" | "One-piece",\n      "garmentType": string,\n      "colour": string,\n      "colourHex": string,\n      "description": string,\n      "confidence": "high" | "medium" | "low"\n    }\n  ]\n}`,
+        user: "Please detect and describe all clothing items worn in this photo.",
+        imageBase64: photo.data,
+        imageMediaType: photo.mime,
+      });
+      if (timeoutRef.current) { window.clearTimeout(timeoutRef.current); timeoutRef.current = null; }
+
+      const all = r.items || [];
+      const qualified = all.filter((d) => d.confidence === "high" || d.confidence === "medium");
+      const lowOnly = qualified.length === 0 && all.length > 0;
+      const finalSet = qualified.length > 0 ? qualified : all;
+      if (finalSet.length === 0) { setPhase("empty"); return; }
+      setAllLowConfidence(lowOnly);
+
+      const provisional: WardrobeItem[] = finalSet.map((d) => ({
+        id: crypto.randomUUID(),
+        thumb: "",
+        sourceThumb: makeColourImageDataUrl(d.colourHex || "#888888"),
+        category: normaliseCategory(d.category),
+        garmentType: d.garmentType,
+        colour: d.colour,
+        colourHex: d.colourHex || "#888888",
+        paletteScore: 0,
+        kibbeMatch: "—",
+        paletteNote: "Scoring…",
+        kibbeNote: "Scoring…",
+        rendering: true,
+        imageFailed: false,
+        fromPhoto: true,
+      }));
+      setItems(provisional);
+      setPhase("ready");
+
+      // Score each item
+      if (colour && kibbe) {
+        const seasonName = colour.season;
+        const kibbeType = kibbe.type;
+        provisional.forEach((item) => {
+          void callClaude<Omit<WardrobeItem, "id" | "thumb">>({
+            system: `${STRICT_SCORING_PROMPT}\n\nReturn ONLY valid JSON:\n{\n  "category": "${item.category}",\n  "garmentType": "${item.garmentType}",\n  "colour": "${item.colour}",\n  "colourHex": "${item.colourHex}",\n  "paletteScore": number (0-100),\n  "kibbeMatch": string,\n  "paletteNote": string,\n  "kibbeNote": string\n}`,
+            user: `User colour season: ${seasonName}. Kibbe type: ${kibbeType}. Item: ${item.garmentType} in ${item.colour}. Score this item.`,
+          })
+            .then((sr) => {
+              setItems((arr) => arr.map((it) => it.id === item.id ? {
+                ...it,
+                paletteScore: sr.paletteScore ?? 0,
+                kibbeMatch: sr.kibbeMatch || "—",
+                paletteNote: sr.paletteNote || "",
+                kibbeNote: sr.kibbeNote || "",
+              } : it));
+            })
+            .catch((e) => console.warn("[12p score] failed", e));
+        });
+      }
+
+      // Generate product image for each item
+      provisional.forEach((item) => {
+        console.log("[outfit-detection] Generating image for:", item.garmentType, item.colour);
+        const prompt = `Professional fashion e-commerce product photo of a ${(item.colour || "neutral").toLowerCase()} ${(item.garmentType || item.category || "garment").toLowerCase()}. Clean white background. Soft even studio lighting. No model, no hanger. Centred, fills the frame. Photorealistic, high resolution.`;
+        void fetch("/api/generate-product-image", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ prompt, itemName: `${item.colour} ${item.garmentType}` }),
+        })
+          .then(async (res) => {
+            if (!res.ok) throw new Error(`status ${res.status}`);
+            return res.json() as Promise<{ dataUrl?: string }>;
+          })
+          .then((data) => {
+            if (!data.dataUrl) throw new Error("no dataUrl");
+            setItems((prev) => prev.map((it) => it.id === item.id ? { ...it, thumb: data.dataUrl!, rendering: false, imageFailed: false } : it));
+          })
+          .catch((e) => {
+            console.warn("[12p image gen] failed", e);
+            setItems((prev) => prev.map((it) => it.id === item.id ? { ...it, rendering: false, imageFailed: true } : it));
+          });
+      });
+    } catch (e) {
+      if (timeoutRef.current) { window.clearTimeout(timeoutRef.current); timeoutRef.current = null; }
+      console.warn("[12p detection] failed", e);
+      setPhase("failed");
+      toast("Something went wrong — tap to try again.", {
+        action: { label: "Retry", onClick: () => { startedRef.current = false; void runDetection(); } },
+      });
+    }
+  };
+
+  const retryDetection = () => {
+    startedRef.current = false;
+    void runDetection();
+  };
+
+  const pickAnother = () => {
+    setPhoto(null);
+    setItems([]);
+    setAllLowConfidence(false);
+    startedRef.current = false;
+    setPhase("upload");
+  };
+
+  // Upload screen
+  if (phase === "upload") {
+    if (wardrobeCount >= 10) {
+      return (
+        <div className="screen">
+          {BackBtn}
+          <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", gap: 12 }}>
+            <i className="ti ti-lock" style={{ fontSize: 28, color: "#D0D0CA" }} />
+            <div style={{ fontFamily: "var(--font-display, 'Space Grotesk')", fontWeight: 700, fontSize: 16, color: "#0D0D0D" }}>Wardrobe full</div>
+            <div style={{ fontSize: 12, color: "#888", maxWidth: 280 }}>The beta is limited to 10 items. Full version coming soon.</div>
+            <button onClick={onCancel} className="btn" style={{ marginTop: 16, background: "#0D0D0D", color: "#fff", maxWidth: 240 }}>Back</button>
+          </div>
+        </div>
+      );
+    }
+    return (
+      <div className="screen">
+        {BackBtn}
+        <h1 className="h1">Upload a photo of yourself</h1>
+        <div style={{ fontFamily: "var(--font-main)", fontSize: 13, color: "#888", marginTop: 6 }}>
+          Any photo works — mirror selfie, outfit photo, Instagram post.
+        </div>
+
+        <input ref={inputRef} type="file" accept="image/*" style={{ display: "none" }} onChange={onPick} />
+        <button
+          onClick={() => inputRef.current?.click()}
+          style={{
+            marginTop: 20,
+            border: "1.5px dashed #C0C0BA",
+            background: photo ? "#FAFAF6" : "#fff",
+            padding: 28,
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 8,
+            textAlign: "center",
+            minHeight: 200,
+          }}
+        >
+          {photo ? (
+            <img src={photo.url} alt="selected" style={{ maxHeight: 160, maxWidth: "100%", objectFit: "contain" }} />
+          ) : (
+            <>
+              <i className="ti ti-user" style={{ fontSize: 28, color: "#888" }} />
+              <div style={{ fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 13, color: "#0D0D0D", textTransform: "uppercase", letterSpacing: "0.06em" }}>
+                Choose a photo
+              </div>
+              <div style={{ fontFamily: "var(--font-main)", fontSize: 12, color: "#999" }}>
+                Full body works best
+              </div>
+            </>
+          )}
+        </button>
+
+        <div style={{ marginTop: 20, display: "flex", flexDirection: "column", gap: 10 }}>
+          {[
+            "Full body or at least waist-up visible",
+            "Any lighting — even indoor photos work",
+            "The more of the outfit visible, the better",
+          ].map((t) => (
+            <div key={t} style={{ display: "flex", gap: 10, alignItems: "center" }}>
+              <i className="ti ti-check" style={{ fontSize: 16, color: "#C8E600" }} />
+              <span style={{ fontFamily: "var(--font-main)", fontSize: 13, color: "#555" }}>{t}</span>
+            </div>
+          ))}
+        </div>
+
+        <div style={{ marginTop: "auto" }}>
+          <button
+            className="btn"
+            disabled={!photo}
+            onClick={() => void runDetection()}
+            style={{
+              background: photo ? "#C8E600" : "#E8E8E2",
+              color: photo ? "#0D0D0D" : "#999",
+              cursor: photo ? "pointer" : "default",
+            }}
+          >
+            Detect my outfit
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // Loading
+  if (phase === "running") {
+    return (
+      <div className="screen dark" style={{ background: "#0D0D0D", color: "#F0F0EB", alignItems: "center", justifyContent: "center", textAlign: "center" }}>
+        <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, letterSpacing: "0.1em", color: "#C8E600", textTransform: "uppercase" }}>
+          Analysing your photo
+        </div>
+        <div style={{ marginTop: 12, fontFamily: "var(--font-main)", fontSize: 18, fontWeight: 700 }}>
+          Detecting what you’re wearing…
+        </div>
+        <div style={{ marginTop: 20, width: "70%", maxWidth: 280, height: 4, background: "#1a1a1a", overflow: "hidden", position: "relative" }}>
+          <div className="animate-pulse" style={{ position: "absolute", inset: 0, background: "#C8E600" }} />
+        </div>
+        <div style={{ marginTop: 16, fontFamily: "var(--font-main)", fontSize: 12, color: "#555" }}>
+          This takes about 10 seconds
+        </div>
+      </div>
+    );
+  }
+
+  // Empty
+  if (phase === "empty") {
+    return (
+      <div className="screen">
+        {BackBtn}
+        <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", gap: 14, padding: "0 20px" }}>
+          <i className="ti ti-camera-off" style={{ fontSize: 32, color: "#D0D0CA" }} />
+          <div style={{ fontFamily: "var(--font-main)", fontSize: 14, color: "#888", maxWidth: 280 }}>
+            We couldn’t spot any items in this photo.
+          </div>
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          <button className="btn" onClick={pickAnother} style={{ background: "#C8E600", color: "#0D0D0D" }}>Try a different photo</button>
+          <button className="btn" onClick={onCancel} style={{ background: "transparent", color: "#0D0D0D", border: "1px solid #E8E8E2" }}>Add items manually</button>
+        </div>
+      </div>
+    );
+  }
+
+  // Timeout
+  if (phase === "timeout") {
+    return (
+      <div className="screen">
+        {BackBtn}
+        <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", gap: 14, padding: "0 20px" }}>
+          <i className="ti ti-clock" style={{ fontSize: 32, color: "#D0D0CA" }} />
+          <div style={{ fontFamily: "var(--font-main)", fontSize: 14, color: "#888", maxWidth: 280 }}>
+            This is taking longer than usual.
+          </div>
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          <button className="btn" onClick={retryDetection} style={{ background: "#C8E600", color: "#0D0D0D" }}>Retry</button>
+          <button className="btn" onClick={onCancel} style={{ background: "transparent", color: "#0D0D0D", border: "1px solid #E8E8E2" }}>Add items manually</button>
+        </div>
+      </div>
+    );
+  }
+
+  // Failed (toast already shown)
+  if (phase === "failed") {
+    return (
+      <div className="screen">
+        {BackBtn}
+        <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", gap: 14, padding: "0 20px" }}>
+          <i className="ti ti-alert-triangle" style={{ fontSize: 32, color: "#D0D0CA" }} />
+          <div style={{ fontFamily: "var(--font-main)", fontSize: 14, color: "#888", maxWidth: 280 }}>
+            Something went wrong.
+          </div>
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          <button className="btn" onClick={retryDetection} style={{ background: "#C8E600", color: "#0D0D0D" }}>Try again</button>
+          <button className="btn" onClick={onCancel} style={{ background: "transparent", color: "#0D0D0D", border: "1px solid #E8E8E2" }}>Add items manually</button>
+        </div>
+      </div>
+    );
+  }
+
+  // Ready — interstitial
+  return (
+    <ScreenPhotoInterstitial
+      status="ready"
+      items={items}
+      setItems={setItems}
+      userKibbeType={userKibbeType}
+      note={allLowConfidence ? "These detections are uncertain — check them before saving." : undefined}
+      onTimeout={() => { /* no-op here */ }}
+      onSkip={onCancel}
+      onAdd={() => onAdded(items)}
+    />
+  );
+}
+
+
 
 function Screen12Single({
   colour, kibbe, onDone, onCancel,
