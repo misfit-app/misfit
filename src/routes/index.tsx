@@ -74,13 +74,14 @@ type WardrobeItem = {
   kibbeNote: string;
   rendering?: boolean;
   imageFailed?: boolean;
+  fromPhoto?: boolean;
 };
 
 type Screen =
   | "01" | "01b" | "02"
   | "04a" | "04b" | "04c" | "04d"
   | "05" | "06" | "07" | "08" | "09" | "10"
-  | "11" | "12" | "12s" | "13" | "14" | "15" | "16" | "17"
+  | "11" | "11b" | "12" | "12s" | "13" | "14" | "15" | "16" | "17"
   | "results"
   | "meaning";
 
@@ -189,7 +190,9 @@ Use the specific garmentType to inform your Kibbe assessment. Examples:
 - wool coat, trench coat, button shirt → naturally suit Classic, Dramatic Classic, Soft Classic
 A garment's structure, silhouette and fabric weight are the primary Kibbe signals — always factor the garmentType into your kibbeMatch.
 
-Be specific in paletteNote and kibbeNote — explain exactly why in one short sentence each.`;
+Be specific in paletteNote and kibbeNote — explain exactly why in one short sentence each.
+
+If no image is provided, score the item based on the colour and garment type description alone. Be honest that this is an estimate without seeing the actual item — reflect this in your paletteNote and kibbeNote.`;
 
 // ──────────────────────────────────────────────────────────────────────────
 // API helper
@@ -289,6 +292,12 @@ function App() {
   const [wardrobe, setWardrobe] = useState<WardrobeItem[]>([]);
   const [pendingItems, setPendingItems] = useState<WardrobeItem[]>([]);
   const [flatlayImage, setFlatlayImage] = useState<{ data: string; mime: string; url: string } | null>(null);
+
+  // Outfit detection (background, from full-body Kibbe photo)
+  const [detectedItems, setDetectedItems] = useState<WardrobeItem[]>([]);
+  const [detectionStatus, setDetectionStatus] = useState<"idle" | "running" | "ready" | "empty" | "failed">("idle");
+  const [photoInterstitialDone, setPhotoInterstitialDone] = useState(false);
+  const scoringStartedRef = useRef(false);
 
   // Email capture
   const [hasSeenEmailCapture, setHasSeenEmailCapture] = useState(false);
@@ -455,6 +464,7 @@ function App() {
       const [c, k] = (await Promise.all(tasks)) as [ColourResult, KibbeResult];
       setColour(c);
       setKibbe(k);
+      if (fullbody && !kibbeKnown) void startOutfitDetection(fullbody);
       routeAfterAnalysis(c, k);
     } catch (e) {
       const msg = (e as Error).message || "Unknown error";
@@ -464,6 +474,83 @@ function App() {
       goto("04a");
     }
   };
+
+  // Background: detect clothing items from the full-body photo
+  const startOutfitDetection = async (photo: { data: string; mime: string }) => {
+    setDetectionStatus("running");
+    setDetectedItems([]);
+    scoringStartedRef.current = false;
+    try {
+      type Detected = {
+        id: number;
+        category: string;
+        garmentType: string;
+        colour: string;
+        colourHex: string;
+        description: string;
+        confidence: "high" | "medium" | "low";
+      };
+      const r = await callClaude<{ itemCount: number; items: Detected[] }>({
+        system: `You are a clothing detection specialist. Analyse this full-body photo and identify every individual clothing item the person is wearing. For each item, describe it precisely. Ignore shoes unless clearly visible. Ignore accessories unless very prominent. Focus on main garments only.\n\nReturn ONLY valid JSON:\n{\n  "itemCount": number,\n  "items": [\n    {\n      "id": number,\n      "category": "Top" | "Bottom" | "Dress" | "Outerwear" | "One-piece",\n      "garmentType": string,\n      "colour": string,\n      "colourHex": string,\n      "description": string,\n      "confidence": "high" | "medium" | "low"\n    }\n  ]\n}`,
+        user: "Please detect and describe all clothing items worn in this photo.",
+        imageBase64: photo.data,
+        imageMediaType: photo.mime,
+      });
+      const qualified = (r.items || []).filter((d) => d.confidence === "high" || d.confidence === "medium");
+      if (qualified.length === 0) { setDetectionStatus("empty"); return; }
+      const provisional: WardrobeItem[] = qualified.map((d) => ({
+        id: crypto.randomUUID(),
+        thumb: "",
+        sourceThumb: makeColourImageDataUrl(d.colourHex || "#888888"),
+        category: normaliseCategory(d.category),
+        garmentType: d.garmentType,
+        colour: d.colour,
+        colourHex: d.colourHex || "#888888",
+        paletteScore: 0,
+        kibbeMatch: "—",
+        paletteNote: "Scoring…",
+        kibbeNote: "Scoring…",
+        rendering: false,
+        imageFailed: false,
+        fromPhoto: true,
+      }));
+      setDetectedItems(provisional);
+      setDetectionStatus("ready");
+    } catch (e) {
+      console.warn("[outfit detection] failed", e);
+      setDetectionStatus("failed");
+    }
+  };
+
+  // Score detected items once colour + kibbe are known
+  useEffect(() => {
+    if (detectionStatus !== "ready") return;
+    if (!colour || !kibbe) return;
+    if (detectedItems.length === 0) return;
+    if (scoringStartedRef.current) return;
+    scoringStartedRef.current = true;
+
+    const seasonName = meaning?.finalSeason || colour.season;
+    const kibbeType = meaning?.finalType || kibbe.type;
+
+    detectedItems.forEach((item) => {
+      void callClaude<Omit<WardrobeItem, "id" | "thumb">>({
+        system: `${STRICT_SCORING_PROMPT}\n\nReturn ONLY valid JSON:\n{\n  "category": "${item.category}",\n  "garmentType": "${item.garmentType}",\n  "colour": "${item.colour}",\n  "colourHex": "${item.colourHex}",\n  "paletteScore": number (0-100),\n  "kibbeMatch": string,\n  "paletteNote": string,\n  "kibbeNote": string\n}`,
+        user: `User colour season: ${seasonName}. Kibbe type: ${kibbeType}. Item: ${item.garmentType} in ${item.colour}. Score this item.`,
+      })
+        .then((r) => {
+          setDetectedItems((arr) => arr.map((it) => it.id === item.id ? {
+            ...it,
+            paletteScore: r.paletteScore ?? 0,
+            kibbeMatch: r.kibbeMatch || "—",
+            paletteNote: r.paletteNote || "",
+            kibbeNote: r.kibbeNote || "",
+          } : it));
+        })
+        .catch((e) => console.warn("[score detected] failed", e));
+    });
+  }, [detectionStatus, colour, kibbe, meaning, detectedItems.length]);
+
 
   // Compute final feature values (override if user picked one, else original AI value)
   const finalColourFeatures = colour ? {
@@ -651,9 +738,37 @@ function App() {
     case "09": content = meaning ? <Screen09 meaning={meaning} onContinue={() => goto("10")} /> : null; break;
     case "10": content = <Screen10 onContinue={() => { setHasCompletedOnboarding(true); goto("11"); }} />; break;
     case "11":
-    case "16":
-      content = <ScreenWardrobe items={wardrobe} onAdd={() => goto("12")} userKibbeType={kibbe?.type} onUpdate={patchItemById} />;
+    case "16": {
+      const shouldShowInterstitial =
+        screen === "11" &&
+        wardrobe.length === 0 &&
+        !photoInterstitialDone &&
+        (detectionStatus === "running" || (detectionStatus === "ready" && detectedItems.length > 0));
+      if (shouldShowInterstitial) {
+        content = (
+          <ScreenPhotoInterstitial
+            status={detectionStatus}
+            items={detectedItems}
+            setItems={setDetectedItems}
+            userKibbeType={kibbe?.type}
+            onTimeout={() => { setPhotoInterstitialDone(true); }}
+            onSkip={() => { setPhotoInterstitialDone(true); setDetectedItems([]); }}
+            onAdd={() => {
+              const toAdd = detectedItems.slice(0, 10).map((it) => ({ ...it, rendering: true }));
+              if (toAdd.length === 0) { setPhotoInterstitialDone(true); return; }
+              setWardrobe((w) => [...toAdd, ...w].slice(0, 10));
+              setPhotoInterstitialDone(true);
+              setDetectedItems([]);
+              toast(`${toAdd.length} item${toAdd.length === 1 ? "" : "s"} added from your photo. Add more anytime.`, { duration: 3000 });
+              goto("16");
+            }}
+          />
+        );
+      } else {
+        content = <ScreenWardrobe items={wardrobe} onAdd={() => goto("12")} userKibbeType={kibbe?.type} onUpdate={patchItemById} />;
+      }
       break;
+    }
     case "12": content = <Screen12 wardrobeCount={wardrobe.length} onBack={() => goto("16")} onFlatlay={() => goto("13")} onSingle={() => goto("12s")} />; break;
     case "12s": content = <Screen12Single colour={colour} kibbe={kibbe} onDone={(item) => {
       setWardrobe((w) => [item, ...w].slice(0, 10));
@@ -2287,7 +2402,7 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate }: { items: Ward
             </div>
           ) : (
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 16 }}>
-              {filtered.map((it) => <ItemCard key={it.id} item={it} userKibbeType={userKibbeType} onCategoryChange={onUpdate ? (category) => onUpdate(it.id, { category }) : undefined} onRefresh={onUpdate ? () => onUpdate(it.id, { thumb: "", rendering: true, imageFailed: false }) : undefined} />)}
+              {filtered.map((it) => <ItemCard key={it.id} item={it} userKibbeType={userKibbeType} onCategoryChange={onUpdate ? (category) => onUpdate(it.id, { category, fromPhoto: false }) : undefined} onRefresh={onUpdate ? () => onUpdate(it.id, { thumb: "", rendering: true, imageFailed: false, fromPhoto: false }) : undefined} />)}
             </div>
           )}
           <div style={{ marginTop: 16, fontSize: 11, color: "#888", textAlign: "center" }}>
@@ -2298,6 +2413,112 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate }: { items: Ward
     </div>
   );
 }
+
+function ScreenPhotoInterstitial({
+  status, items, setItems, userKibbeType, onAdd, onSkip, onTimeout,
+}: {
+  status: "running" | "ready" | "empty" | "failed" | "idle";
+  items: WardrobeItem[];
+  setItems: React.Dispatch<React.SetStateAction<WardrobeItem[]>>;
+  userKibbeType?: string;
+  onAdd: () => void;
+  onSkip: () => void;
+  onTimeout: () => void;
+}) {
+  useEffect(() => {
+    if (status !== "running") return;
+    const t = setTimeout(onTimeout, 8000);
+    return () => clearTimeout(t);
+  }, [status, onTimeout]);
+
+  if (status === "running") {
+    return (
+      <div className="screen has-nav" style={{ background: "#0D0D0D", color: "#F0F0EB", alignItems: "center", justifyContent: "center", textAlign: "center" }}>
+        <div className="animate-pulse" style={{ fontFamily: "var(--font-mono)", fontSize: 9, letterSpacing: "0.1em", color: "#C8E600", textTransform: "uppercase" }}>
+          Analysing your outfit…
+        </div>
+        <div style={{ marginTop: 16, fontFamily: "var(--font-main)", fontSize: 18, fontWeight: 700 }}>
+          Spotting what you’re wearing
+        </div>
+      </div>
+    );
+  }
+
+  const allRemoved = items.length === 0;
+  const removeItem = (id: string) => setItems((arr) => arr.filter((it) => it.id !== id));
+
+  return (
+    <div className="screen has-nav" style={{ background: "#0D0D0D", color: "#F0F0EB" }}>
+      <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, letterSpacing: "0.1em", color: "#C8E600", textTransform: "uppercase" }}>
+        We spotted these
+      </div>
+      <h1 style={{ fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 24, color: "#F0F0EB", margin: "8px 0 6px" }}>
+        Your outfit, already scored.
+      </h1>
+      <div style={{ fontFamily: "var(--font-main)", fontSize: 13, color: "#888" }}>
+        We detected these pieces from your photo. Want to add them?
+      </div>
+
+      {allRemoved ? (
+        <div style={{ marginTop: 32, color: "#888", fontSize: 13, textAlign: "center" }}>
+          All items removed.
+        </div>
+      ) : (
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 20 }}>
+          {items.map((it) => {
+            const tone = kibbeMatchTone(userKibbeType, it.kibbeMatch);
+            const kibbeBadgeStyle =
+              tone === "match" ? { background: "#f0f9d0", color: "#3a5200" }
+              : tone === "adjacent" ? { background: "#fff3c0", color: "#7a5500" }
+              : { background: "#2a2a2a", color: "#bbb" };
+            return (
+              <div key={it.id} style={{ background: "#1A1A1A", border: "1px solid #2a2a2a", padding: 10, position: "relative" }}>
+                <button
+                  onClick={() => removeItem(it.id)}
+                  aria-label="Remove"
+                  style={{ position: "absolute", top: 4, right: 6, fontSize: 16, color: "#F0F0EB", background: "rgba(0,0,0,0.6)", width: 22, height: 22, borderRadius: "50%", zIndex: 2 }}
+                >×</button>
+                <div style={{ background: it.colourHex || "#444", aspectRatio: "3 / 4", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  <i
+                    className={`ti ${it.category.toLowerCase().includes("dress") ? "ti-dress" : "ti-shirt"}`}
+                    style={{ fontSize: 48, color: "#fff", opacity: 0.95 }}
+                  />
+                </div>
+                <div style={{ fontSize: 12, marginTop: 8, fontWeight: 600, color: "#F0F0EB" }}>{it.colour} {it.garmentType || it.category}</div>
+                <div style={{ display: "flex", gap: 4, marginTop: 6, flexWrap: "wrap" }}>
+                  <span style={{ fontSize: 10, padding: "2px 6px", background: it.paletteScore >= 75 ? "#f0f9d0" : "#2a2a2a", color: it.paletteScore >= 75 ? "#3a5500" : "#bbb", fontWeight: 700 }}>
+                    {it.paletteScore ? `${it.paletteScore}%` : "…"}
+                  </span>
+                  <span style={{ fontSize: 10, padding: "2px 6px", fontWeight: 700, ...kibbeBadgeStyle }}>
+                    {it.kibbeMatch || "—"}
+                  </span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      <div style={{ marginTop: "auto", paddingTop: 24, display: "flex", flexDirection: "column", gap: 10 }}>
+        <button
+          className="btn"
+          onClick={allRemoved ? onSkip : onAdd}
+          style={{ background: "#C8E600", color: "#0D0D0D" }}
+        >
+          {allRemoved ? "Start fresh" : "Add these to my wardrobe"}
+        </button>
+        <button
+          className="btn"
+          onClick={onSkip}
+          style={{ background: "transparent", color: "#F0F0EB", border: "1px solid #2a2a2a" }}
+        >
+          Skip — I’ll add my own
+        </button>
+      </div>
+    </div>
+  );
+}
+
 
 const CATEGORY_OPTIONS = ["Top", "Bottom", "Dress", "One-piece", "Outerwear", "Shoes", "Accessories"];
 
@@ -2419,6 +2640,21 @@ function ItemCard({ item, onRemove, userKibbeType, onCategoryChange, onRefresh }
         <span style={{ fontSize: 10, padding: "2px 6px", fontWeight: 700, ...kibbeBadgeStyle }}>
           {item.kibbeMatch || "—"}
         </span>
+        {item.fromPhoto && (
+          <span style={{
+            fontFamily: "var(--font-mono)",
+            fontSize: 7,
+            padding: "2px 6px",
+            background: "#1A1A1A",
+            color: "#555",
+            border: "1px solid #333",
+            textTransform: "uppercase",
+            letterSpacing: "0.08em",
+            fontWeight: 700,
+          }}>
+            From photo
+          </span>
+        )}
       </div>
     </div>
   );
