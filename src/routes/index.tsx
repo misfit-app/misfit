@@ -1229,8 +1229,8 @@ function Screen02({ onNext }: { onNext: () => void }) {
   const privacy: [string, string][] = [
     ["check", "Deleted immediately after analysis."],
     ["check", "We store your results, not photos."],
-    ["x", "Never used to train AI without consent."],
-    ["x", "Never sold or shared."],
+    ["check", "Never used to train AI without consent."],
+    ["check", "Never sold or shared."],
   ];
   return (
     <div
