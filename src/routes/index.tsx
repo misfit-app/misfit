@@ -366,7 +366,7 @@ function App() {
         eyeColour: "Hazel green",
         hairColour: "Warm medium brown",
       },
-      palette: ["#c9a47a", "#8a6a48", "#5b4a36", "#d8c2a8", "#6e7d52", "#a3856b"],
+      palette: paletteForSeason("Soft Autumn", ["#c9a47a", "#8a6a48", "#5b4a36", "#d8c2a8", "#6e7d52", "#a3856b"], "returning-user"),
       reasoning: "Returning user — saved profile.",
     };
     const mockKibbe: KibbeResult = {
@@ -446,7 +446,7 @@ function App() {
             confidence: "clear" as const,
             alternateSeason: null,
             features: { skinUndertone: "—", eyeColour: "—", hairColour: "—" },
-            palette: ["#d8c2a8", "#a87560", "#5b3a2e", "#e8d5c0", "#3a2820", "#c89a7a"],
+            palette: paletteForSeason(knownSeason, ["#d8c2a8", "#a87560", "#5b3a2e", "#e8d5c0", "#3a2820", "#c89a7a"], "known-season"),
             reasoning: "User-provided.",
           }),
         );
@@ -486,10 +486,16 @@ function App() {
         );
       }
       const [c, k] = (await Promise.all(tasks)) as [ColourResult, KibbeResult];
-      setColour(c);
+      const resolvedColour = {
+        ...c,
+        season: normaliseSeason(c.season) || c.season,
+        alternateSeason: c.alternateSeason ? normaliseSeason(c.alternateSeason) : c.alternateSeason,
+        palette: paletteForSeason(c.season, c.palette, "analysis-result"),
+      };
+      setColour(resolvedColour);
       setKibbe(k);
       if (fullbody && !kibbeKnown) void startOutfitDetection(fullbody);
-      routeAfterAnalysis(c, k);
+      routeAfterAnalysis(resolvedColour, k);
     } catch (e) {
       const msg = (e as Error).message || "Unknown error";
       toast(msg.slice(0, 100), {
@@ -683,15 +689,34 @@ function App() {
       }
       if (reanalysis.length) await Promise.all(reanalysis);
 
-      if (colourCorrected) setColour(workingColour);
+      if (colourCorrected) {
+        setColour({
+          ...workingColour,
+          season: normaliseSeason(workingColour.season) || workingColour.season,
+          alternateSeason: workingColour.alternateSeason ? normaliseSeason(workingColour.alternateSeason) : workingColour.alternateSeason,
+          palette: paletteForSeason(workingColour.season, workingColour.palette, "meaning-reanalysis"),
+        });
+      }
       if (kibbeCorrected) setKibbe(workingKibbe);
 
       const m = await callClaude<StyleMeaning>({
         system: `You are a personal stylist expert in colour theory and Kibbe body typing. The user has confirmed/corrected the underlying feature readings. FIRST, re-determine the final colour season and final Kibbe type using the CONFIRMED features (not the original AI guesses) — return them as finalSeason and finalType. THEN write a personalised style narrative grounded in those confirmed features.\n\nPALETTE ACCURACY: When returning palette hex codes, use these verified season palettes as reference. Never return warm or saturated colours for cool/muted seasons. Always return palette colours that accurately represent the season's temperature (cool vs warm) and saturation (muted vs bright).\n- True Summer (cool, muted): #8FA3B1 dusty blue-grey, #B8A9C9 soft mauve, #C4A4B0 dusty rose, #9AABB8 grey-blue, #B5C4CC pale steel blue, #A896A8 muted purple-grey\n- Soft Summer (cool, very muted): #A89BAE muted lavender, #B8A9A9 dusty pink, #9BA8A8 grey-sage, #C4B8C0 soft mauve, #8A9BAA blue-grey, #B0A8B8 dusty lilac\n- True Winter (cool, saturated): #1A1A2E deep navy, #C41E3A true red, #2E4057 slate blue, #8B0000 deep burgundy, #1C7C54 emerald, #CCCCCC cool grey\n- Bright Winter (cool, bright): #FF0066 hot pink, #0047AB cobalt, #FF3300 true red, #00CED1 bright teal, #FFD700 clear yellow, #FFFFFF pure white\n- Soft Autumn (warm, muted): #B87333 copper, #C4956A warm tan, #8B6914 golden brown, #A0785A warm terracotta, #6B4226 deep brown, #D4A76A camel\n- Warm Autumn (warm, rich): #8B4513 saddle brown, #CD853F peru, #556B2F dark olive, #8B7355 warm taupe, #A0522D sienna, #BDB76B dark khaki\n\nReturn ONLY valid JSON, no other text:\n{\n  "finalSeason": string,\n  "finalType": string,\n  "headline": string,\n  "palette": { "hero": [3 hex codes], "neutrals": [3 hex codes], "avoid": [2 hex codes] },\n  "silhouette": { "lines": string, "fabrics": string, "avoid": string },\n  "narrative": string,\n  "wearMore": [3 strings],\n  "avoid": [2 strings],\n  "kibbeDescription": string (MAX 2 short sentences, STRICTLY UNDER 30 WORDS TOTAL: what the type means + its key clothing principle),\n  "colourDescription": string (MAX 2 short sentences, STRICTLY UNDER 30 WORDS TOTAL: what the season means + its key palette characteristic),\n  "kibbeKeywords": [2 single-word tags],\n  "colourKeywords": [2 single-word tags]\n}`,
         user: `Colour season: ${workingColour.season} (confidence: ${workingColour.confidence}). Confirmed features: skin undertone ${finalColourFeatures.skinUndertone}, eye colour ${finalColourFeatures.eyeColour}, hair colour ${finalColourFeatures.hairColour}. Kibbe type: ${workingKibbe.type} (confidence: ${workingKibbe.confidence}). Confirmed features: bone structure ${finalKibbeFeatures.boneStructure}, body flesh ${finalKibbeFeatures.bodyFlesh}, vertical line ${finalKibbeFeatures.verticalLine}. Generate style meaning based on these confirmed values.`,
       });
-      setMeaning(m);
-      if (m.finalSeason) setColour({ ...workingColour, season: m.finalSeason });
+      const resolvedMeaning = {
+        ...m,
+        finalSeason: normaliseSeason(m.finalSeason) || m.finalSeason,
+        palette: paletteSectionsForSeason(m.finalSeason, m.palette),
+      };
+      setMeaning(resolvedMeaning);
+      if (m.finalSeason) {
+        setColour({
+          ...workingColour,
+          season: normaliseSeason(m.finalSeason) || m.finalSeason,
+          alternateSeason: workingColour.alternateSeason ? normaliseSeason(workingColour.alternateSeason) : workingColour.alternateSeason,
+          palette: paletteForSeason(m.finalSeason, workingColour.palette, "meaning-final"),
+        });
+      }
       if (m.finalType) setKibbe({ ...workingKibbe, type: m.finalType });
     } catch (e) {
       toast(((e as Error).message || "Failed to generate meaning").slice(0, 100));
@@ -709,7 +734,11 @@ function App() {
         system: `You are a personal stylist expert in colour theory and Kibbe body typing. Write a personalised style narrative grounded in the user's colour season and Kibbe type. Return ONLY valid JSON, no other text:\n{\n  "finalSeason": string,\n  "finalType": string,\n  "headline": string,\n  "palette": { "hero": [3 hex codes], "neutrals": [3 hex codes], "avoid": [2 hex codes] },\n  "silhouette": { "lines": string, "fabrics": string, "avoid": string },\n  "narrative": string,\n  "wearMore": [3 strings],\n  "avoid": [2 strings],\n  "kibbeDescription": string (MAX 2 short sentences, STRICTLY UNDER 30 WORDS TOTAL: what the type means + its key clothing principle),\n  "colourDescription": string (MAX 2 short sentences, STRICTLY UNDER 30 WORDS TOTAL: what the season means + its key palette characteristic),\n  "kibbeKeywords": [2 single-word tags],\n  "colourKeywords": [2 single-word tags]\n}`,
         user: `Colour season: ${c.season} (confidence: ${c.confidence}). Kibbe type: ${k.type} (confidence: ${k.confidence}). Generate style meaning.`,
       });
-      setMeaning(m);
+      setMeaning({
+        ...m,
+        finalSeason: normaliseSeason(m.finalSeason) || m.finalSeason,
+        palette: paletteSectionsForSeason(m.finalSeason || c.season, m.palette),
+      });
     } catch (e) {
       toast(((e as Error).message || "Failed to generate meaning").slice(0, 100));
     } finally {
@@ -787,7 +816,7 @@ function App() {
               confidence: "clear",
               alternateSeason: null,
               features: { skinUndertone: "—", eyeColour: "—", hairColour: "—" },
-              palette: ["#d8c2a8", "#a87560", "#5b3a2e", "#e8d5c0", "#3a2820", "#c89a7a"],
+              palette: paletteForSeason(knownSeason, ["#d8c2a8", "#a87560", "#5b3a2e", "#e8d5c0", "#3a2820", "#c89a7a"], "known-season-skip"),
               reasoning: "User-provided.",
             };
             const k: KibbeResult = {
@@ -2015,27 +2044,52 @@ function ConfBadge({ c }: { c: Confidence }) {
 }
 
 const SEASON_PALETTES: Record<string, string[]> = {
-  "Light Spring": ["#F5E1C8", "#F8C8A0", "#F5B7B1", "#A8D8B9", "#BFD8E6", "#E4C1F9"],
-  "Warm Spring": ["#F4A261", "#E76F51", "#E9C46A", "#A7C957", "#F6BD60", "#F28482"],
-  "Bright Spring": ["#FF6F61", "#FFB400", "#00B4D8", "#06D6A0", "#EF476F", "#FFD166"],
-  "Light Summer": ["#D8E2DC", "#FFE5D9", "#FFCAD4", "#F4ACB7", "#9D8189", "#BDE0FE"],
-  "Cool Summer": ["#A7C7E7", "#C9ADA7", "#B5838D", "#6D6875", "#9DB4C0", "#E5E5E5"],
-  "Soft Summer": ["#A89BAE", "#B8A9A9", "#9BA8A8", "#C4B8C0", "#8A9BAA", "#B0A8B8"],
+  "Bright Spring": ["#FF6B6B", "#FF9F43", "#FFEAA7", "#00B894", "#0984E3", "#FD79A8"],
+  "True Spring": ["#F0A500", "#E17055", "#FDCB6E", "#00B894", "#74B9FF", "#FD79A8"],
+  "Light Spring": ["#FAB1A0", "#FFEAA7", "#81ECEC", "#74B9FF", "#A29BFE", "#FD79A8"],
+  "Light Summer": ["#B2BEC3", "#DFE6E9", "#A29BFE", "#FD79A8", "#81ECEC", "#C9B8D8"],
   "True Summer": ["#8FA3B1", "#B8A9C9", "#C4A4B0", "#9AABB8", "#B5C4CC", "#A896A8"],
+  "Soft Summer": ["#A89BAE", "#B8A9A9", "#9BA8A8", "#C4B8C0", "#8A9BAA", "#B0A8B8"],
   "Soft Autumn": ["#B87333", "#C4956A", "#8B6914", "#A0785A", "#6B4226", "#D4A76A"],
-  "Warm Autumn": ["#8B4513", "#CD853F", "#556B2F", "#8B7355", "#A0522D", "#BDB76B"],
-  "Deep Autumn": ["#5C2018", "#7B3F00", "#3E2723", "#4E342E", "#6D4C41", "#A04000"],
-  "Cool Winter": ["#0B132B", "#1C2541", "#3A506B", "#5BC0BE", "#FFFFFF", "#9B2335"],
-  "Deep Winter": ["#0D0D0D", "#1A1A2E", "#16213E", "#0F3460", "#C9A84C", "#E94560"],
+  "True Autumn": ["#8B4513", "#CD853F", "#556B2F", "#8B7355", "#A0522D", "#BDB76B"],
+  "Deep Autumn": ["#5C3317", "#8B4513", "#2F4F2F", "#6B3A2A", "#4A3728", "#8B7355"],
   "True Winter": ["#1A1A2E", "#C41E3A", "#2E4057", "#8B0000", "#1C7C54", "#CCCCCC"],
-  "Bright Winter": ["#FF0066", "#0047AB", "#FF3300", "#00CED1", "#FFD700", "#FFFFFF"],
+  "Bright Winter": ["#FF0066", "#0047AB", "#FF3300", "#00CED1", "#7B2FBE", "#FFFFFF"],
+  "Deep Winter": ["#1A0A2E", "#8B0000", "#003153", "#4A0080", "#1C3A1C", "#888888"],
 };
 
-function paletteForSeason(name: string | null | undefined): string[] {
-  if (!name) return [];
-  if (SEASON_PALETTES[name]) return SEASON_PALETTES[name];
-  const key = Object.keys(SEASON_PALETTES).find((k) => k.toLowerCase() === name.toLowerCase());
-  return key ? SEASON_PALETTES[key] : [];
+const SEASON_ALIASES: Record<string, string> = {
+  "Warm Spring": "True Spring",
+  "Cool Summer": "True Summer",
+  "Warm Autumn": "True Autumn",
+  "Cool Winter": "True Winter",
+};
+
+function normaliseSeason(raw: string | null | undefined): string {
+  if (!raw) return "";
+
+  return raw
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .replace(/-/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .split(" ")
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+    .join(" ");
+}
+
+function paletteForSeason(name: string | null | undefined, fallback: string[] = [], context = "palette"): string[] {
+  const normalised = normaliseSeason(name);
+  const canonical = SEASON_ALIASES[normalised] ?? normalised;
+  const palette = SEASON_PALETTES[canonical];
+
+  if (palette) return palette;
+
+  if (normalised) {
+    console.warn(`[season-palette] Unknown season \"${name}\" (normalised: \"${normalised}\") in ${context} — falling back to API palette`);
+  }
+
+  return fallback;
 }
 
 function abbrSeason(name: string): string {
@@ -2073,6 +2127,20 @@ function PaletteRow({
       </div>
     </div>
   );
+}
+
+function paletteSectionsForSeason(name: string | null | undefined, fallback?: StyleMeaning["palette"]): StyleMeaning["palette"] {
+  const colours = paletteForSeason(name, fallback ? [...fallback.hero, ...fallback.neutrals].slice(0, 6) : [], "style-meaning");
+
+  if (colours.length >= 6) {
+    return {
+      hero: colours.slice(0, 3),
+      neutrals: colours.slice(3, 6),
+      avoid: fallback?.avoid ?? [],
+    };
+  }
+
+  return fallback ?? { hero: [], neutrals: [], avoid: [] };
 }
 
 
@@ -2181,6 +2249,11 @@ function Screen08({
   onContinue: () => void;
   hideCta?: boolean;
 }) {
+  const primarySeason = normaliseSeason(meaning?.finalSeason || colour.season);
+  const alternateSeason = normaliseSeason(colour.alternateSeason);
+  const primaryPalette = paletteForSeason(primarySeason, colour.palette, "results-primary");
+  const alternatePalette = paletteForSeason(alternateSeason, colour.palette, "results-alternate");
+
   return (
     <div className="screen" style={{ padding: 0, minHeight: hideCta ? undefined : "100vh", display: "flex", flexDirection: "column" }}>
       {!hideCta && <div className="eyebrow" style={{ color: "var(--color-grey)", padding: "20px 20px 0" }}>Your results</div>}
@@ -2207,17 +2280,17 @@ function Screen08({
         </div>
         <div style={{ width: "50%", flexShrink: 0, flexGrow: 0, overflow: "hidden", background: "#fff", padding: 20, minHeight: "100%" }}>
           <div className="eyebrow light">Colour</div>
-          <div className="serif-italic" style={{ fontSize: 26, lineHeight: 1.1, marginTop: 10 }}>{colour.season}</div>
+          <div className="serif-italic" style={{ fontSize: 26, lineHeight: 1.1, marginTop: 10 }}>{primarySeason || colour.season}</div>
           {colour.confidence === "borderline" && colour.alternateSeason && (
             <>
               <div style={{ marginTop: 6, fontFamily: "var(--font-mono)", fontSize: 11, color: "#888" }}>or</div>
-              <div className="serif-italic" style={{ fontSize: 21, lineHeight: 1.1, marginTop: 4, color: "#888" }}>{colour.alternateSeason}</div>
+              <div className="serif-italic" style={{ fontSize: 21, lineHeight: 1.1, marginTop: 4, color: "#888" }}>{alternateSeason || colour.alternateSeason}</div>
             </>
           )}
           <div style={{ marginTop: 12 }}><ConfBadge c={colour.confidence} /></div>
           {colour.confidence === "borderline" && colour.alternateSeason && (
             <div style={{ marginTop: 12, fontSize: 11, color: "#555", lineHeight: 1.5, overflow: "hidden" }}>
-              Your features sit between {colour.season} and {colour.alternateSeason}. Both palettes are shown.
+              Your features sit between {primarySeason || colour.season} and {alternateSeason || colour.alternateSeason}. Both palettes are shown.
             </div>
           )}
           <div style={{ marginTop: 14, fontSize: 11, color: "#555", lineHeight: 1.5, overflow: "hidden" }}>
@@ -2226,14 +2299,14 @@ function Screen08({
           {meaning?.colourKeywords && <KeywordPills items={meaning.colourKeywords} />}
           {colour.confidence === "borderline" && colour.alternateSeason ? (
             <div style={{ marginTop: 14, display: "flex", flexDirection: "column", gap: 4 }}>
-              <PaletteRow label={abbrSeason(colour.season)} colours={colour.palette.slice(0, 4)} size={22} gap={4} />
-              {paletteForSeason(colour.alternateSeason).length > 0 && (
-                <PaletteRow label={abbrSeason(colour.alternateSeason)} colours={paletteForSeason(colour.alternateSeason).slice(0, 4)} size={22} gap={4} opacity={0.6} />
+              <PaletteRow label={abbrSeason(primarySeason || colour.season)} colours={primaryPalette.slice(0, 4)} size={22} gap={4} />
+              {alternatePalette.length > 0 && (
+                <PaletteRow label={abbrSeason(alternateSeason || colour.alternateSeason)} colours={alternatePalette.slice(0, 4)} size={22} gap={4} opacity={0.6} />
               )}
             </div>
           ) : (
             <div style={{ marginTop: 14, display: "flex", flexWrap: "nowrap", gap: 4 }}>
-              {colour.palette.slice(0, 5).map((c, i) => (
+              {primaryPalette.slice(0, 5).map((c, i) => (
                 <div key={`p-${i}-${c}`} style={{ width: 28, height: 28, background: c, border: "1px solid rgba(0,0,0,0.1)", flexShrink: 0 }} />
               ))}
             </div>
@@ -2256,6 +2329,8 @@ function Screen08({
 }
 
 function Screen09({ meaning, onContinue, hideCta = false }: { meaning: StyleMeaning; onContinue: () => void; hideCta?: boolean }) {
+  const seasonPalette = paletteSectionsForSeason(meaning.finalSeason, meaning.palette);
+
   return (
     <div className="screen" style={{ padding: 0 }}>
       <div style={{ background: "var(--color-dark)", color: "#fff", padding: "28px 20px 36px" }}>
@@ -2263,6 +2338,12 @@ function Screen09({ meaning, onContinue, hideCta = false }: { meaning: StyleMean
         <div className="serif-italic" style={{ fontSize: 26, lineHeight: 1.25, marginTop: 14 }}>
           “{meaning.headline}”
         </div>
+        {seasonPalette.hero.length > 0 && (
+          <div style={{ marginTop: 18, display: "flex", flexDirection: "column", gap: 8 }}>
+            <PaletteRow label="Hero" colours={seasonPalette.hero} size={20} gap={6} />
+            <PaletteRow label="Base" colours={seasonPalette.neutrals} size={20} gap={6} opacity={0.85} />
+          </div>
+        )}
       </div>
       <div style={{ padding: 22, flex: 1 }}>
         <div className="eyebrow light">Wear more of</div>
@@ -3719,6 +3800,9 @@ function Screen17({
 }) {
   const avg = wardrobe.length ? Math.round(wardrobe.reduce((s, i) => s + i.paletteScore, 0) / wardrobe.length) : 0;
   const above = wardrobe.filter((i) => i.paletteScore >= 75).length;
+  const profileSeason = normaliseSeason(colour.season);
+  const profilePalette = paletteForSeason(profileSeason, colour.palette, "profile");
+
   return (
     <div className="screen has-nav">
       <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700 }}>Profile</h1>
@@ -3726,7 +3810,12 @@ function Screen17({
         <div style={{ background: "#fff", padding: 14, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div>
             <div className="eyebrow light">Colour season</div>
-            <div style={{ fontWeight: 700, marginTop: 4 }}>{colour.season}</div>
+            <div style={{ fontWeight: 700, marginTop: 4 }}>{profileSeason || colour.season}</div>
+            {profilePalette.length > 0 && (
+              <div style={{ marginTop: 10 }}>
+                <PaletteRow label="" colours={profilePalette.slice(0, 6)} size={16} gap={4} />
+              </div>
+            )}
           </div>
           <ConfBadge c={colour.confidence} />
         </div>
