@@ -2442,7 +2442,7 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate }: { items: Ward
 }
 
 function ScreenPhotoInterstitial({
-  status, items, setItems, userKibbeType, onAdd, onSkip, onTimeout,
+  status, items, setItems, userKibbeType, onAdd, onSkip, onTimeout, note,
 }: {
   status: "running" | "ready" | "empty" | "failed" | "idle";
   items: WardrobeItem[];
@@ -2451,6 +2451,7 @@ function ScreenPhotoInterstitial({
   onAdd: () => void;
   onSkip: () => void;
   onTimeout: () => void;
+  note?: string;
 }) {
   useEffect(() => {
     if (status !== "running") return;
