@@ -781,7 +781,7 @@ function App() {
             onTimeout={() => { setPhotoInterstitialDone(true); }}
             onSkip={() => { setPhotoInterstitialDone(true); setDetectedItems([]); }}
             onAdd={() => {
-              const toAdd = detectedItems.slice(0, 10).map((it) => ({ ...it, rendering: true }));
+              const toAdd = detectedItems.slice(0, 10).map((it) => ({ ...it, rendering: !it.thumb && !it.imageFailed }));
               if (toAdd.length === 0) { setPhotoInterstitialDone(true); return; }
               setWardrobe((w) => [...toAdd, ...w].slice(0, 10));
               setPhotoInterstitialDone(true);
