@@ -265,3 +265,10 @@ textarea {
   border: 1px solid rgba(0, 0, 0, 0.1);
   display: inline-block;
 }
+
+.feedback-tab {
+  transition: opacity 0.15s ease;
+}
+.feedback-tab:hover {
+  opacity: 0.88;
+}
