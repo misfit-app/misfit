@@ -2414,6 +2414,112 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate }: { items: Ward
   );
 }
 
+function ScreenPhotoInterstitial({
+  status, items, setItems, userKibbeType, onAdd, onSkip, onTimeout,
+}: {
+  status: "running" | "ready" | "empty" | "failed" | "idle";
+  items: WardrobeItem[];
+  setItems: React.Dispatch<React.SetStateAction<WardrobeItem[]>>;
+  userKibbeType?: string;
+  onAdd: () => void;
+  onSkip: () => void;
+  onTimeout: () => void;
+}) {
+  useEffect(() => {
+    if (status !== "running") return;
+    const t = setTimeout(onTimeout, 8000);
+    return () => clearTimeout(t);
+  }, [status, onTimeout]);
+
+  if (status === "running") {
+    return (
+      <div className="screen has-nav" style={{ background: "#0D0D0D", color: "#F0F0EB", alignItems: "center", justifyContent: "center", textAlign: "center" }}>
+        <div className="animate-pulse" style={{ fontFamily: "var(--font-mono)", fontSize: 9, letterSpacing: "0.1em", color: "#C8E600", textTransform: "uppercase" }}>
+          Analysing your outfit…
+        </div>
+        <div style={{ marginTop: 16, fontFamily: "var(--font-main)", fontSize: 18, fontWeight: 700 }}>
+          Spotting what you’re wearing
+        </div>
+      </div>
+    );
+  }
+
+  const allRemoved = items.length === 0;
+  const removeItem = (id: string) => setItems((arr) => arr.filter((it) => it.id !== id));
+
+  return (
+    <div className="screen has-nav" style={{ background: "#0D0D0D", color: "#F0F0EB" }}>
+      <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, letterSpacing: "0.1em", color: "#C8E600", textTransform: "uppercase" }}>
+        We spotted these
+      </div>
+      <h1 style={{ fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 24, color: "#F0F0EB", margin: "8px 0 6px" }}>
+        Your outfit, already scored.
+      </h1>
+      <div style={{ fontFamily: "var(--font-main)", fontSize: 13, color: "#888" }}>
+        We detected these pieces from your photo. Want to add them?
+      </div>
+
+      {allRemoved ? (
+        <div style={{ marginTop: 32, color: "#888", fontSize: 13, textAlign: "center" }}>
+          All items removed.
+        </div>
+      ) : (
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 20 }}>
+          {items.map((it) => {
+            const tone = kibbeMatchTone(userKibbeType, it.kibbeMatch);
+            const kibbeBadgeStyle =
+              tone === "match" ? { background: "#f0f9d0", color: "#3a5200" }
+              : tone === "adjacent" ? { background: "#fff3c0", color: "#7a5500" }
+              : { background: "#2a2a2a", color: "#bbb" };
+            return (
+              <div key={it.id} style={{ background: "#1A1A1A", border: "1px solid #2a2a2a", padding: 10, position: "relative" }}>
+                <button
+                  onClick={() => removeItem(it.id)}
+                  aria-label="Remove"
+                  style={{ position: "absolute", top: 4, right: 6, fontSize: 16, color: "#F0F0EB", background: "rgba(0,0,0,0.6)", width: 22, height: 22, borderRadius: "50%", zIndex: 2 }}
+                >×</button>
+                <div style={{ background: it.colourHex || "#444", aspectRatio: "3 / 4", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  <i
+                    className={`ti ${it.category.toLowerCase().includes("dress") ? "ti-dress" : "ti-shirt"}`}
+                    style={{ fontSize: 48, color: "#fff", opacity: 0.95 }}
+                  />
+                </div>
+                <div style={{ fontSize: 12, marginTop: 8, fontWeight: 600, color: "#F0F0EB" }}>{it.colour} {it.garmentType || it.category}</div>
+                <div style={{ display: "flex", gap: 4, marginTop: 6, flexWrap: "wrap" }}>
+                  <span style={{ fontSize: 10, padding: "2px 6px", background: it.paletteScore >= 75 ? "#f0f9d0" : "#2a2a2a", color: it.paletteScore >= 75 ? "#3a5500" : "#bbb", fontWeight: 700 }}>
+                    {it.paletteScore ? `${it.paletteScore}%` : "…"}
+                  </span>
+                  <span style={{ fontSize: 10, padding: "2px 6px", fontWeight: 700, ...kibbeBadgeStyle }}>
+                    {it.kibbeMatch || "—"}
+                  </span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      <div style={{ marginTop: "auto", paddingTop: 24, display: "flex", flexDirection: "column", gap: 10 }}>
+        <button
+          className="btn"
+          onClick={allRemoved ? onSkip : onAdd}
+          style={{ background: "#C8E600", color: "#0D0D0D" }}
+        >
+          {allRemoved ? "Start fresh" : "Add these to my wardrobe"}
+        </button>
+        <button
+          className="btn"
+          onClick={onSkip}
+          style={{ background: "transparent", color: "#F0F0EB", border: "1px solid #2a2a2a" }}
+        >
+          Skip — I’ll add my own
+        </button>
+      </div>
+    </div>
+  );
+}
+
+
 const CATEGORY_OPTIONS = ["Top", "Bottom", "Dress", "One-piece", "Outerwear", "Shoes", "Accessories"];
 
 function normaliseCategory(raw?: string): string {
