@@ -2588,7 +2588,12 @@ function ScreenPhotoInterstitial({
                     />
                   )}
                 </div>
-                <div style={{ fontSize: 12, marginTop: 8, fontWeight: 600, color: "#F0F0EB" }}>{it.colour} {it.garmentType || it.category}</div>
+                <div style={{ fontSize: 12, marginTop: 8, fontWeight: 600, color: "#F0F0EB", display: "flex", alignItems: "center", gap: 6 }}>
+                  {it.colourHex && (
+                    <span aria-label={`Detected colour ${it.colourHex}`} title={it.colourHex} style={{ width: 10, height: 10, borderRadius: "50%", background: it.colourHex, border: "1px solid rgba(255,255,255,0.2)", flexShrink: 0, display: "inline-block" }} />
+                  )}
+                  <span>{it.colour} {it.garmentType || it.category}</span>
+                </div>
                 <div style={{ display: "flex", gap: 4, marginTop: 6, flexWrap: "wrap", alignItems: "center" }}>
                   <span style={{ fontSize: 10, padding: "2px 6px", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 4, ...paletteBadgeStyle }}>
                     {isScoring ? (
