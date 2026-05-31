@@ -512,7 +512,6 @@ function App() {
         kibbeNote: "Scoring…",
         rendering: true,
         imageFailed: false,
-        fromPhoto: true,
       }));
       setDetectedItems(provisional);
       setDetectionStatus("ready");
