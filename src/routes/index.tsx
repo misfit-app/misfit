@@ -464,6 +464,7 @@ function App() {
       const [c, k] = (await Promise.all(tasks)) as [ColourResult, KibbeResult];
       setColour(c);
       setKibbe(k);
+      if (fullbody && !kibbeKnown) void startOutfitDetection(fullbody);
       routeAfterAnalysis(c, k);
     } catch (e) {
       const msg = (e as Error).message || "Unknown error";
@@ -473,6 +474,83 @@ function App() {
       goto("04a");
     }
   };
+
+  // Background: detect clothing items from the full-body photo
+  const startOutfitDetection = async (photo: { data: string; mime: string }) => {
+    setDetectionStatus("running");
+    setDetectedItems([]);
+    scoringStartedRef.current = false;
+    try {
+      type Detected = {
+        id: number;
+        category: string;
+        garmentType: string;
+        colour: string;
+        colourHex: string;
+        description: string;
+        confidence: "high" | "medium" | "low";
+      };
+      const r = await callClaude<{ itemCount: number; items: Detected[] }>({
+        system: `You are a clothing detection specialist. Analyse this full-body photo and identify every individual clothing item the person is wearing. For each item, describe it precisely. Ignore shoes unless clearly visible. Ignore accessories unless very prominent. Focus on main garments only.\n\nReturn ONLY valid JSON:\n{\n  "itemCount": number,\n  "items": [\n    {\n      "id": number,\n      "category": "Top" | "Bottom" | "Dress" | "Outerwear" | "One-piece",\n      "garmentType": string,\n      "colour": string,\n      "colourHex": string,\n      "description": string,\n      "confidence": "high" | "medium" | "low"\n    }\n  ]\n}`,
+        user: "Please detect and describe all clothing items worn in this photo.",
+        imageBase64: photo.data,
+        imageMediaType: photo.mime,
+      });
+      const qualified = (r.items || []).filter((d) => d.confidence === "high" || d.confidence === "medium");
+      if (qualified.length === 0) { setDetectionStatus("empty"); return; }
+      const provisional: WardrobeItem[] = qualified.map((d) => ({
+        id: crypto.randomUUID(),
+        thumb: "",
+        sourceThumb: makeColourImageDataUrl(d.colourHex || "#888888"),
+        category: normaliseCategory(d.category),
+        garmentType: d.garmentType,
+        colour: d.colour,
+        colourHex: d.colourHex || "#888888",
+        paletteScore: 0,
+        kibbeMatch: "—",
+        paletteNote: "Scoring…",
+        kibbeNote: "Scoring…",
+        rendering: false,
+        imageFailed: false,
+        fromPhoto: true,
+      }));
+      setDetectedItems(provisional);
+      setDetectionStatus("ready");
+    } catch (e) {
+      console.warn("[outfit detection] failed", e);
+      setDetectionStatus("failed");
+    }
+  };
+
+  // Score detected items once colour + kibbe are known
+  useEffect(() => {
+    if (detectionStatus !== "ready") return;
+    if (!colour || !kibbe) return;
+    if (detectedItems.length === 0) return;
+    if (scoringStartedRef.current) return;
+    scoringStartedRef.current = true;
+
+    const seasonName = meaning?.finalSeason || colour.season;
+    const kibbeType = meaning?.finalType || kibbe.type;
+
+    detectedItems.forEach((item) => {
+      void callClaude<Omit<WardrobeItem, "id" | "thumb">>({
+        system: `${STRICT_SCORING_PROMPT}\n\nReturn ONLY valid JSON:\n{\n  "category": "${item.category}",\n  "garmentType": "${item.garmentType}",\n  "colour": "${item.colour}",\n  "colourHex": "${item.colourHex}",\n  "paletteScore": number (0-100),\n  "kibbeMatch": string,\n  "paletteNote": string,\n  "kibbeNote": string\n}`,
+        user: `User colour season: ${seasonName}. Kibbe type: ${kibbeType}. Item: ${item.garmentType} in ${item.colour}. Score this item.`,
+      })
+        .then((r) => {
+          setDetectedItems((arr) => arr.map((it) => it.id === item.id ? {
+            ...it,
+            paletteScore: r.paletteScore ?? 0,
+            kibbeMatch: r.kibbeMatch || "—",
+            paletteNote: r.paletteNote || "",
+            kibbeNote: r.kibbeNote || "",
+          } : it));
+        })
+        .catch((e) => console.warn("[score detected] failed", e));
+    });
+  }, [detectionStatus, colour, kibbe, meaning, detectedItems.length]);
+
 
   // Compute final feature values (override if user picked one, else original AI value)
   const finalColourFeatures = colour ? {
