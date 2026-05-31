@@ -74,7 +74,7 @@ type WardrobeItem = {
   kibbeNote: string;
   rendering?: boolean;
   imageFailed?: boolean;
-  fromPhoto?: boolean;
+  
 };
 
 type Screen =
