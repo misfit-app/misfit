@@ -152,6 +152,21 @@ const KIBBE_ADJACENT: Record<string, string[]> = {
   "Dramatic": ["Soft Dramatic", "Dramatic Classic"],
   "Gamine": ["Soft Gamine", "Flamboyant Gamine"],
 };
+
+// Snap each RGB channel to the nearest multiple of 16 so near-identical
+// detected colours collapse to a single representative hex before scoring.
+// Prevents the model from returning different palette scores for visually
+// identical colours due to minor detection variance.
+function normaliseHex(hex: string): string {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex || "");
+  if (!m) return hex;
+  const n = parseInt(m[1], 16);
+  const snap = (v: number) => Math.min(255, Math.round(v / 16) * 16);
+  const r = snap((n >> 16) & 0xff);
+  const g = snap((n >> 8) & 0xff);
+  const b = snap(n & 0xff);
+  return "#" + [r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("").toUpperCase();
+}
 function kibbeMatchTone(userType: string | undefined, itemMatch: string): "match" | "adjacent" | "conflict" {
   if (!userType || !itemMatch) return "conflict";
   const u = userType.trim();
@@ -577,10 +592,11 @@ function App() {
     let remaining = toScore.length;
 
     toScore.forEach((item) => {
-      console.log("[outfit-flow] Scoring triggered for item:", item.garmentType);
+      const scoringHex = normaliseHex(item.colourHex);
+      console.log("[outfit-flow] Scoring triggered for item:", item.garmentType, "hex:", item.colourHex, "→", scoringHex);
       void callClaude<{ paletteScore: number; kibbeMatch: string; kibbeMatchType?: "match" | "adjacent" | "conflict"; paletteNote: string; kibbeNote: string }>({
-        system: `You are a fashion analyst expert in colour theory and Kibbe styling. Score a clothing item against the user's colour season and Kibbe type. Return ONLY valid JSON:\n{\n  "category": "${item.category}",\n  "garmentType": "${item.garmentType}",\n  "colour": "${item.colour}",\n  "colourHex": "${item.colourHex}",\n  "paletteScore": number (0-100),\n  "kibbeMatch": string,\n  "kibbeMatchType": "match" | "adjacent" | "conflict",\n  "paletteNote": string,\n  "kibbeNote": string\n}`,
-        user: `User colour season: ${confirmedSeason}. Kibbe type: ${confirmedKibbeType}. Score this item: garment type is ${item.garmentType}, colour is ${item.colour} (${item.colourHex}), category is ${item.category}. No photo available — score based on garment description and colour only. Be honest and critical with scores.`,
+        system: `You are a fashion analyst expert in colour theory and Kibbe styling. Score a clothing item against the user's colour season and Kibbe type.\n\nCRITICAL SCORING RULE: When no photo is available, base the paletteScore SOLELY on the colourHex value provided. The garment type and category MUST NOT influence paletteScore — they only influence kibbeMatch. Two items with the same colourHex must receive the exact same paletteScore regardless of garment type, category, or name.\n\nReturn ONLY valid JSON:\n{\n  "category": "${item.category}",\n  "garmentType": "${item.garmentType}",\n  "colour": "${item.colour}",\n  "colourHex": "${scoringHex}",\n  "paletteScore": number (0-100, derived ONLY from colourHex vs user's season palette),\n  "kibbeMatch": string,\n  "kibbeMatchType": "match" | "adjacent" | "conflict",\n  "paletteNote": string,\n  "kibbeNote": string\n}`,
+        user: `User colour season: ${confirmedSeason}. Kibbe type: ${confirmedKibbeType}. Score this item — colourHex: ${scoringHex} (use this hex value ONLY for paletteScore). Garment type: ${item.garmentType}. Category: ${item.category}. No photo available. paletteScore must depend on colourHex only; garment/category influence kibbeMatch only. Be honest and critical.`,
       })
         .then((scored) => {
           console.log("[outfit-flow] Score returned:", scored.paletteScore, scored.kibbeMatch);
@@ -2572,7 +2588,12 @@ function ScreenPhotoInterstitial({
                     />
                   )}
                 </div>
-                <div style={{ fontSize: 12, marginTop: 8, fontWeight: 600, color: "#F0F0EB" }}>{it.colour} {it.garmentType || it.category}</div>
+                <div style={{ fontSize: 12, marginTop: 8, fontWeight: 600, color: "#F0F0EB", display: "flex", alignItems: "center", gap: 6 }}>
+                  {it.colourHex && (
+                    <span aria-label={`Detected colour ${it.colourHex}`} title={it.colourHex} style={{ width: 10, height: 10, borderRadius: "50%", background: it.colourHex, border: "1px solid rgba(255,255,255,0.2)", flexShrink: 0, display: "inline-block" }} />
+                  )}
+                  <span>{it.colour} {it.garmentType || it.category}</span>
+                </div>
                 <div style={{ display: "flex", gap: 4, marginTop: 6, flexWrap: "wrap", alignItems: "center" }}>
                   <span style={{ fontSize: 10, padding: "2px 6px", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 4, ...paletteBadgeStyle }}>
                     {isScoring ? (
@@ -2690,7 +2711,12 @@ function ItemCard({ item, onRemove, userKibbeType, onCategoryChange, onRefresh }
           </button>
         )}
       </div>
-      <div style={{ fontSize: 12, marginTop: 8, fontWeight: 600 }}>{item.colour} {item.garmentType || item.category}</div>
+      <div style={{ fontSize: 12, marginTop: 8, fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}>
+        {item.colourHex && (
+          <span aria-label={`Detected colour ${item.colourHex}`} title={item.colourHex} style={{ width: 10, height: 10, borderRadius: "50%", background: item.colourHex, border: "1px solid rgba(0,0,0,0.1)", flexShrink: 0, display: "inline-block" }} />
+        )}
+        <span>{item.colour} {item.garmentType || item.category}</span>
+      </div>
       {item.garmentType && (
         <div style={{ fontFamily: "var(--font-mono)", fontSize: 8, color: "#888", textTransform: "lowercase", marginTop: 2 }}>
           {item.garmentType}
