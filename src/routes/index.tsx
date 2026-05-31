@@ -2812,7 +2812,7 @@ async function renderProductImage(
   }
 }
 
-function Screen12({ onFlatlay, onSingle, onBack, wardrobeCount }: { onFlatlay: () => void; onSingle: () => void; onBack: () => void; wardrobeCount: number }) {
+function Screen12({ onFlatlay, onSingle, onPhotoOfSelf, onBack, wardrobeCount }: { onFlatlay: () => void; onSingle: () => void; onPhotoOfSelf: () => void; onBack: () => void; wardrobeCount: number }) {
   const BackBtn = (
     <button
       onClick={onBack}
