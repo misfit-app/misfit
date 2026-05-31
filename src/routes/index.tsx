@@ -1354,10 +1354,10 @@ function Screen02({ onNext }: { onNext: () => void }) {
                   }}
                 >
                   <i
-                    className={`ti ti-${icon}`}
-                    style={{ fontSize: 14, color: icon === "check" ? "#C8E600" : "#555" }}
+                    className="ti ti-check"
+                    style={{ fontSize: 14, color: "#C8E600" }}
                   />
-                  <div style={{ fontSize: 13, color: icon === "check" ? "#FFFFFF" : "#777" }}>{text}</div>
+                  <div style={{ fontSize: 13, color: "#FFFFFF" }}>{text}</div>
                 </div>
               ))}
             </div>
