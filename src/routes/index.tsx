@@ -3030,7 +3030,7 @@ function Screen12Photo({
         kibbeNote: "Scoring…",
         rendering: true,
         imageFailed: false,
-        fromPhoto: true,
+        
       }));
       setItems(provisional);
       setPhase("ready");
