@@ -796,7 +796,22 @@ function App() {
       }
       break;
     }
-    case "12": content = <Screen12 wardrobeCount={wardrobe.length} onBack={() => goto("16")} onFlatlay={() => goto("13")} onSingle={() => goto("12s")} />; break;
+    case "12": content = <Screen12 wardrobeCount={wardrobe.length} onBack={() => goto("16")} onFlatlay={() => goto("13")} onSingle={() => goto("12s")} onPhotoOfSelf={() => goto("12p")} />; break;
+    case "12p": content = <Screen12Photo
+      colour={colour}
+      kibbe={kibbe}
+      wardrobeCount={wardrobe.length}
+      userKibbeType={kibbe?.type}
+      onCancel={() => goto("12")}
+      onAdded={(items) => {
+        const remaining = Math.max(0, 10 - wardrobe.length);
+        const toAdd = items.slice(0, remaining).map((it) => ({ ...it, rendering: !it.thumb && !it.imageFailed }));
+        if (toAdd.length === 0) { goto("16"); return; }
+        setWardrobe((w) => [...toAdd, ...w].slice(0, 10));
+        toast(`${toAdd.length} item${toAdd.length === 1 ? "" : "s"} added from your photo. Add more anytime.`, { duration: 3000 });
+        goto("16");
+      }}
+    />; break;
     case "12s": content = <Screen12Single colour={colour} kibbe={kibbe} onDone={(item) => {
       setWardrobe((w) => [item, ...w].slice(0, 10));
       goto("16");
