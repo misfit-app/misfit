@@ -2099,6 +2099,20 @@ function PaletteRow({
   );
 }
 
+function paletteSectionsForSeason(name: string | null | undefined, fallback?: StyleMeaning["palette"]): StyleMeaning["palette"] {
+  const colours = paletteForSeason(name, fallback ? [...fallback.hero, ...fallback.neutrals].slice(0, 6) : [], "style-meaning");
+
+  if (colours.length >= 6) {
+    return {
+      hero: colours.slice(0, 3),
+      neutrals: colours.slice(3, 6),
+      avoid: fallback?.avoid ?? [],
+    };
+  }
+
+  return fallback ?? { hero: [], neutrals: [], avoid: [] };
+}
+
 
 
 function KeywordPills({ items, dark }: { items: string[]; dark?: boolean }) {
@@ -2205,6 +2219,11 @@ function Screen08({
   onContinue: () => void;
   hideCta?: boolean;
 }) {
+  const primarySeason = normaliseSeason(meaning?.finalSeason || colour.season);
+  const alternateSeason = normaliseSeason(colour.alternateSeason);
+  const primaryPalette = paletteForSeason(primarySeason, colour.palette, "results-primary");
+  const alternatePalette = paletteForSeason(alternateSeason, colour.palette, "results-alternate");
+
   return (
     <div className="screen" style={{ padding: 0, minHeight: hideCta ? undefined : "100vh", display: "flex", flexDirection: "column" }}>
       {!hideCta && <div className="eyebrow" style={{ color: "var(--color-grey)", padding: "20px 20px 0" }}>Your results</div>}
@@ -2231,17 +2250,17 @@ function Screen08({
         </div>
         <div style={{ width: "50%", flexShrink: 0, flexGrow: 0, overflow: "hidden", background: "#fff", padding: 20, minHeight: "100%" }}>
           <div className="eyebrow light">Colour</div>
-          <div className="serif-italic" style={{ fontSize: 26, lineHeight: 1.1, marginTop: 10 }}>{colour.season}</div>
+          <div className="serif-italic" style={{ fontSize: 26, lineHeight: 1.1, marginTop: 10 }}>{primarySeason || colour.season}</div>
           {colour.confidence === "borderline" && colour.alternateSeason && (
             <>
               <div style={{ marginTop: 6, fontFamily: "var(--font-mono)", fontSize: 11, color: "#888" }}>or</div>
-              <div className="serif-italic" style={{ fontSize: 21, lineHeight: 1.1, marginTop: 4, color: "#888" }}>{colour.alternateSeason}</div>
+              <div className="serif-italic" style={{ fontSize: 21, lineHeight: 1.1, marginTop: 4, color: "#888" }}>{alternateSeason || colour.alternateSeason}</div>
             </>
           )}
           <div style={{ marginTop: 12 }}><ConfBadge c={colour.confidence} /></div>
           {colour.confidence === "borderline" && colour.alternateSeason && (
             <div style={{ marginTop: 12, fontSize: 11, color: "#555", lineHeight: 1.5, overflow: "hidden" }}>
-              Your features sit between {colour.season} and {colour.alternateSeason}. Both palettes are shown.
+              Your features sit between {primarySeason || colour.season} and {alternateSeason || colour.alternateSeason}. Both palettes are shown.
             </div>
           )}
           <div style={{ marginTop: 14, fontSize: 11, color: "#555", lineHeight: 1.5, overflow: "hidden" }}>
@@ -2250,14 +2269,14 @@ function Screen08({
           {meaning?.colourKeywords && <KeywordPills items={meaning.colourKeywords} />}
           {colour.confidence === "borderline" && colour.alternateSeason ? (
             <div style={{ marginTop: 14, display: "flex", flexDirection: "column", gap: 4 }}>
-              <PaletteRow label={abbrSeason(colour.season)} colours={colour.palette.slice(0, 4)} size={22} gap={4} />
-              {paletteForSeason(colour.alternateSeason).length > 0 && (
-                <PaletteRow label={abbrSeason(colour.alternateSeason)} colours={paletteForSeason(colour.alternateSeason).slice(0, 4)} size={22} gap={4} opacity={0.6} />
+              <PaletteRow label={abbrSeason(primarySeason || colour.season)} colours={primaryPalette.slice(0, 4)} size={22} gap={4} />
+              {alternatePalette.length > 0 && (
+                <PaletteRow label={abbrSeason(alternateSeason || colour.alternateSeason)} colours={alternatePalette.slice(0, 4)} size={22} gap={4} opacity={0.6} />
               )}
             </div>
           ) : (
             <div style={{ marginTop: 14, display: "flex", flexWrap: "nowrap", gap: 4 }}>
-              {colour.palette.slice(0, 5).map((c, i) => (
+              {primaryPalette.slice(0, 5).map((c, i) => (
                 <div key={`p-${i}-${c}`} style={{ width: 28, height: 28, background: c, border: "1px solid rgba(0,0,0,0.1)", flexShrink: 0 }} />
               ))}
             </div>
@@ -2280,6 +2299,8 @@ function Screen08({
 }
 
 function Screen09({ meaning, onContinue, hideCta = false }: { meaning: StyleMeaning; onContinue: () => void; hideCta?: boolean }) {
+  const seasonPalette = paletteSectionsForSeason(meaning.finalSeason, meaning.palette);
+
   return (
     <div className="screen" style={{ padding: 0 }}>
       <div style={{ background: "var(--color-dark)", color: "#fff", padding: "28px 20px 36px" }}>
@@ -2287,6 +2308,12 @@ function Screen09({ meaning, onContinue, hideCta = false }: { meaning: StyleMean
         <div className="serif-italic" style={{ fontSize: 26, lineHeight: 1.25, marginTop: 14 }}>
           “{meaning.headline}”
         </div>
+        {seasonPalette.hero.length > 0 && (
+          <div style={{ marginTop: 18, display: "flex", flexDirection: "column", gap: 8 }}>
+            <PaletteRow label="Hero" colours={seasonPalette.hero} size={20} gap={6} />
+            <PaletteRow label="Base" colours={seasonPalette.neutrals} size={20} gap={6} opacity={0.85} />
+          </div>
+        )}
       </div>
       <div style={{ padding: 22, flex: 1 }}>
         <div className="eyebrow light">Wear more of</div>
