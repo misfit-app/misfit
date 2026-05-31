@@ -869,33 +869,33 @@ function App() {
           }}
         />
       )}
-      {showNav && (
-        <a
-          href="https://tally.so/r/xXvdWr"
-          target="_blank"
-          rel="noopener noreferrer"
-          style={{
-            position: "fixed",
-            bottom: 84,
-            right: 20,
-            zIndex: 50,
-            background: "#0D0D0D",
-            color: "#C8E600",
-            fontFamily: '"Space Grotesk", sans-serif',
-            fontWeight: 700,
-            fontSize: 12,
-            letterSpacing: "0.08em",
-            textTransform: "uppercase",
-            padding: "10px 18px",
-            borderRadius: 999,
-            textDecoration: "none",
-            lineHeight: 1,
-            boxShadow: "0 2px 8px rgba(0,0,0,0.25)",
-          }}
-        >
-          feedback
-        </a>
-      )}
+      <a
+        href="https://tally.so/r/xXvdWr"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="feedback-tab"
+        style={{
+          position: "fixed",
+          bottom: showNav ? "55%" : "50%",
+          left: 0,
+          zIndex: 9999,
+          background: "#C8E600",
+          color: "#0D0D0D",
+          fontFamily: '"Space Mono", monospace',
+          fontWeight: 700,
+          fontSize: 9,
+          letterSpacing: "0.1em",
+          textTransform: "uppercase",
+          padding: "7px 14px",
+          borderRadius: 0,
+          textDecoration: "none",
+          lineHeight: 1,
+          transform: "translateY(50%) rotate(-90deg)",
+          transformOrigin: "left center",
+        }}
+      >
+        FEEDBACK
+      </a>
       {hydrated && showEmailSheet && (
         <EmailCaptureSheet onClose={dismissEmailSheet} />
       )}
