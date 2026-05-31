@@ -178,7 +178,7 @@ textarea {
   background: #fff;
   border-top: 1px solid #e5e5e0;
   display: flex;
-  z-index: 20;
+  z-index: 9999;
 }
 .bottom-nav button {
   flex: 1;
