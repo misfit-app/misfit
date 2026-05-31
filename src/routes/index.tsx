@@ -2486,6 +2486,12 @@ function ScreenPhotoInterstitial({
       <div style={{ fontFamily: "var(--font-main)", fontSize: 13, color: "#888" }}>
         We detected these pieces from your photo. Want to add them?
       </div>
+      {note && (
+        <div style={{ marginTop: 10, fontFamily: "var(--font-main)", fontSize: 12, color: "#FFC107" }}>
+          {note}
+        </div>
+      )}
+
 
       {allRemoved ? (
         <div style={{ marginTop: 32, color: "#888", fontSize: 13, textAlign: "center" }}>
