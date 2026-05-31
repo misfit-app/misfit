@@ -287,6 +287,13 @@ function App() {
   const hydrated = useHydrated();
   const [screen, setScreen] = useState<Screen>("01");
   const [navTab, setNavTab] = useState<"wardrobe" | "outfits" | "results" | "profile">("wardrobe");
+  const [showOutfitsToast, setShowOutfitsToast] = useState(false);
+  const [hasSeenOutfitsToast, setHasSeenOutfitsToast] = useState(false);
+  useEffect(() => {
+    if (!showOutfitsToast) return;
+    const t = setTimeout(() => setShowOutfitsToast(false), 2500);
+    return () => clearTimeout(t);
+  }, [showOutfitsToast]);
   const [hasCompletedOnboarding, setHasCompletedOnboarding] = useState(false);
   const [userGender, setUserGender] = useState<UserGender | null>(null);
 
