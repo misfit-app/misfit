@@ -907,7 +907,12 @@ function App() {
             if (t === "wardrobe") goto(wardrobe.length === 0 ? "11" : "16");
             else if (t === "results") goto("results");
             else if (t === "profile") goto("17");
-            else if (t === "outfits") toast("Outfits — coming soon.");
+            else if (t === "outfits") {
+              if (!hasSeenOutfitsToast) {
+                setShowOutfitsToast(true);
+                setHasSeenOutfitsToast(true);
+              }
+            }
           }}
         />
       )}
