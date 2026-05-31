@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 type Body = {
-  imageBase64: string; // raw base64 PNG (no data: prefix)
+  imageBase64?: string; // raw base64 PNG (no data: prefix). If omitted, text-to-image is used.
   prompt: string;
   itemName?: string;
 };
