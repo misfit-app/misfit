@@ -2545,6 +2545,12 @@ function ScreenPhotoInterstitial({
               tone === "match" ? { background: "#f0f9d0", color: "#3a5200" }
               : tone === "adjacent" ? { background: "#fff3c0", color: "#7a5500" }
               : { background: "#2a2a2a", color: "#bbb" };
+            const isScoring = !it.scored;
+            const paletteBadgeStyle = isScoring
+              ? { background: "#2a2a2a", color: "#bbb" }
+              : it.paletteScore >= 75 ? { background: "#f0f9d0", color: "#3a5200" }
+              : it.paletteScore >= 40 ? { background: "#fff3c0", color: "#7a5500" }
+              : { background: "#2a2a2a", color: "#bbb" };
             return (
               <div key={it.id} style={{ background: "#1A1A1A", border: "1px solid #2a2a2a", padding: 10, position: "relative" }}>
                 <button
@@ -2567,12 +2573,17 @@ function ScreenPhotoInterstitial({
                   )}
                 </div>
                 <div style={{ fontSize: 12, marginTop: 8, fontWeight: 600, color: "#F0F0EB" }}>{it.colour} {it.garmentType || it.category}</div>
-                <div style={{ display: "flex", gap: 4, marginTop: 6, flexWrap: "wrap" }}>
-                  <span style={{ fontSize: 10, padding: "2px 6px", background: it.paletteScore >= 75 ? "#f0f9d0" : "#2a2a2a", color: it.paletteScore >= 75 ? "#3a5500" : "#bbb", fontWeight: 700 }}>
-                    {it.paletteScore ? `${it.paletteScore}%` : "…"}
+                <div style={{ display: "flex", gap: 4, marginTop: 6, flexWrap: "wrap", alignItems: "center" }}>
+                  <span style={{ fontSize: 10, padding: "2px 6px", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 4, ...paletteBadgeStyle }}>
+                    {isScoring ? (
+                      <>
+                        <span className="animate-pulse" style={{ width: 6, height: 6, borderRadius: "50%", background: "#bbb", display: "inline-block" }} />
+                        Scoring…
+                      </>
+                    ) : `${it.paletteScore}%`}
                   </span>
                   <span style={{ fontSize: 10, padding: "2px 6px", fontWeight: 700, ...kibbeBadgeStyle }}>
-                    {it.kibbeMatch || "—"}
+                    {isScoring ? "…" : (it.kibbeMatch || "—")}
                   </span>
                 </div>
               </div>
