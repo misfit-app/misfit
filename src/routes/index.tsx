@@ -2078,6 +2078,11 @@ function fallbackDesc(primary: string | undefined | null, secondary: string | un
 
 function ScreenMeaningLoading({ hasMeaning, loading, onContinue }: { hasMeaning: boolean; loading: boolean; onContinue: () => void }) {
   const [pct, setPct] = useState(8);
+  const [elapsed, setElapsed] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setElapsed((s) => s + 1), 1000);
+    return () => clearInterval(t);
+  }, []);
   const startedRef = useRef(false);
   useEffect(() => {
     if (loading) startedRef.current = true;
