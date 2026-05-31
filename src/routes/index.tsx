@@ -3770,6 +3770,9 @@ function Screen17({
 }) {
   const avg = wardrobe.length ? Math.round(wardrobe.reduce((s, i) => s + i.paletteScore, 0) / wardrobe.length) : 0;
   const above = wardrobe.filter((i) => i.paletteScore >= 75).length;
+  const profileSeason = normaliseSeason(colour.season);
+  const profilePalette = paletteForSeason(profileSeason, colour.palette, "profile");
+
   return (
     <div className="screen has-nav">
       <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700 }}>Profile</h1>
@@ -3777,7 +3780,12 @@ function Screen17({
         <div style={{ background: "#fff", padding: 14, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div>
             <div className="eyebrow light">Colour season</div>
-            <div style={{ fontWeight: 700, marginTop: 4 }}>{colour.season}</div>
+            <div style={{ fontWeight: 700, marginTop: 4 }}>{profileSeason || colour.season}</div>
+            {profilePalette.length > 0 && (
+              <div style={{ marginTop: 10 }}>
+                <PaletteRow label="" colours={profilePalette.slice(0, 6)} size={16} gap={4} />
+              </div>
+            )}
           </div>
           <ConfBadge c={colour.confidence} />
         </div>
