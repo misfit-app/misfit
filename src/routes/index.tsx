@@ -152,6 +152,21 @@ const KIBBE_ADJACENT: Record<string, string[]> = {
   "Dramatic": ["Soft Dramatic", "Dramatic Classic"],
   "Gamine": ["Soft Gamine", "Flamboyant Gamine"],
 };
+
+// Snap each RGB channel to the nearest multiple of 16 so near-identical
+// detected colours collapse to a single representative hex before scoring.
+// Prevents the model from returning different palette scores for visually
+// identical colours due to minor detection variance.
+function normaliseHex(hex: string): string {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex || "");
+  if (!m) return hex;
+  const n = parseInt(m[1], 16);
+  const snap = (v: number) => Math.min(255, Math.round(v / 16) * 16);
+  const r = snap((n >> 16) & 0xff);
+  const g = snap((n >> 8) & 0xff);
+  const b = snap(n & 0xff);
+  return "#" + [r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("").toUpperCase();
+}
 function kibbeMatchTone(userType: string | undefined, itemMatch: string): "match" | "adjacent" | "conflict" {
   if (!userType || !itemMatch) return "conflict";
   const u = userType.trim();
