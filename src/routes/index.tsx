@@ -2505,11 +2505,19 @@ function ScreenPhotoInterstitial({
                   aria-label="Remove"
                   style={{ position: "absolute", top: 4, right: 6, fontSize: 16, color: "#F0F0EB", background: "rgba(0,0,0,0.6)", width: 22, height: 22, borderRadius: "50%", zIndex: 2 }}
                 >×</button>
-                <div style={{ background: it.colourHex || "#444", aspectRatio: "3 / 4", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                  <i
-                    className={`ti ${it.category.toLowerCase().includes("dress") ? "ti-dress" : "ti-shirt"}`}
-                    style={{ fontSize: 48, color: "#fff", opacity: 0.95 }}
-                  />
+                <div style={{ background: it.colourHex || "#444", aspectRatio: "3 / 4", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", position: "relative" }}>
+                  {it.thumb && !it.imageFailed ? (
+                    <img
+                      src={it.thumb}
+                      alt={`${it.colour} ${it.garmentType || it.category}`}
+                      style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+                    />
+                  ) : (
+                    <i
+                      className={`ti ${it.category.toLowerCase().includes("dress") ? "ti-dress" : "ti-shirt"}${it.rendering ? " animate-pulse" : ""}`}
+                      style={{ fontSize: 48, color: "#fff", opacity: 0.95 }}
+                    />
+                  )}
                 </div>
                 <div style={{ fontSize: 12, marginTop: 8, fontWeight: 600, color: "#F0F0EB" }}>{it.colour} {it.garmentType || it.category}</div>
                 <div style={{ display: "flex", gap: 4, marginTop: 6, flexWrap: "wrap" }}>
