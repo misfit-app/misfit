@@ -510,12 +510,39 @@ function App() {
         kibbeMatch: "—",
         paletteNote: "Scoring…",
         kibbeNote: "Scoring…",
-        rendering: false,
+        rendering: true,
         imageFailed: false,
         fromPhoto: true,
       }));
       setDetectedItems(provisional);
       setDetectionStatus("ready");
+
+      // Kick off text-to-image generation for each detected item (no crop available)
+      provisional.forEach((item) => {
+        console.log("[outfit-detection] Generating image for:", item.garmentType, item.colour);
+        const prompt = `Professional fashion e-commerce product photo of a ${(item.colour || "neutral").toLowerCase()} ${(item.garmentType || item.category || "garment").toLowerCase()}. Clean white background. Soft even studio lighting. No model, no hanger. Centred, fills the frame. Photorealistic, high resolution.`;
+        void fetch("/api/generate-product-image", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ prompt, itemName: `${item.colour} ${item.garmentType}` }),
+        })
+          .then(async (r) => {
+            if (!r.ok) throw new Error(`status ${r.status}`);
+            return r.json() as Promise<{ dataUrl?: string }>;
+          })
+          .then((data) => {
+            if (!data.dataUrl) throw new Error("no dataUrl");
+            setDetectedItems((prev) => prev.map((it) =>
+              it.id === item.id ? { ...it, thumb: data.dataUrl!, rendering: false, imageFailed: false } : it,
+            ));
+          })
+          .catch((e) => {
+            console.warn("[outfit-detection] image gen failed", e);
+            setDetectedItems((prev) => prev.map((it) =>
+              it.id === item.id ? { ...it, rendering: false, imageFailed: true } : it,
+            ));
+          });
+      });
     } catch (e) {
       console.warn("[outfit detection] failed", e);
       setDetectionStatus("failed");
