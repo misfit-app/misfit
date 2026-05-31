@@ -190,7 +190,9 @@ Use the specific garmentType to inform your Kibbe assessment. Examples:
 - wool coat, trench coat, button shirt → naturally suit Classic, Dramatic Classic, Soft Classic
 A garment's structure, silhouette and fabric weight are the primary Kibbe signals — always factor the garmentType into your kibbeMatch.
 
-Be specific in paletteNote and kibbeNote — explain exactly why in one short sentence each.`;
+Be specific in paletteNote and kibbeNote — explain exactly why in one short sentence each.
+
+If no image is provided, score the item based on the colour and garment type description alone. Be honest that this is an estimate without seeing the actual item — reflect this in your paletteNote and kibbeNote.`;
 
 // ──────────────────────────────────────────────────────────────────────────
 // API helper
