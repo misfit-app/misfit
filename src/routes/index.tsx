@@ -287,6 +287,13 @@ function App() {
   const hydrated = useHydrated();
   const [screen, setScreen] = useState<Screen>("01");
   const [navTab, setNavTab] = useState<"wardrobe" | "outfits" | "results" | "profile">("wardrobe");
+  const [showOutfitsToast, setShowOutfitsToast] = useState(false);
+  const [hasSeenOutfitsToast, setHasSeenOutfitsToast] = useState(false);
+  useEffect(() => {
+    if (!showOutfitsToast) return;
+    const t = setTimeout(() => setShowOutfitsToast(false), 2500);
+    return () => clearTimeout(t);
+  }, [showOutfitsToast]);
   const [hasCompletedOnboarding, setHasCompletedOnboarding] = useState(false);
   const [userGender, setUserGender] = useState<UserGender | null>(null);
 
@@ -680,7 +687,7 @@ function App() {
       if (kibbeCorrected) setKibbe(workingKibbe);
 
       const m = await callClaude<StyleMeaning>({
-        system: `You are a personal stylist expert in colour theory and Kibbe body typing. The user has confirmed/corrected the underlying feature readings. FIRST, re-determine the final colour season and final Kibbe type using the CONFIRMED features (not the original AI guesses) — return them as finalSeason and finalType. THEN write a personalised style narrative grounded in those confirmed features. Return ONLY valid JSON, no other text:\n{\n  "finalSeason": string,\n  "finalType": string,\n  "headline": string,\n  "palette": { "hero": [3 hex codes], "neutrals": [3 hex codes], "avoid": [2 hex codes] },\n  "silhouette": { "lines": string, "fabrics": string, "avoid": string },\n  "narrative": string,\n  "wearMore": [3 strings],\n  "avoid": [2 strings],\n  "kibbeDescription": string (MAX 2 short sentences, STRICTLY UNDER 30 WORDS TOTAL: what the type means + its key clothing principle),\n  "colourDescription": string (MAX 2 short sentences, STRICTLY UNDER 30 WORDS TOTAL: what the season means + its key palette characteristic),\n  "kibbeKeywords": [2 single-word tags],\n  "colourKeywords": [2 single-word tags]\n}`,
+        system: `You are a personal stylist expert in colour theory and Kibbe body typing. The user has confirmed/corrected the underlying feature readings. FIRST, re-determine the final colour season and final Kibbe type using the CONFIRMED features (not the original AI guesses) — return them as finalSeason and finalType. THEN write a personalised style narrative grounded in those confirmed features.\n\nPALETTE ACCURACY: When returning palette hex codes, use these verified season palettes as reference. Never return warm or saturated colours for cool/muted seasons. Always return palette colours that accurately represent the season's temperature (cool vs warm) and saturation (muted vs bright).\n- True Summer (cool, muted): #8FA3B1 dusty blue-grey, #B8A9C9 soft mauve, #C4A4B0 dusty rose, #9AABB8 grey-blue, #B5C4CC pale steel blue, #A896A8 muted purple-grey\n- Soft Summer (cool, very muted): #A89BAE muted lavender, #B8A9A9 dusty pink, #9BA8A8 grey-sage, #C4B8C0 soft mauve, #8A9BAA blue-grey, #B0A8B8 dusty lilac\n- True Winter (cool, saturated): #1A1A2E deep navy, #C41E3A true red, #2E4057 slate blue, #8B0000 deep burgundy, #1C7C54 emerald, #CCCCCC cool grey\n- Bright Winter (cool, bright): #FF0066 hot pink, #0047AB cobalt, #FF3300 true red, #00CED1 bright teal, #FFD700 clear yellow, #FFFFFF pure white\n- Soft Autumn (warm, muted): #B87333 copper, #C4956A warm tan, #8B6914 golden brown, #A0785A warm terracotta, #6B4226 deep brown, #D4A76A camel\n- Warm Autumn (warm, rich): #8B4513 saddle brown, #CD853F peru, #556B2F dark olive, #8B7355 warm taupe, #A0522D sienna, #BDB76B dark khaki\n\nReturn ONLY valid JSON, no other text:\n{\n  "finalSeason": string,\n  "finalType": string,\n  "headline": string,\n  "palette": { "hero": [3 hex codes], "neutrals": [3 hex codes], "avoid": [2 hex codes] },\n  "silhouette": { "lines": string, "fabrics": string, "avoid": string },\n  "narrative": string,\n  "wearMore": [3 strings],\n  "avoid": [2 strings],\n  "kibbeDescription": string (MAX 2 short sentences, STRICTLY UNDER 30 WORDS TOTAL: what the type means + its key clothing principle),\n  "colourDescription": string (MAX 2 short sentences, STRICTLY UNDER 30 WORDS TOTAL: what the season means + its key palette characteristic),\n  "kibbeKeywords": [2 single-word tags],\n  "colourKeywords": [2 single-word tags]\n}`,
         user: `Colour season: ${workingColour.season} (confidence: ${workingColour.confidence}). Confirmed features: skin undertone ${finalColourFeatures.skinUndertone}, eye colour ${finalColourFeatures.eyeColour}, hair colour ${finalColourFeatures.hairColour}. Kibbe type: ${workingKibbe.type} (confidence: ${workingKibbe.confidence}). Confirmed features: bone structure ${finalKibbeFeatures.boneStructure}, body flesh ${finalKibbeFeatures.bodyFlesh}, vertical line ${finalKibbeFeatures.verticalLine}. Generate style meaning based on these confirmed values.`,
       });
       setMeaning(m);
@@ -865,7 +872,7 @@ function App() {
       setPendingItems([]);
       goto("16");
     }} />; break;
-    case "17": content = colour && kibbe ? <Screen17 colour={colour} kibbe={kibbe} wardrobe={wardrobe} onRetakeColour={() => { setColourKnown(false); goto("04b"); }} onRetakeKibbe={() => { setKibbeKnown(false); goto("04c"); }} /> : null; break;
+    case "17": content = colour && kibbe ? <Screen17 colour={colour} kibbe={kibbe} wardrobe={wardrobe} onRetakeColour={() => { setColourKnown(false); setKibbeKnown(true); goto("04c"); }} onRetakeKibbe={() => { setKibbeKnown(false); setColourKnown(true); goto("04b"); }} /> : null; break;
     case "results":
       content = (
         <ScreenResults
@@ -900,7 +907,12 @@ function App() {
             if (t === "wardrobe") goto(wardrobe.length === 0 ? "11" : "16");
             else if (t === "results") goto("results");
             else if (t === "profile") goto("17");
-            else if (t === "outfits") toast("Outfits — coming soon.");
+            else if (t === "outfits") {
+              if (!hasSeenOutfitsToast) {
+                setShowOutfitsToast(true);
+                setHasSeenOutfitsToast(true);
+              }
+            }
           }}
         />
       )}
@@ -931,6 +943,38 @@ function App() {
       >
         FEEDBACK
       </a>
+      {showOutfitsToast && (
+        <div
+          role="status"
+          style={{
+            position: "fixed",
+            left: "50%",
+            bottom: 70,
+            transform: "translateX(-50%)",
+            zIndex: 50,
+            background: "#1A1A1A",
+            color: "#F0F0EB",
+            fontFamily: '"Space Mono", monospace',
+            fontSize: 11,
+            letterSpacing: "0.06em",
+            padding: "10px 14px",
+            display: "flex",
+            alignItems: "center",
+            gap: 10,
+            maxWidth: "calc(100% - 32px)",
+            boxShadow: "0 6px 24px rgba(0,0,0,0.35)",
+          }}
+        >
+          <span>Outfits — coming soon.</span>
+          <button
+            onClick={() => setShowOutfitsToast(false)}
+            aria-label="Dismiss"
+            style={{ color: "#888", fontSize: 16, lineHeight: 1, padding: 0 }}
+          >
+            ×
+          </button>
+        </div>
+      )}
       {hydrated && showEmailSheet && (
         <EmailCaptureSheet onClose={dismissEmailSheet} />
       )}
@@ -1229,8 +1273,8 @@ function Screen02({ onNext }: { onNext: () => void }) {
   const privacy: [string, string][] = [
     ["check", "Deleted immediately after analysis."],
     ["check", "We store your results, not photos."],
-    ["x", "Never used to train AI without consent."],
-    ["x", "Never sold or shared."],
+    ["check", "Never used to train AI without consent."],
+    ["check", "Never sold or shared."],
   ];
   return (
     <div
@@ -1354,10 +1398,10 @@ function Screen02({ onNext }: { onNext: () => void }) {
                   }}
                 >
                   <i
-                    className={`ti ti-${icon}`}
-                    style={{ fontSize: 14, color: icon === "check" ? "#C8E600" : "#555" }}
+                    className="ti ti-check"
+                    style={{ fontSize: 14, color: "#C8E600" }}
                   />
-                  <div style={{ fontSize: 13, color: icon === "check" ? "#FFFFFF" : "#777" }}>{text}</div>
+                  <div style={{ fontSize: 13, color: "#FFFFFF" }}>{text}</div>
                 </div>
               ))}
             </div>
@@ -1976,13 +2020,15 @@ const SEASON_PALETTES: Record<string, string[]> = {
   "Bright Spring": ["#FF6F61", "#FFB400", "#00B4D8", "#06D6A0", "#EF476F", "#FFD166"],
   "Light Summer": ["#D8E2DC", "#FFE5D9", "#FFCAD4", "#F4ACB7", "#9D8189", "#BDE0FE"],
   "Cool Summer": ["#A7C7E7", "#C9ADA7", "#B5838D", "#6D6875", "#9DB4C0", "#E5E5E5"],
-  "Soft Summer": ["#A9A9A9", "#B0A8B9", "#C9ADA7", "#9CAFB7", "#B8B5A1", "#D6CFCB"],
-  "Soft Autumn": ["#C9A66B", "#A47148", "#8A6E47", "#6E8B3D", "#C2956B", "#B5A28C"],
-  "Warm Autumn": ["#8B4513", "#CD853F", "#D2691E", "#556B2F", "#A0522D", "#DAA520"],
+  "Soft Summer": ["#A89BAE", "#B8A9A9", "#9BA8A8", "#C4B8C0", "#8A9BAA", "#B0A8B8"],
+  "True Summer": ["#8FA3B1", "#B8A9C9", "#C4A4B0", "#9AABB8", "#B5C4CC", "#A896A8"],
+  "Soft Autumn": ["#B87333", "#C4956A", "#8B6914", "#A0785A", "#6B4226", "#D4A76A"],
+  "Warm Autumn": ["#8B4513", "#CD853F", "#556B2F", "#8B7355", "#A0522D", "#BDB76B"],
   "Deep Autumn": ["#5C2018", "#7B3F00", "#3E2723", "#4E342E", "#6D4C41", "#A04000"],
   "Cool Winter": ["#0B132B", "#1C2541", "#3A506B", "#5BC0BE", "#FFFFFF", "#9B2335"],
   "Deep Winter": ["#0D0D0D", "#1A1A2E", "#16213E", "#0F3460", "#C9A84C", "#E94560"],
-  "Bright Winter": ["#000000", "#FFFFFF", "#E63946", "#1D3557", "#FFD60A", "#06AED5"],
+  "True Winter": ["#1A1A2E", "#C41E3A", "#2E4057", "#8B0000", "#1C7C54", "#CCCCCC"],
+  "Bright Winter": ["#FF0066", "#0047AB", "#FF3300", "#00CED1", "#FFD700", "#FFFFFF"],
 };
 
 function paletteForSeason(name: string | null | undefined): string[] {
@@ -2076,6 +2122,11 @@ function fallbackDesc(primary: string | undefined | null, secondary: string | un
 
 function ScreenMeaningLoading({ hasMeaning, loading, onContinue }: { hasMeaning: boolean; loading: boolean; onContinue: () => void }) {
   const [pct, setPct] = useState(8);
+  const [elapsed, setElapsed] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setElapsed((s) => s + 1), 1000);
+    return () => clearInterval(t);
+  }, []);
   const startedRef = useRef(false);
   useEffect(() => {
     if (loading) startedRef.current = true;
@@ -2108,7 +2159,7 @@ function ScreenMeaningLoading({ hasMeaning, loading, onContinue }: { hasMeaning:
           <div style={{ fontSize: 12, color: "var(--color-grey)", marginTop: 8 }}>Personalising your colour & silhouette guidance</div>
         </div>
       </div>
-      <div style={{ marginTop: 24, color: "#666", fontSize: 12, textAlign: "center" }}>~5 seconds</div>
+      <div style={{ marginTop: 24, fontFamily: "var(--font-mono)", color: "#555", fontSize: 9, textAlign: "center", letterSpacing: "0.1em", textTransform: "uppercase" }}>Analysing… {elapsed}s</div>
     </div>
   );
 }
