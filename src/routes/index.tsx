@@ -2853,6 +2853,17 @@ function Screen12({ onFlatlay, onSingle, onPhotoOfSelf, onBack, wardrobeCount }:
           <i className="ti ti-arrow-right" style={{ fontSize: 18 }} />
         </button>
         <button
+          onClick={onPhotoOfSelf}
+          style={{ background: "#fff", border: "1px solid #ececeb", padding: 18, display: "flex", alignItems: "center", gap: 14, textAlign: "left" }}
+        >
+          <i className="ti ti-user" style={{ fontSize: 26, color: "#0D0D0D" }} />
+          <div style={{ flex: 1 }}>
+            <div style={{ fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 13, color: "#0D0D0D" }}>Photo of yourself</div>
+            <div style={{ fontFamily: "var(--font-main)", fontSize: 11, color: "#555" }}>Upload any photo — we’ll detect what you’re wearing</div>
+          </div>
+          <i className="ti ti-arrow-right" style={{ fontSize: 18, color: "#888" }} />
+        </button>
+        <button
           onClick={onSingle}
           style={{ background: "#fff", border: "1px solid #ececeb", padding: 18, display: "flex", alignItems: "center", gap: 14, textAlign: "left" }}
         >
