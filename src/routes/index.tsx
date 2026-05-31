@@ -366,7 +366,7 @@ function App() {
         eyeColour: "Hazel green",
         hairColour: "Warm medium brown",
       },
-      palette: ["#c9a47a", "#8a6a48", "#5b4a36", "#d8c2a8", "#6e7d52", "#a3856b"],
+      palette: paletteForSeason("Soft Autumn", ["#c9a47a", "#8a6a48", "#5b4a36", "#d8c2a8", "#6e7d52", "#a3856b"], "returning-user"),
       reasoning: "Returning user — saved profile.",
     };
     const mockKibbe: KibbeResult = {
@@ -446,7 +446,7 @@ function App() {
             confidence: "clear" as const,
             alternateSeason: null,
             features: { skinUndertone: "—", eyeColour: "—", hairColour: "—" },
-            palette: ["#d8c2a8", "#a87560", "#5b3a2e", "#e8d5c0", "#3a2820", "#c89a7a"],
+            palette: paletteForSeason(knownSeason, ["#d8c2a8", "#a87560", "#5b3a2e", "#e8d5c0", "#3a2820", "#c89a7a"], "known-season"),
             reasoning: "User-provided.",
           }),
         );
@@ -486,10 +486,16 @@ function App() {
         );
       }
       const [c, k] = (await Promise.all(tasks)) as [ColourResult, KibbeResult];
-      setColour(c);
+      const resolvedColour = {
+        ...c,
+        season: normaliseSeason(c.season) || c.season,
+        alternateSeason: c.alternateSeason ? normaliseSeason(c.alternateSeason) : c.alternateSeason,
+        palette: paletteForSeason(c.season, c.palette, "analysis-result"),
+      };
+      setColour(resolvedColour);
       setKibbe(k);
       if (fullbody && !kibbeKnown) void startOutfitDetection(fullbody);
-      routeAfterAnalysis(c, k);
+      routeAfterAnalysis(resolvedColour, k);
     } catch (e) {
       const msg = (e as Error).message || "Unknown error";
       toast(msg.slice(0, 100), {
@@ -787,7 +793,7 @@ function App() {
               confidence: "clear",
               alternateSeason: null,
               features: { skinUndertone: "—", eyeColour: "—", hairColour: "—" },
-              palette: ["#d8c2a8", "#a87560", "#5b3a2e", "#e8d5c0", "#3a2820", "#c89a7a"],
+              palette: paletteForSeason(knownSeason, ["#d8c2a8", "#a87560", "#5b3a2e", "#e8d5c0", "#3a2820", "#c89a7a"], "known-season-skip"),
               reasoning: "User-provided.",
             };
             const k: KibbeResult = {
