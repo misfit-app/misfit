@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 type Body = {
-  imageBase64: string; // raw base64 PNG (no data: prefix)
+  imageBase64?: string; // raw base64 PNG (no data: prefix). If omitted, text-to-image is used.
   prompt: string;
   itemName?: string;
 };
@@ -73,6 +73,8 @@ export const Route = createFileRoute("/api/generate-product-image")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        console.log("[generate-product-image] Key available:", !!process.env.OPENAI_API_KEY);
+        console.log("[generate-product-image] Key prefix:", process.env.OPENAI_API_KEY?.substring(0, 7));
         const apiKey = process.env.OPENAI_API_KEY?.trim();
         if (!apiKey || !apiKey.startsWith("sk-")) {
           console.error("[generate-product-image] OPENAI_API_KEY is missing or does not start with sk-");
@@ -93,24 +95,10 @@ export const Route = createFileRoute("/api/generate-product-image")({
         }
 
         console.log(
-          `[generate-product-image] ${body.itemName || "(unnamed)"} @ ${new Date().toISOString()}`,
+          `[generate-product-image] ${body.itemName || "(unnamed)"} mode=${body.imageBase64 ? "edit" : "generate"} @ ${new Date().toISOString()}`,
         );
 
-        // Decode base64 -> bytes
-        let bytes: Uint8Array;
-        try {
-          const bin = atob(body.imageBase64);
-          bytes = new Uint8Array(bin.length);
-          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-        } catch {
-          return new Response(JSON.stringify({ error: "Invalid base64 image" }), {
-            status: 400,
-            headers: { "content-type": "application/json" },
-          });
-        }
-
         // Multipart text fields in this runtime must be ByteString-safe.
-        // Normalize first, then force plain ASCII so prompt punctuation cannot crash fetch.
         const safePrompt = toByteStringSafe(body.prompt || "");
 
         if (!safePrompt || hasNonByteStringChars(safePrompt)) {
@@ -124,35 +112,75 @@ export const Route = createFileRoute("/api/generate-product-image")({
           console.warn("[generate-product-image] prompt sanitized before upload");
         }
 
-        const boundary = `----lovable-${crypto.randomUUID()}`;
-        const multipartBody = buildMultipartBody(
-          {
-            model: "gpt-image-1",
-            prompt: safePrompt,
-            size: "1024x1024",
-            quality: "medium",
-          },
-          bytes,
-          boundary,
-        );
-        const requestBytes = new Uint8Array(multipartBody);
-
         let res: Response;
-        try {
-          res = await fetch("https://api.openai.com/v1/images/edits", {
-            method: "POST",
-            headers: {
-              Authorization: `Bearer ${apiKey}`,
-              "Content-Type": `multipart/form-data; boundary=${boundary}`,
+
+        if (body.imageBase64) {
+          // Decode base64 -> bytes for image edit
+          let bytes: Uint8Array;
+          try {
+            const bin = atob(body.imageBase64);
+            bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          } catch {
+            return new Response(JSON.stringify({ error: "Invalid base64 image" }), {
+              status: 400,
+              headers: { "content-type": "application/json" },
+            });
+          }
+
+          const boundary = `----lovable-${crypto.randomUUID()}`;
+          const multipartBody = buildMultipartBody(
+            {
+              model: "gpt-image-1",
+              prompt: safePrompt,
+              size: "1024x1024",
+              quality: "medium",
             },
-            body: new Blob([requestBytes.buffer], { type: `multipart/form-data; boundary=${boundary}` }),
-          });
-        } catch (e) {
-          console.error("[generate-product-image] fetch threw", e);
-          return new Response(
-            JSON.stringify({ error: `Network error: ${(e as Error).message}` }),
-            { status: 502, headers: { "content-type": "application/json" } },
+            bytes,
+            boundary,
           );
+          const requestBytes = new Uint8Array(multipartBody);
+
+          try {
+            res = await fetch("https://api.openai.com/v1/images/edits", {
+              method: "POST",
+              headers: {
+                Authorization: `Bearer ${apiKey}`,
+                "Content-Type": `multipart/form-data; boundary=${boundary}`,
+              },
+              body: new Blob([requestBytes.buffer], { type: `multipart/form-data; boundary=${boundary}` }),
+            });
+          } catch (e) {
+            console.error("[generate-product-image] fetch threw", e);
+            return new Response(
+              JSON.stringify({ error: `Network error: ${(e as Error).message}` }),
+              { status: 502, headers: { "content-type": "application/json" } },
+            );
+          }
+        } else {
+          // Text-to-image generation
+          try {
+            res = await fetch("https://api.openai.com/v1/images/generations", {
+              method: "POST",
+              headers: {
+                Authorization: `Bearer ${apiKey}`,
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({
+                model: "gpt-image-1",
+                prompt: safePrompt,
+                size: "1024x1024",
+                quality: "medium",
+                n: 1,
+              }),
+            });
+          } catch (e) {
+            console.error("[generate-product-image] fetch threw", e);
+            return new Response(
+              JSON.stringify({ error: `Network error: ${(e as Error).message}` }),
+              { status: 502, headers: { "content-type": "application/json" } },
+            );
+          }
         }
 
         if (!res.ok) {

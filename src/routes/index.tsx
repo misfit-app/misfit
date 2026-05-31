@@ -510,12 +510,39 @@ function App() {
         kibbeMatch: "—",
         paletteNote: "Scoring…",
         kibbeNote: "Scoring…",
-        rendering: false,
+        rendering: true,
         imageFailed: false,
         fromPhoto: true,
       }));
       setDetectedItems(provisional);
       setDetectionStatus("ready");
+
+      // Kick off text-to-image generation for each detected item (no crop available)
+      provisional.forEach((item) => {
+        console.log("[outfit-detection] Generating image for:", item.garmentType, item.colour);
+        const prompt = `Professional fashion e-commerce product photo of a ${(item.colour || "neutral").toLowerCase()} ${(item.garmentType || item.category || "garment").toLowerCase()}. Clean white background. Soft even studio lighting. No model, no hanger. Centred, fills the frame. Photorealistic, high resolution.`;
+        void fetch("/api/generate-product-image", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ prompt, itemName: `${item.colour} ${item.garmentType}` }),
+        })
+          .then(async (r) => {
+            if (!r.ok) throw new Error(`status ${r.status}`);
+            return r.json() as Promise<{ dataUrl?: string }>;
+          })
+          .then((data) => {
+            if (!data.dataUrl) throw new Error("no dataUrl");
+            setDetectedItems((prev) => prev.map((it) =>
+              it.id === item.id ? { ...it, thumb: data.dataUrl!, rendering: false, imageFailed: false } : it,
+            ));
+          })
+          .catch((e) => {
+            console.warn("[outfit-detection] image gen failed", e);
+            setDetectedItems((prev) => prev.map((it) =>
+              it.id === item.id ? { ...it, rendering: false, imageFailed: true } : it,
+            ));
+          });
+      });
     } catch (e) {
       console.warn("[outfit detection] failed", e);
       setDetectionStatus("failed");
@@ -754,7 +781,7 @@ function App() {
             onTimeout={() => { setPhotoInterstitialDone(true); }}
             onSkip={() => { setPhotoInterstitialDone(true); setDetectedItems([]); }}
             onAdd={() => {
-              const toAdd = detectedItems.slice(0, 10).map((it) => ({ ...it, rendering: true }));
+              const toAdd = detectedItems.slice(0, 10).map((it) => ({ ...it, rendering: !it.thumb && !it.imageFailed }));
               if (toAdd.length === 0) { setPhotoInterstitialDone(true); return; }
               setWardrobe((w) => [...toAdd, ...w].slice(0, 10));
               setPhotoInterstitialDone(true);
@@ -2478,11 +2505,19 @@ function ScreenPhotoInterstitial({
                   aria-label="Remove"
                   style={{ position: "absolute", top: 4, right: 6, fontSize: 16, color: "#F0F0EB", background: "rgba(0,0,0,0.6)", width: 22, height: 22, borderRadius: "50%", zIndex: 2 }}
                 >×</button>
-                <div style={{ background: it.colourHex || "#444", aspectRatio: "3 / 4", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                  <i
-                    className={`ti ${it.category.toLowerCase().includes("dress") ? "ti-dress" : "ti-shirt"}`}
-                    style={{ fontSize: 48, color: "#fff", opacity: 0.95 }}
-                  />
+                <div style={{ background: it.colourHex || "#444", aspectRatio: "3 / 4", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", position: "relative" }}>
+                  {it.thumb && !it.imageFailed ? (
+                    <img
+                      src={it.thumb}
+                      alt={`${it.colour} ${it.garmentType || it.category}`}
+                      style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+                    />
+                  ) : (
+                    <i
+                      className={`ti ${it.category.toLowerCase().includes("dress") ? "ti-dress" : "ti-shirt"}${it.rendering ? " animate-pulse" : ""}`}
+                      style={{ fontSize: 48, color: "#fff", opacity: 0.95 }}
+                    />
+                  )}
                 </div>
                 <div style={{ fontSize: 12, marginTop: 8, fontWeight: 600, color: "#F0F0EB" }}>{it.colour} {it.garmentType || it.category}</div>
                 <div style={{ display: "flex", gap: 4, marginTop: 6, flexWrap: "wrap" }}>
