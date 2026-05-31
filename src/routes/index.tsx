@@ -74,6 +74,8 @@ type WardrobeItem = {
   kibbeNote: string;
   rendering?: boolean;
   imageFailed?: boolean;
+  scored?: boolean;
+  
   
 };
 
@@ -548,41 +550,58 @@ function App() {
     }
   };
 
-  // Score detected items once colour + kibbe are known
+  // Score detected items — fires ONLY after both user-confirmed values (season + Kibbe type)
+  // are available via the meaning step (Screen 06 + Screen 07 confirmations → runMeaning()).
+  const outfitDetectionComplete = detectionStatus === "ready";
+  const confirmedSeason = meaning?.finalSeason || null;
+  const confirmedKibbeType = meaning?.finalType || null;
+
   useEffect(() => {
-    if (detectionStatus !== "ready") return;
+    if (!outfitDetectionComplete) return;
     if (detectedItems.length === 0) return;
     if (scoringStartedRef.current) return;
 
-    const confirmedSeason = meaning?.finalSeason || colour?.season;
-    const confirmedKibbeType = meaning?.finalType || kibbe?.type;
+    console.log("[outfit-flow] Detection complete. Items:", detectedItems.length);
+    console.log("[outfit-flow] Confirmed season:", confirmedSeason);
+    console.log("[outfit-flow] Confirmed Kibbe:", confirmedKibbeType);
 
     if (!confirmedSeason || !confirmedKibbeType) {
-      console.warn("[outfit-scoring] Missing season or type — skipping scoring");
+      console.log("[outfit-flow] Waiting for user-confirmed season + Kibbe type before scoring…");
       return;
     }
 
     scoringStartedRef.current = true;
-    console.log("[outfit-scoring] firing scoring for", detectedItems.length, "items — season:", confirmedSeason, "kibbe:", confirmedKibbeType);
+    console.log("[outfit-flow] Scoring START for", detectedItems.length, "items — season:", confirmedSeason, "kibbe:", confirmedKibbeType);
 
-    detectedItems.forEach((item) => {
-      void callClaude<{ paletteScore: number; kibbeMatch: string; kibbeMatchType?: string; paletteNote: string; kibbeNote: string }>({
-        system: `${STRICT_SCORING_PROMPT}\n\nReturn ONLY valid JSON:\n{\n  "category": "${item.category}",\n  "garmentType": "${item.garmentType}",\n  "colour": "${item.colour}",\n  "colourHex": "${item.colourHex}",\n  "paletteScore": number (0-100),\n  "kibbeMatch": string,\n  "kibbeMatchType": "match" | "adjacent" | "conflict",\n  "paletteNote": string,\n  "kibbeNote": string\n}`,
-        user: `User colour season: ${confirmedSeason}. Kibbe type: ${confirmedKibbeType}. Score this item — Garment type: ${item.garmentType}. Colour: ${item.colour} (hex: ${item.colourHex}). Category: ${item.category}. No image available — score based on garment type and colour description only.`,
+    const toScore = detectedItems;
+    let remaining = toScore.length;
+
+    toScore.forEach((item) => {
+      console.log("[outfit-flow] Scoring triggered for item:", item.garmentType);
+      void callClaude<{ paletteScore: number; kibbeMatch: string; kibbeMatchType?: "match" | "adjacent" | "conflict"; paletteNote: string; kibbeNote: string }>({
+        system: `You are a fashion analyst expert in colour theory and Kibbe styling. Score a clothing item against the user's colour season and Kibbe type. Return ONLY valid JSON:\n{\n  "category": "${item.category}",\n  "garmentType": "${item.garmentType}",\n  "colour": "${item.colour}",\n  "colourHex": "${item.colourHex}",\n  "paletteScore": number (0-100),\n  "kibbeMatch": string,\n  "kibbeMatchType": "match" | "adjacent" | "conflict",\n  "paletteNote": string,\n  "kibbeNote": string\n}`,
+        user: `User colour season: ${confirmedSeason}. Kibbe type: ${confirmedKibbeType}. Score this item: garment type is ${item.garmentType}, colour is ${item.colour} (${item.colourHex}), category is ${item.category}. No photo available — score based on garment description and colour only. Be honest and critical with scores.`,
       })
-        .then((response) => {
-          console.log("[outfit-scoring] Item:", item.garmentType, "Palette:", response.paletteScore, "Kibbe:", response.kibbeMatch);
-          setDetectedItems((arr) => arr.map((it) => it.id === item.id ? {
-            ...it,
-            paletteScore: response.paletteScore ?? 0,
-            kibbeMatch: response.kibbeMatch || "—",
-            paletteNote: response.paletteNote || "",
-            kibbeNote: response.kibbeNote || "",
-          } : it));
+        .then((scored) => {
+          console.log("[outfit-flow] Score returned:", scored.paletteScore, scored.kibbeMatch);
+          setDetectedItems((prev) => prev.map((i) => i.id === item.id ? {
+            ...i,
+            paletteScore: scored.paletteScore ?? 0,
+            kibbeMatch: scored.kibbeMatch || "—",
+            paletteNote: scored.paletteNote || "",
+            kibbeNote: scored.kibbeNote || "",
+            scored: true,
+          } : i));
         })
-        .catch((e) => console.warn("[outfit-scoring] failed for", item.garmentType, e));
+        .catch((e) => console.warn("[outfit-flow] scoring failed for", item.garmentType, e))
+        .finally(() => {
+          remaining -= 1;
+          if (remaining <= 0) {
+            console.log("[outfit-flow] Scoring COMPLETE for all items");
+          }
+        });
     });
-  }, [detectionStatus, colour, kibbe, meaning, detectedItems.length]);
+  }, [outfitDetectionComplete, confirmedSeason, confirmedKibbeType, detectedItems.length]);
 
 
   // Compute final feature values (override if user picked one, else original AI value)
@@ -2526,6 +2545,12 @@ function ScreenPhotoInterstitial({
               tone === "match" ? { background: "#f0f9d0", color: "#3a5200" }
               : tone === "adjacent" ? { background: "#fff3c0", color: "#7a5500" }
               : { background: "#2a2a2a", color: "#bbb" };
+            const isScoring = !it.scored;
+            const paletteBadgeStyle = isScoring
+              ? { background: "#2a2a2a", color: "#bbb" }
+              : it.paletteScore >= 75 ? { background: "#f0f9d0", color: "#3a5200" }
+              : it.paletteScore >= 40 ? { background: "#fff3c0", color: "#7a5500" }
+              : { background: "#2a2a2a", color: "#bbb" };
             return (
               <div key={it.id} style={{ background: "#1A1A1A", border: "1px solid #2a2a2a", padding: 10, position: "relative" }}>
                 <button
@@ -2548,12 +2573,17 @@ function ScreenPhotoInterstitial({
                   )}
                 </div>
                 <div style={{ fontSize: 12, marginTop: 8, fontWeight: 600, color: "#F0F0EB" }}>{it.colour} {it.garmentType || it.category}</div>
-                <div style={{ display: "flex", gap: 4, marginTop: 6, flexWrap: "wrap" }}>
-                  <span style={{ fontSize: 10, padding: "2px 6px", background: it.paletteScore >= 75 ? "#f0f9d0" : "#2a2a2a", color: it.paletteScore >= 75 ? "#3a5500" : "#bbb", fontWeight: 700 }}>
-                    {it.paletteScore ? `${it.paletteScore}%` : "…"}
+                <div style={{ display: "flex", gap: 4, marginTop: 6, flexWrap: "wrap", alignItems: "center" }}>
+                  <span style={{ fontSize: 10, padding: "2px 6px", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 4, ...paletteBadgeStyle }}>
+                    {isScoring ? (
+                      <>
+                        <span className="animate-pulse" style={{ width: 6, height: 6, borderRadius: "50%", background: "#bbb", display: "inline-block" }} />
+                        Scoring…
+                      </>
+                    ) : `${it.paletteScore}%`}
                   </span>
                   <span style={{ fontSize: 10, padding: "2px 6px", fontWeight: 700, ...kibbeBadgeStyle }}>
-                    {it.kibbeMatch || "—"}
+                    {isScoring ? "…" : (it.kibbeMatch || "—")}
                   </span>
                 </div>
               </div>
