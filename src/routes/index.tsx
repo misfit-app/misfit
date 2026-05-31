@@ -2704,21 +2704,6 @@ function ItemCard({ item, onRemove, userKibbeType, onCategoryChange, onRefresh }
         <span style={{ fontSize: 10, padding: "2px 6px", fontWeight: 700, ...kibbeBadgeStyle }}>
           {item.kibbeMatch || "—"}
         </span>
-        {item.fromPhoto && (
-          <span style={{
-            fontFamily: "var(--font-mono)",
-            fontSize: 7,
-            padding: "2px 6px",
-            background: "#1A1A1A",
-            color: "#555",
-            border: "1px solid #333",
-            textTransform: "uppercase",
-            letterSpacing: "0.08em",
-            fontWeight: 700,
-          }}>
-            From photo
-          </span>
-        )}
       </div>
     </div>
   );
