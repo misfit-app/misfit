@@ -865,7 +865,7 @@ function App() {
       setPendingItems([]);
       goto("16");
     }} />; break;
-    case "17": content = colour && kibbe ? <Screen17 colour={colour} kibbe={kibbe} wardrobe={wardrobe} onRetakeColour={() => { setColourKnown(false); goto("04b"); }} onRetakeKibbe={() => { setKibbeKnown(false); goto("04c"); }} /> : null; break;
+    case "17": content = colour && kibbe ? <Screen17 colour={colour} kibbe={kibbe} wardrobe={wardrobe} onRetakeColour={() => { setColourKnown(false); setKibbeKnown(true); goto("04c"); }} onRetakeKibbe={() => { setKibbeKnown(false); setColourKnown(true); goto("04b"); }} /> : null; break;
     case "results":
       content = (
         <ScreenResults
