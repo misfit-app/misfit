@@ -2046,6 +2046,7 @@ function normaliseSeason(raw: string | null | undefined): string {
   if (!raw) return "";
 
   return raw
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
     .replace(/-/g, " ")
     .replace(/\s+/g, " ")
     .trim()
