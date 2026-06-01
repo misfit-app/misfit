@@ -3844,6 +3844,7 @@ function Screen14({
   if (phase === "review") {
     return (
       <div className="screen dark">
+        {onBack && <BackBar onBack={onBack} dark />}
         <div className="eyebrow">Detection check</div>
         <h1 className="h1">We found {detected.length} items</h1>
         <div style={{ marginTop: 8, color: "#aaa", fontSize: 14 }}>Does that look right?</div>
@@ -3878,6 +3879,7 @@ function Screen14({
   if (phase === "manual") {
     return (
       <div className="screen dark">
+        {onBack && <BackBar onBack={onBack} dark />}
         <div className="eyebrow">Recount</div>
         <h1 className="h1">How many items are in the photo?</h1>
         <input
@@ -3902,40 +3904,16 @@ function Screen14({
     );
   }
 
-  const label = phase === "detect" ? "Detecting items" : phase === "score" ? `Scoring item ${items.length + 1} of ${detected.length}` : "Done";
-  return (
-    <div className="screen dark">
-      <div className="eyebrow">Analysing flat-lay</div>
-      <h1 className="h1">{phase === "detect" ? "Finding every item…" : "Scoring each item…"}</h1>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10, marginTop: 16 }}>
-        {Array.from({ length: Math.max(6, detected.length) }).map((_, i) => {
-          const isDetected = i < items.length;
-          return (
-            <div
-              key={i}
-              style={{
-                aspectRatio: "1",
-                background: isDetected ? "#1a2a0a" : "#1a1a1a",
-                position: "relative",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <i className="ti ti-shirt" style={{ fontSize: 26, color: isDetected ? "var(--color-primary)" : "rgba(255,255,255,0.18)" }} />
-              {isDetected && (
-                <span style={{ position: "absolute", top: 6, right: 6, width: 6, height: 6, borderRadius: "50%", background: "var(--color-primary)" }} />
-              )}
-            </div>
-          );
-        })}
-      </div>
-      <div style={{ marginTop: 24, color: "#aaa", fontSize: 14, display: "flex", alignItems: "center", gap: 8 }}>
-        <i className="ti ti-loader-2" />
-        {label}
-      </div>
-    </div>
-  );
+  // Loading phases — use unified LoadingScreen
+  const totalDetected = detected.length || 0;
+  const scoredCount = items.length;
+  const steps: LoadingStep[] = [
+    { label: "Detecting items in photo", status: phase === "detect" ? "active" : "done" },
+    { label: "Cropping each item", status: phase === "detect" ? "pending" : scoredCount === 0 ? "active" : "done" },
+    { label: `Scoring palette & Kibbe fit${totalDetected ? ` (${scoredCount}/${totalDetected})` : ""}`, status: phase === "score" ? "active" : phase === "done" ? "done" : "pending" },
+    { label: "Saving to wardrobe", status: phase === "done" ? "active" : "pending" },
+  ];
+  return <LoadingScreen eyebrow="DETECTING ITEMS" title="Detecting & scoring your wardrobe" steps={steps} />;
 }
 
 function Screen15({
