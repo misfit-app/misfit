@@ -3917,49 +3917,30 @@ function Screen14({
 }
 
 function Screen15({
-  items, setItems, onSave, userKibbeType, wardrobeCount,
+  items, setItems, onSave, userKibbeType, wardrobeCount, onBack,
 }: {
   items: WardrobeItem[];
   setItems: React.Dispatch<React.SetStateAction<WardrobeItem[]>>;
   onSave: () => void;
   userKibbeType?: string;
   wardrobeCount: number;
+  onBack?: () => void;
 }) {
   const remaining = Math.max(0, 10 - wardrobeCount);
   const willOverflow = items.length > remaining;
   return (
-    <div className="screen">
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <div>
-          <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700 }}>Review items</h1>
-          <div style={{ fontSize: 12, color: "#888" }}>{items.length} detected · tap to edit</div>
-        </div>
-        <button
-          onClick={onSave}
-          style={{ background: "var(--color-primary)", color: "#0d0d0d", padding: "10px 16px", fontWeight: 700, fontSize: 12, letterSpacing: "0.08em", textTransform: "uppercase" }}
-        >
-          Save all
-        </button>
-      </div>
-      {willOverflow && (
-        <div style={{ marginTop: 12, fontSize: 12, color: "#FFC107" }}>
-          You can only add {remaining} more item{remaining === 1 ? "" : "s"}. The rest won't be saved.
-        </div>
-      )}
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 16 }}>
-        {items.map((it) => (
-          <ItemCard
-            key={it.id}
-            item={it}
-            onRemove={() => setItems((arr) => arr.filter((x) => x.id !== it.id))}
-            onCategoryChange={(category) => setItems((arr) => arr.map((x) => x.id === it.id ? { ...x, category } : x))}
-            onRefresh={() => setItems((arr) => arr.map((x) => x.id === it.id ? { ...x, thumb: "", rendering: true, imageFailed: false } : x))}
-            userKibbeType={userKibbeType}
-          />
-
-        ))}
-      </div>
-    </div>
+    <ItemReviewScreen
+      headline="Review items"
+      subtext={willOverflow ? `You can only add ${remaining} more item${remaining === 1 ? "" : "s"}. The rest won't be saved.` : undefined}
+      items={items}
+      setItems={setItems}
+      primaryCTA="Save all"
+      secondaryCTA={null}
+      onPrimary={onSave}
+      onSecondary={null}
+      userKibbeType={userKibbeType}
+      onBack={onBack}
+    />
   );
 }
 
