@@ -3045,8 +3045,9 @@ function normaliseCategory(raw?: string): string {
   return "Accessories";
 }
 
-function ItemCard({ item, onRemove, userKibbeType, onCategoryChange, onRefresh, onOpen }: { item: WardrobeItem; onRemove?: () => void; userKibbeType?: string; onCategoryChange?: (category: string) => void; onRefresh?: () => void; onOpen?: () => void }) {
+function ItemCard({ item, onRemove, userKibbeType, onCategoryChange, onRefresh, onOpen, editMode, onLongPressStart, onLongPressCancel }: { item: WardrobeItem; onRemove?: () => void; userKibbeType?: string; onCategoryChange?: (category: string) => void; onRefresh?: () => void; onOpen?: () => void; editMode?: boolean; onLongPressStart?: () => void; onLongPressCancel?: () => void }) {
   const [imgFailed, setImgFailed] = useState(false);
+  const [removing, setRemoving] = useState(false);
   const showImg = Boolean(item.thumb) && !imgFailed && !item.imageFailed;
   const tone = kibbeMatchTone(userKibbeType, item.kibbeMatch);
   const kibbeBadgeStyle =
@@ -3056,18 +3057,48 @@ function ItemCard({ item, onRemove, userKibbeType, onCategoryChange, onRefresh, 
         ? { background: "#fff3c0", color: "#7a5500" }
         : { background: "#f0f0ea", color: "#888" };
 
-  const showRefresh = Boolean(onRefresh) && !showImg;
+  const showRefresh = Boolean(onRefresh) && !showImg && !editMode;
+  const itemName = formatItemName(item);
+  const gtLabel = displayGarmentType(item);
+
+  const handleRemove = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!onRemove) return;
+    setRemoving(true);
+    setTimeout(() => onRemove(), 180);
+  };
 
   return (
-    <div onClick={onOpen} style={{ background: "#fff", border: "1px solid #ececeb", padding: 10, position: "relative", cursor: onOpen ? "pointer" : "default" }}>
-      {onRemove && (
-        <button onClick={(e) => { e.stopPropagation(); onRemove(); }} style={{ position: "absolute", top: 4, right: 6, fontSize: 16, color: "#888", zIndex: 2, background: "rgba(255,255,255,0.8)", width: 22, height: 22, borderRadius: "50%" }}>×</button>
-      )}
+    <div
+      onClick={onOpen}
+      onPointerDown={onLongPressStart}
+      onPointerUp={onLongPressCancel}
+      onPointerLeave={onLongPressCancel}
+      onPointerCancel={onLongPressCancel}
+      style={{
+        background: "#fff",
+        border: "1px solid #ececeb",
+        padding: 10,
+        position: "relative",
+        cursor: onOpen ? "pointer" : "default",
+        opacity: removing ? 0 : 1,
+        transition: "opacity 180ms ease",
+      }}
+    >
+      {editMode && onRemove ? (
+        <button
+          onClick={handleRemove}
+          aria-label="Remove item"
+          style={{ position: "absolute", top: 4, right: 4, width: 22, height: 22, background: "#CC0000", color: "#fff", borderRadius: "50%", zIndex: 2, display: "flex", alignItems: "center", justifyContent: "center", padding: 0 }}
+        >
+          <i className="ti ti-trash" style={{ fontSize: 13, color: "#fff" }} />
+        </button>
+      ) : onRemove && !editMode ? null : null}
       <div style={{ background: item.colourHex || "#d8d8d4", aspectRatio: "3 / 4", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", position: "relative" }}>
         {showImg ? (
           <img
             src={item.thumb}
-            alt={`${item.colour} ${item.category}`}
+            alt={itemName}
             onError={() => setImgFailed(true)}
             style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
           />
@@ -3112,11 +3143,11 @@ function ItemCard({ item, onRemove, userKibbeType, onCategoryChange, onRefresh, 
         {item.colourHex && (
           <span aria-label={`Detected colour ${item.colourHex}`} title={item.colourHex} style={{ width: 10, height: 10, borderRadius: "50%", background: item.colourHex, border: "1px solid rgba(0,0,0,0.1)", flexShrink: 0, display: "inline-block" }} />
         )}
-        <span>{item.colour} {item.garmentType || item.category}</span>
+        <span>{itemName}</span>
       </div>
-      {item.garmentType && (
+      {gtLabel && (
         <div style={{ fontFamily: "var(--font-mono)", fontSize: 8, color: "#888", textTransform: "lowercase", marginTop: 2 }}>
-          {item.garmentType}
+          {gtLabel}
         </div>
       )}
       <div style={{ display: "flex", gap: 4, marginTop: 6, flexWrap: "wrap", alignItems: "center" }}>
