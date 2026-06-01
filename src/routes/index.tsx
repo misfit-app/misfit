@@ -2841,119 +2841,31 @@ function ScreenPhotoInterstitial({
 
   if (status === "running") {
     return (
-      <div className="screen has-nav" style={{ background: "#0D0D0D", color: "#F0F0EB", alignItems: "center", justifyContent: "center", textAlign: "center" }}>
-        <div className="animate-pulse" style={{ fontFamily: "var(--font-mono)", fontSize: 9, letterSpacing: "0.1em", color: "#C8E600", textTransform: "uppercase" }}>
-          Analysing your outfit…
-        </div>
-        <div style={{ marginTop: 16, fontFamily: "var(--font-main)", fontSize: 18, fontWeight: 700 }}>
-          Spotting what you’re wearing
-        </div>
-      </div>
+      <LoadingScreen
+        eyebrow="ANALYSING YOUR PHOTO"
+        title="Detecting what you’re wearing…"
+        steps={[
+          { label: "Detecting clothing items", status: "active" },
+          { label: "Scoring each piece", status: "pending" },
+          { label: "Saving to wardrobe", status: "pending" },
+        ]}
+      />
     );
   }
 
-  const allRemoved = items.length === 0;
-  const removeItem = (id: string) => setItems((arr) => arr.filter((it) => it.id !== id));
-
   return (
-    <div className="screen has-nav" style={{ background: "#0D0D0D", color: "#F0F0EB" }}>
-      <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, letterSpacing: "0.1em", color: "#C8E600", textTransform: "uppercase" }}>
-        We spotted these
-      </div>
-      <h1 style={{ fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 24, color: "#F0F0EB", margin: "8px 0 6px" }}>
-        Your outfit, already scored.
-      </h1>
-      <div style={{ fontFamily: "var(--font-main)", fontSize: 13, color: "#888" }}>
-        We detected these pieces from your photo. Want to add them?
-      </div>
-      {note && (
-        <div style={{ marginTop: 10, fontFamily: "var(--font-main)", fontSize: 12, color: "#FFC107" }}>
-          {note}
-        </div>
-      )}
-
-
-      {allRemoved ? (
-        <div style={{ marginTop: 32, color: "#888", fontSize: 13, textAlign: "center" }}>
-          All items removed.
-        </div>
-      ) : (
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 20 }}>
-          {items.map((it) => {
-            const tone = kibbeMatchTone(userKibbeType, it.kibbeMatch);
-            const kibbeBadgeStyle =
-              tone === "match" ? { background: "#f0f9d0", color: "#3a5200" }
-              : tone === "adjacent" ? { background: "#fff3c0", color: "#7a5500" }
-              : { background: "#2a2a2a", color: "#bbb" };
-            const isScoring = !it.scored;
-            const paletteBadgeStyle = isScoring
-              ? { background: "#2a2a2a", color: "#bbb" }
-              : it.paletteScore >= 75 ? { background: "#f0f9d0", color: "#3a5200" }
-              : it.paletteScore >= 40 ? { background: "#fff3c0", color: "#7a5500" }
-              : { background: "#2a2a2a", color: "#bbb" };
-            return (
-              <div key={it.id} style={{ background: "#1A1A1A", border: "1px solid #2a2a2a", padding: 10, position: "relative" }}>
-                <button
-                  onClick={() => removeItem(it.id)}
-                  aria-label="Remove"
-                  style={{ position: "absolute", top: 4, right: 6, fontSize: 16, color: "#F0F0EB", background: "rgba(0,0,0,0.6)", width: 22, height: 22, borderRadius: "50%", zIndex: 2 }}
-                >×</button>
-                <div style={{ background: it.colourHex || "#444", aspectRatio: "3 / 4", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", position: "relative" }}>
-                  {it.thumb && !it.imageFailed ? (
-                    <img
-                      src={it.thumb}
-                      alt={`${it.colour} ${it.garmentType || it.category}`}
-                      style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
-                    />
-                  ) : (
-                    <i
-                      className={`ti ${it.category.toLowerCase().includes("dress") ? "ti-dress" : "ti-shirt"}${it.rendering ? " animate-pulse" : ""}`}
-                      style={{ fontSize: 48, color: "#fff", opacity: 0.95 }}
-                    />
-                  )}
-                </div>
-                <div style={{ fontSize: 12, marginTop: 8, fontWeight: 600, color: "#F0F0EB", display: "flex", alignItems: "center", gap: 6 }}>
-                  {it.colourHex && (
-                    <span aria-label={`Detected colour ${it.colourHex}`} title={it.colourHex} style={{ width: 10, height: 10, borderRadius: "50%", background: it.colourHex, border: "1px solid rgba(255,255,255,0.2)", flexShrink: 0, display: "inline-block" }} />
-                  )}
-                  <span>{it.colour} {it.garmentType || it.category}</span>
-                </div>
-                <div style={{ display: "flex", gap: 4, marginTop: 6, flexWrap: "wrap", alignItems: "center" }}>
-                  <span style={{ fontSize: 10, padding: "2px 6px", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 4, ...paletteBadgeStyle }}>
-                    {isScoring ? (
-                      <>
-                        <span className="animate-pulse" style={{ width: 6, height: 6, borderRadius: "50%", background: "#bbb", display: "inline-block" }} />
-                        Scoring…
-                      </>
-                    ) : `${it.paletteScore}%`}
-                  </span>
-                  <span style={{ fontSize: 10, padding: "2px 6px", fontWeight: 700, ...kibbeBadgeStyle }}>
-                    {isScoring ? "…" : (it.kibbeMatch || "—")}
-                  </span>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      <div style={{ marginTop: "auto", paddingTop: 24, display: "flex", flexDirection: "column", gap: 10 }}>
-        <button
-          className="btn"
-          onClick={allRemoved ? onSkip : onAdd}
-          style={{ background: "#C8E600", color: "#0D0D0D" }}
-        >
-          {allRemoved ? "Start fresh" : "Add these to my wardrobe"}
-        </button>
-        <button
-          className="btn"
-          onClick={onSkip}
-          style={{ background: "transparent", color: "#F0F0EB", border: "1px solid #2a2a2a" }}
-        >
-          Skip — I’ll add my own
-        </button>
-      </div>
-    </div>
+    <ItemReviewScreen
+      headline="Your outfit, already scored."
+      subtext="We detected these from your photo. Want to add them?"
+      items={items}
+      setItems={setItems}
+      primaryCTA={items.length === 0 ? "Start fresh" : "Add these to my wardrobe"}
+      secondaryCTA="Skip — I’ll add my own"
+      onPrimary={items.length === 0 ? onSkip : onAdd}
+      onSecondary={onSkip}
+      userKibbeType={userKibbeType}
+      note={note}
+    />
   );
 }
 
