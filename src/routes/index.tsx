@@ -3121,6 +3121,52 @@ function buildProductPrompt(item: Pick<WardrobeItem, "category" | "colour" | "ga
   return `Professional fashion e-commerce product photo of a ${colour} ${garment}. Clean white background. Soft even studio lighting. No model, no hanger, no mannequin visible. The garment is centred and fills 80% of the frame. True-to-life colour: ${colourTrue}. Photorealistic, high resolution.`;
 }
 
+// Throttle product-image generation to stay under the upstream
+// gpt-image-1 rate limit (5 input-images per minute). Cap concurrency
+// and retry once on 429 honouring Retry-After / parsed wait hint.
+const PRODUCT_IMAGE_MAX_CONCURRENT = 2;
+const PRODUCT_IMAGE_MIN_SPACING_MS = 13_000;
+let productImageActive = 0;
+let productImageLastStart = 0;
+const productImageQueue: Array<() => void> = [];
+
+function acquireProductImageSlot(): Promise<void> {
+  return new Promise((resolve) => {
+    const tryRun = () => {
+      if (productImageActive >= PRODUCT_IMAGE_MAX_CONCURRENT) {
+        productImageQueue.push(tryRun);
+        return;
+      }
+      const wait = Math.max(0, productImageLastStart + PRODUCT_IMAGE_MIN_SPACING_MS - Date.now());
+      if (wait > 0) {
+        setTimeout(tryRun, wait);
+        return;
+      }
+      productImageActive++;
+      productImageLastStart = Date.now();
+      resolve();
+    };
+    tryRun();
+  });
+}
+
+function releaseProductImageSlot() {
+  productImageActive = Math.max(0, productImageActive - 1);
+  const next = productImageQueue.shift();
+  if (next) next();
+}
+
+function parseRetryAfterMs(res: Response, bodyText: string): number {
+  const header = res.headers.get("retry-after");
+  if (header) {
+    const secs = Number(header);
+    if (Number.isFinite(secs) && secs > 0) return Math.min(secs * 1000, 60_000);
+  }
+  const m = bodyText.match(/try again in (\d+)\s*s/i);
+  if (m) return Math.min(Number(m[1]) * 1000, 60_000);
+  return 15_000;
+}
+
 async function renderProductImage(
   item: WardrobeItem,
   onUpdate: (patch: Partial<WardrobeItem>) => void,
@@ -3133,19 +3179,33 @@ async function renderProductImage(
     return;
   }
 
+  await acquireProductImageSlot();
   try {
     const imageBase64 = await toPngBase64(sourceImage);
     if (!imageBase64) throw new Error("empty png");
 
-    const res = await fetch("/api/generate-product-image", {
+    const body = JSON.stringify({
+      imageBase64,
+      prompt: buildProductPrompt(item),
+      itemName: `${item.colour} ${item.category}`,
+    });
+
+    let res = await fetch("/api/generate-product-image", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        imageBase64,
-        prompt: buildProductPrompt(item),
-        itemName: `${item.colour} ${item.category}`,
-      }),
+      body,
     });
+
+    if (res.status === 429) {
+      const text = await res.clone().text().catch(() => "");
+      const waitMs = parseRetryAfterMs(res, text);
+      await new Promise((r) => setTimeout(r, waitMs));
+      res = await fetch("/api/generate-product-image", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body,
+      });
+    }
 
     if (!res.ok) throw new Error(`status ${res.status}`);
     const data = (await res.json()) as { dataUrl?: string };
@@ -3159,6 +3219,8 @@ async function renderProductImage(
   } catch (e) {
     console.warn("[renderProductImage] showing placeholder fallback", e);
     onUpdate({ rendering: false, imageFailed: true, thumb: "" });
+  } finally {
+    releaseProductImageSlot();
   }
 }
 
