@@ -2684,7 +2684,54 @@ function Screen10({ onContinue }: { onContinue: () => void }) {
   );
 }
 
+function ItemDetailSheet({ item, userKibbeType, onClose }: { item: WardrobeItem; userKibbeType?: string; onClose: () => void }) {
+  const tone = kibbeMatchTone(userKibbeType, item.kibbeMatch);
+  const kibbeBadgeStyle =
+    tone === "match" ? { background: "#f0f9d0", color: "#3a5200" }
+    : tone === "adjacent" ? { background: "#fff3c0", color: "#7a5500" }
+    : { background: "#f0f0ea", color: "#888" };
+  return (
+    <div role="dialog" aria-modal="true" onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.55)", zIndex: 10000, display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
+      <div onClick={(e) => e.stopPropagation()} style={{ width: "100%", maxWidth: 520, background: "#fff", borderTopLeftRadius: 16, borderTopRightRadius: 16, padding: 20, maxHeight: "90vh", overflowY: "auto", position: "relative" }}>
+        <button onClick={onClose} aria-label="Close" style={{ position: "absolute", top: 10, right: 12, width: 32, height: 32, fontSize: 22, color: "#555", background: "transparent" }}>×</button>
+        <div style={{ background: item.colourHex || "#d8d8d4", aspectRatio: "3 / 4", maxHeight: 320, display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", marginTop: 8 }}>
+          {item.thumb && !item.imageFailed ? (
+            <img src={item.thumb} alt={`${item.colour} ${item.garmentType || item.category}`} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+          ) : (
+            <i className={`ti ${(item.category || "").toLowerCase().includes("dress") ? "ti-dress" : "ti-shirt"}`} style={{ fontSize: 64, color: "#fff", opacity: 0.95 }} />
+          )}
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 14 }}>
+          {item.colourHex && <span style={{ width: 12, height: 12, borderRadius: "50%", background: item.colourHex, border: "1px solid rgba(0,0,0,0.1)" }} />}
+          <div style={{ fontWeight: 700, fontSize: 16 }}>{item.colour} {item.garmentType || item.category}</div>
+        </div>
+        {item.garmentType && (
+          <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "#888", textTransform: "lowercase", marginTop: 2 }}>{item.garmentType}</div>
+        )}
+        <div style={{ marginTop: 18, paddingTop: 14, borderTop: "1px solid #ececeb" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <span style={{ fontSize: 11, padding: "3px 8px", fontWeight: 700, background: item.paletteScore >= 75 ? "#f0f9d0" : "#eee", color: item.paletteScore >= 75 ? "#3a5500" : "#777" }}>
+              Palette {item.paletteScore}%
+            </span>
+          </div>
+          {item.paletteNote && <div style={{ marginTop: 8, fontSize: 13, lineHeight: 1.5, color: "#333" }}>{item.paletteNote}</div>}
+        </div>
+        <div style={{ marginTop: 14, paddingTop: 14, borderTop: "1px solid #ececeb" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <span style={{ fontSize: 11, padding: "3px 8px", fontWeight: 700, ...kibbeBadgeStyle }}>
+              {item.kibbeMatch || "—"}
+            </span>
+          </div>
+          {item.kibbeNote && <div style={{ marginTop: 8, fontSize: 13, lineHeight: 1.5, color: "#333" }}>{item.kibbeNote}</div>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate }: { items: WardrobeItem[]; onAdd: () => void; userKibbeType?: string; onUpdate?: (id: string, patch: Partial<WardrobeItem>) => void }) {
+  const [openItem, setOpenItem] = useState<WardrobeItem | null>(null);
+  const openItemLive = openItem ? items.find((i) => i.id === openItem.id) || null : null;
   const [filter, setFilter] = useState("All");
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -2809,7 +2856,7 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate }: { items: Ward
             </div>
           ) : (
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 16 }}>
-              {filtered.map((it) => <ItemCard key={it.id} item={it} userKibbeType={userKibbeType} onCategoryChange={onUpdate ? (category) => onUpdate(it.id, { category }) : undefined} onRefresh={onUpdate ? () => onUpdate(it.id, { thumb: "", rendering: true, imageFailed: false }) : undefined} />)}
+              {filtered.map((it) => <ItemCard key={it.id} item={it} userKibbeType={userKibbeType} onCategoryChange={onUpdate ? (category) => onUpdate(it.id, { category }) : undefined} onRefresh={onUpdate ? () => onUpdate(it.id, { thumb: "", rendering: true, imageFailed: false }) : undefined} onOpen={() => setOpenItem(it)} />)}
             </div>
           )}
           <div style={{ marginTop: 16, fontSize: 11, color: "#888", textAlign: "center" }}>
@@ -2817,6 +2864,7 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate }: { items: Ward
           </div>
         </>
       )}
+      {openItemLive && <ItemDetailSheet item={openItemLive} userKibbeType={userKibbeType} onClose={() => setOpenItem(null)} />}
     </div>
   );
 }
@@ -2884,7 +2932,7 @@ function normaliseCategory(raw?: string): string {
   return "Accessories";
 }
 
-function ItemCard({ item, onRemove, userKibbeType, onCategoryChange, onRefresh }: { item: WardrobeItem; onRemove?: () => void; userKibbeType?: string; onCategoryChange?: (category: string) => void; onRefresh?: () => void }) {
+function ItemCard({ item, onRemove, userKibbeType, onCategoryChange, onRefresh, onOpen }: { item: WardrobeItem; onRemove?: () => void; userKibbeType?: string; onCategoryChange?: (category: string) => void; onRefresh?: () => void; onOpen?: () => void }) {
   const [imgFailed, setImgFailed] = useState(false);
   const showImg = Boolean(item.thumb) && !imgFailed && !item.imageFailed;
   const tone = kibbeMatchTone(userKibbeType, item.kibbeMatch);
@@ -2898,9 +2946,9 @@ function ItemCard({ item, onRemove, userKibbeType, onCategoryChange, onRefresh }
   const showRefresh = Boolean(onRefresh) && !showImg;
 
   return (
-    <div style={{ background: "#fff", border: "1px solid #ececeb", padding: 10, position: "relative" }}>
+    <div onClick={onOpen} style={{ background: "#fff", border: "1px solid #ececeb", padding: 10, position: "relative", cursor: onOpen ? "pointer" : "default" }}>
       {onRemove && (
-        <button onClick={onRemove} style={{ position: "absolute", top: 4, right: 6, fontSize: 16, color: "#888", zIndex: 2, background: "rgba(255,255,255,0.8)", width: 22, height: 22, borderRadius: "50%" }}>×</button>
+        <button onClick={(e) => { e.stopPropagation(); onRemove(); }} style={{ position: "absolute", top: 4, right: 6, fontSize: 16, color: "#888", zIndex: 2, background: "rgba(255,255,255,0.8)", width: 22, height: 22, borderRadius: "50%" }}>×</button>
       )}
       <div style={{ background: item.colourHex || "#d8d8d4", aspectRatio: "3 / 4", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", position: "relative" }}>
         {showImg ? (
@@ -2973,6 +3021,7 @@ function ItemCard({ item, onRemove, userKibbeType, onCategoryChange, onRefresh }
             </span>
             <select
               value={item.category}
+              onClick={(e) => e.stopPropagation()}
               onChange={(e) => onCategoryChange(e.target.value)}
               style={{ position: "absolute", inset: 0, opacity: 0, cursor: "pointer", width: "100%", height: "100%" }}
               aria-label="Change category"
