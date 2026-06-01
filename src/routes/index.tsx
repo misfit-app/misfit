@@ -3093,7 +3093,9 @@ function ItemCard({ item, onRemove, userKibbeType, onCategoryChange, onRefresh, 
         >
           <i className="ti ti-trash" style={{ fontSize: 13, color: "#fff" }} />
         </button>
-      ) : onRemove && !editMode ? null : null}
+      ) : onRemove ? (
+        <button onClick={(e) => { e.stopPropagation(); onRemove(); }} style={{ position: "absolute", top: 4, right: 6, fontSize: 16, color: "#888", zIndex: 2, background: "rgba(255,255,255,0.8)", width: 22, height: 22, borderRadius: "50%" }}>×</button>
+      ) : null}
       <div style={{ background: item.colourHex || "#d8d8d4", aspectRatio: "3 / 4", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", position: "relative" }}>
         {showImg ? (
           <img
