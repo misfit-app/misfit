@@ -3570,22 +3570,15 @@ function Screen12Photo({
 
   // Loading
   if (phase === "running") {
-    return (
-      <div className="screen dark" style={{ background: "#0D0D0D", color: "#F0F0EB", alignItems: "center", justifyContent: "center", textAlign: "center" }}>
-        <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, letterSpacing: "0.1em", color: "#C8E600", textTransform: "uppercase" }}>
-          Analysing your photo
-        </div>
-        <div style={{ marginTop: 12, fontFamily: "var(--font-main)", fontSize: 18, fontWeight: 700 }}>
-          Detecting what you’re wearing…
-        </div>
-        <div style={{ marginTop: 20, width: "70%", maxWidth: 280, height: 4, background: "#1a1a1a", overflow: "hidden", position: "relative" }}>
-          <div className="animate-pulse" style={{ position: "absolute", inset: 0, background: "#C8E600" }} />
-        </div>
-        <div style={{ marginTop: 16, fontFamily: "var(--font-main)", fontSize: 12, color: "#555" }}>
-          This takes about 10 seconds
-        </div>
-      </div>
-    );
+    const scoredCount = items.filter((i) => i.scored).length;
+    const detectingDone = items.length > 0;
+    const scoringDone = items.length > 0 && scoredCount === items.length;
+    const steps: LoadingStep[] = [
+      { label: "Detecting clothing items", status: detectingDone ? "done" : "active" },
+      { label: `Scoring each piece${items.length ? ` (${scoredCount}/${items.length})` : ""}`, status: !detectingDone ? "pending" : scoringDone ? "done" : "active" },
+      { label: "Saving to wardrobe", status: scoringDone ? "active" : "pending" },
+    ];
+    return <LoadingScreen eyebrow="ANALYSING YOUR PHOTO" title="Detecting what you’re wearing…" steps={steps} />;
   }
 
   // Empty
@@ -3645,17 +3638,20 @@ function Screen12Photo({
     );
   }
 
-  // Ready — interstitial
+  // Ready — unified review
   return (
-    <ScreenPhotoInterstitial
-      status="ready"
+    <ItemReviewScreen
+      headline="We spotted these"
+      subtext="Here’s what we detected. Remove anything that’s wrong."
       items={items}
       setItems={setItems}
+      primaryCTA={items.length === 0 ? "Start fresh" : "Add to wardrobe"}
+      secondaryCTA="Start fresh"
+      onPrimary={() => (items.length === 0 ? onCancel() : onAdded(items))}
+      onSecondary={onCancel}
       userKibbeType={userKibbeType}
       note={allLowConfidence ? "These detections are uncertain — check them before saving." : undefined}
-      onTimeout={() => { /* no-op here */ }}
-      onSkip={onCancel}
-      onAdd={() => onAdded(items)}
+      onBack={onCancel}
     />
   );
 }
