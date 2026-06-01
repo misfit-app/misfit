@@ -1825,7 +1825,7 @@ function ItemReviewScreen({
                 )}
                 <div style={{ background: it.colourHex || "#444", aspectRatio: "3 / 4", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", position: "relative" }}>
                   {it.thumb && !it.imageFailed ? (
-                    <img src={it.thumb} alt={`${it.colour} ${it.garmentType || it.category}`} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+                    <img src={it.thumb} alt={formatItemName(it)} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
                   ) : (
                     <i className={`ti ${(it.category || "").toLowerCase().includes("dress") ? "ti-dress" : "ti-shirt"}${it.rendering ? " animate-pulse" : ""}`} style={{ fontSize: 48, color: "#fff", opacity: 0.95 }} />
                   )}
@@ -1834,10 +1834,10 @@ function ItemReviewScreen({
                   {it.colourHex && (
                     <span title={it.colourHex} style={{ width: 10, height: 10, borderRadius: "50%", background: it.colourHex, border: "1px solid rgba(255,255,255,0.2)", flexShrink: 0, display: "inline-block" }} />
                   )}
-                  <span>{`${it.colour || ""} ${it.garmentType || it.category}`.trim().split(/\s+/).slice(0, 4).join(" ")}</span>
+                  <span>{formatItemName(it).split(/\s+/).slice(0, 4).join(" ")}</span>
                 </div>
-                {it.garmentType && (
-                  <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "#555", marginTop: 2 }}>{it.garmentType}</div>
+                {displayGarmentType(it) && (
+                  <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "#555", marginTop: 2 }}>{displayGarmentType(it)}</div>
                 )}
                 <div style={{ display: "flex", gap: 4, marginTop: 6, flexWrap: "wrap" }}>
                   <span style={{ fontSize: 10, padding: "2px 6px", fontWeight: 700, background: paletteBg, color: paletteFg }}>
