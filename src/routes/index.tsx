@@ -895,8 +895,8 @@ function App() {
       goto("16");
     }} onCancel={() => goto("12")} />; break;
     case "13": content = <Screen13 onBack={() => goto("16")} onPhoto={(img) => { setFlatlayImage(img); goto("14"); }} />; break;
-    case "14": content = <Screen14 image={flatlayImage} items={pendingItems} setItems={setPendingItems} colour={colour} kibbe={kibbe} onDone={() => goto("15")} />; break;
-    case "15": content = <Screen15 items={pendingItems} setItems={setPendingItems} wardrobeCount={wardrobe.length} userKibbeType={kibbe?.type} onSave={() => {
+    case "14": content = <Screen14 image={flatlayImage} items={pendingItems} setItems={setPendingItems} colour={colour} kibbe={kibbe} onBack={() => goto("12")} onDone={() => goto("15")} />; break;
+    case "15": content = <Screen15 items={pendingItems} setItems={setPendingItems} wardrobeCount={wardrobe.length} userKibbeType={kibbe?.type} onBack={() => goto("12")} onSave={() => {
       const remaining = Math.max(0, 10 - wardrobe.length);
       setWardrobe((w) => [...pendingItems.slice(0, remaining), ...w]);
       setPendingItems([]);
