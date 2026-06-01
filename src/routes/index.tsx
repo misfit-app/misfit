@@ -3021,6 +3021,7 @@ function ItemCard({ item, onRemove, userKibbeType, onCategoryChange, onRefresh, 
             </span>
             <select
               value={item.category}
+              onClick={(e) => e.stopPropagation()}
               onChange={(e) => onCategoryChange(e.target.value)}
               style={{ position: "absolute", inset: 0, opacity: 0, cursor: "pointer", width: "100%", height: "100%" }}
               aria-label="Change category"
