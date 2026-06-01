@@ -3699,12 +3699,23 @@ function Screen12Single({
     }
   };
 
+  if (loading) {
+    return (
+      <LoadingScreen
+        eyebrow="ANALYSING ITEM"
+        title="Scoring this piece…"
+        steps={[
+          { label: "Reading item colour", status: "active" },
+          { label: "Checking palette match", status: "pending" },
+          { label: "Checking Kibbe fit", status: "pending" },
+        ]}
+      />
+    );
+  }
   return (
     <div className="screen">
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <button onClick={onCancel} style={{ fontSize: 14, color: "#888" }}>← Back</button>
-        <div className="eyebrow light">Single item</div>
-      </div>
+      <BackBar onBack={onCancel} />
+      <div className="eyebrow light">Single item</div>
       <h1 className="h1">Add one item</h1>
 
       <input ref={inputRef} type="file" accept="image/*" style={{ display: "none" }} onChange={onPick} />
@@ -3738,11 +3749,11 @@ function Screen12Single({
 
       <div style={{ marginTop: "auto", paddingTop: 24 }}>
         <button
-          className={`btn ${img && !loading ? "btn-primary-light" : "btn-disabled"}`}
-          disabled={!img || loading}
+          className={`btn ${img ? "btn-primary-light" : "btn-disabled"}`}
+          disabled={!img}
           onClick={onAnalyse}
         >
-          {loading ? "Analysing…" : "Analyse this item"}
+          Analyse this item
         </button>
       </div>
     </div>
