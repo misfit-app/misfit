@@ -2946,9 +2946,9 @@ function ItemCard({ item, onRemove, userKibbeType, onCategoryChange, onRefresh, 
   const showRefresh = Boolean(onRefresh) && !showImg;
 
   return (
-    <div style={{ background: "#fff", border: "1px solid #ececeb", padding: 10, position: "relative" }}>
+    <div onClick={onOpen} style={{ background: "#fff", border: "1px solid #ececeb", padding: 10, position: "relative", cursor: onOpen ? "pointer" : "default" }}>
       {onRemove && (
-        <button onClick={onRemove} style={{ position: "absolute", top: 4, right: 6, fontSize: 16, color: "#888", zIndex: 2, background: "rgba(255,255,255,0.8)", width: 22, height: 22, borderRadius: "50%" }}>×</button>
+        <button onClick={(e) => { e.stopPropagation(); onRemove(); }} style={{ position: "absolute", top: 4, right: 6, fontSize: 16, color: "#888", zIndex: 2, background: "rgba(255,255,255,0.8)", width: 22, height: 22, borderRadius: "50%" }}>×</button>
       )}
       <div style={{ background: item.colourHex || "#d8d8d4", aspectRatio: "3 / 4", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", position: "relative" }}>
         {showImg ? (
