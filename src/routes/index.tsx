@@ -2865,12 +2865,6 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate }: { items: Ward
         </>
       )}
       {openItemLive && <ItemDetailSheet item={openItemLive} userKibbeType={userKibbeType} onClose={() => setOpenItem(null)} />}
-          )}
-          <div style={{ marginTop: 16, fontSize: 11, color: "#888", textAlign: "center" }}>
-            Palette % · Kibbe type
-          </div>
-        </>
-      )}
     </div>
   );
 }
