@@ -1658,54 +1658,245 @@ function BlockUpload(props: {
   );
 }
 
-function Screen05({ fire, ready, onContinue }: { fire: () => void; ready: boolean; onContinue: () => void }) {
+// ---- Shared building blocks ------------------------------------------------
+
+function BackBar({ onBack, dark = false, disabled = false }: { onBack: () => void; dark?: boolean; disabled?: boolean }) {
+  const colour = dark ? "#F0F0EB" : "#0D0D0D";
+  return (
+    <button
+      onClick={disabled ? undefined : onBack}
+      disabled={disabled}
+      aria-label="Back"
+      style={{
+        display: "flex",
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        background: "transparent",
+        border: 0,
+        padding: 0,
+        marginBottom: 12,
+        color: colour,
+        alignSelf: "flex-start",
+        opacity: disabled ? 0.35 : 1,
+        cursor: disabled ? "not-allowed" : "pointer",
+      }}
+    >
+      <i className="ti ti-arrow-left" style={{ fontSize: 18, color: colour }} />
+      <span style={{ fontFamily: "var(--font-main)", fontSize: 13, color: colour }}>Back</span>
+    </button>
+  );
+}
+
+type LoadingStep = { label: string; status: "pending" | "active" | "done" };
+
+function LoadingScreen({
+  eyebrow,
+  title,
+  steps,
+  showElapsedTimer = true,
+}: {
+  eyebrow: string;
+  title: string;
+  steps: LoadingStep[];
+  showElapsedTimer?: boolean;
+}) {
+  const [elapsed, setElapsed] = useState(0);
+  useEffect(() => {
+    if (!showElapsedTimer) return;
+    const t = setInterval(() => setElapsed((n) => n + 1), 1000);
+    return () => clearInterval(t);
+  }, [showElapsedTimer]);
+  return (
+    <div className="screen" style={{ background: "#0D0D0D", color: "#F0F0EB", minHeight: "100vh", padding: "32px 20px 24px", display: "flex", flexDirection: "column" }}>
+      <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, letterSpacing: "0.12em", color: "#C8E600", textTransform: "uppercase" }}>
+        {eyebrow}
+      </div>
+      <h1 style={{ fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 22, color: "#F0F0EB", letterSpacing: "-0.03em", margin: "10px 0 28px" }}>
+        {title}
+      </h1>
+      <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+        {steps.map((s, i) => {
+          const isActive = s.status === "active";
+          const isDone = s.status === "done";
+          const dotBg = isPending(s) ? "transparent" : "#C8E600";
+          const dotBorder = isPending(s) ? "1px solid #333" : "0";
+          return (
+            <div key={`${s.label}-${i}`} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <span style={{ width: 6, height: 6, borderRadius: "50%", background: dotBg, border: dotBorder, flexShrink: 0, display: "inline-block" }} />
+                <span style={{
+                  fontFamily: "var(--font-main)",
+                  fontSize: 12,
+                  color: isPending(s) ? "#444" : isActive ? "#F0F0EB" : "#555",
+                  fontWeight: isActive ? 700 : 400,
+                  textDecoration: isDone ? "line-through" : "none",
+                }}>
+                  {s.label}
+                </span>
+              </div>
+              {isActive && (
+                <div style={{ height: 2, width: "100%", background: "#1A1A1A", overflow: "hidden", position: "relative" }}>
+                  <div className="animate-pulse" style={{ height: "100%", width: "80%", background: "#C8E600" }} />
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      {showElapsedTimer && (
+        <div style={{ marginTop: "auto", paddingTop: 24, textAlign: "center", fontFamily: "var(--font-mono)", fontSize: 9, color: "#444" }}>
+          Analysing… {elapsed}s
+        </div>
+      )}
+    </div>
+  );
+}
+function isPending(s: LoadingStep) { return s.status === "pending"; }
+
+function ItemReviewScreen({
+  headline,
+  subtext,
+  items,
+  setItems,
+  primaryCTA,
+  secondaryCTA,
+  onPrimary,
+  onSecondary,
+  userKibbeType,
+  showRemoveButton = true,
+  note,
+  onBack,
+}: {
+  headline: string;
+  subtext?: string;
+  items: WardrobeItem[];
+  setItems?: React.Dispatch<React.SetStateAction<WardrobeItem[]>>;
+  primaryCTA: string;
+  secondaryCTA?: string | null;
+  onPrimary: () => void;
+  onSecondary?: (() => void) | null;
+  userKibbeType?: string;
+  showRemoveButton?: boolean;
+  note?: string;
+  onBack?: () => void;
+}) {
+  const removeItem = (id: string) => setItems?.((arr) => arr.filter((it) => it.id !== id));
+  return (
+    <div className="screen" style={{ background: "#0D0D0D", color: "#F0F0EB", minHeight: "100vh" }}>
+      {onBack && <BackBar onBack={onBack} dark />}
+      <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, letterSpacing: "0.12em", color: "#C8E600", textTransform: "uppercase" }}>
+        Review items
+      </div>
+      <h1 style={{ fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 24, color: "#F0F0EB", letterSpacing: "-0.03em", margin: "8px 0 6px" }}>
+        {headline}
+      </h1>
+      {subtext && (
+        <div style={{ fontFamily: "var(--font-main)", fontSize: 13, color: "#888" }}>{subtext}</div>
+      )}
+      <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "#555", marginTop: 8 }}>
+        {items.length} detected · tap to edit
+      </div>
+      {note && (
+        <div style={{ marginTop: 10, fontFamily: "var(--font-main)", fontSize: 12, color: "#FFC107" }}>{note}</div>
+      )}
+      {items.length === 0 ? (
+        <div style={{ marginTop: 32, color: "#888", fontSize: 13, textAlign: "center" }}>All items removed.</div>
+      ) : (
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 16 }}>
+          {items.map((it) => {
+            const tone = kibbeMatchTone(userKibbeType, it.kibbeMatch);
+            const isScoring = !it.scored && (!it.paletteScore || it.paletteScore === 0);
+            const paletteBg = isScoring ? "#1A1A1A" : it.paletteScore >= 75 ? "#1A3A00" : it.paletteScore >= 40 ? "#3A2800" : "#1A1A1A";
+            const paletteFg = isScoring ? "#555" : it.paletteScore >= 75 ? "#C8E600" : it.paletteScore >= 40 ? "#FFC107" : "#555";
+            const kibbeBg = isScoring ? "#1A1A1A" : tone === "match" ? "#1A3A00" : tone === "adjacent" ? "#3A2800" : "#1A1A1A";
+            const kibbeFg = isScoring ? "#555" : tone === "match" ? "#C8E600" : tone === "adjacent" ? "#FFC107" : "#555";
+            return (
+              <div key={it.id} style={{ background: "#111", border: "1px solid #222", borderRadius: 0, padding: 10, position: "relative" }}>
+                {showRemoveButton && setItems && (
+                  <button
+                    onClick={() => removeItem(it.id)}
+                    aria-label="Remove"
+                    style={{ position: "absolute", top: 6, right: 6, width: 20, height: 20, background: "#222", color: "#888", fontSize: 14, lineHeight: 1, display: "flex", alignItems: "center", justifyContent: "center", zIndex: 2, borderRadius: 0, padding: 0 }}
+                  >×</button>
+                )}
+                <div style={{ background: it.colourHex || "#444", aspectRatio: "3 / 4", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", position: "relative" }}>
+                  {it.thumb && !it.imageFailed ? (
+                    <img src={it.thumb} alt={`${it.colour} ${it.garmentType || it.category}`} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+                  ) : (
+                    <i className={`ti ${(it.category || "").toLowerCase().includes("dress") ? "ti-dress" : "ti-shirt"}${it.rendering ? " animate-pulse" : ""}`} style={{ fontSize: 48, color: "#fff", opacity: 0.95 }} />
+                  )}
+                </div>
+                <div style={{ fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 12, color: "#F0F0EB", marginTop: 8, display: "flex", alignItems: "center", gap: 6 }}>
+                  {it.colourHex && (
+                    <span title={it.colourHex} style={{ width: 10, height: 10, borderRadius: "50%", background: it.colourHex, border: "1px solid rgba(255,255,255,0.2)", flexShrink: 0, display: "inline-block" }} />
+                  )}
+                  <span>{`${it.colour || ""} ${it.garmentType || it.category}`.trim().split(/\s+/).slice(0, 4).join(" ")}</span>
+                </div>
+                {it.garmentType && (
+                  <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "#555", marginTop: 2 }}>{it.garmentType}</div>
+                )}
+                <div style={{ display: "flex", gap: 4, marginTop: 6, flexWrap: "wrap" }}>
+                  <span style={{ fontSize: 10, padding: "2px 6px", fontWeight: 700, background: paletteBg, color: paletteFg }}>
+                    {isScoring ? "Scoring…" : `${it.paletteScore}%`}
+                  </span>
+                  <span style={{ fontSize: 10, padding: "2px 6px", fontWeight: 700, background: kibbeBg, color: kibbeFg }}>
+                    {isScoring ? "…" : (it.kibbeMatch || "—")}
+                  </span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+      <div style={{ marginTop: "auto", paddingTop: 24, display: "flex", flexDirection: "column", gap: 10 }}>
+        <button onClick={onPrimary} style={{ width: "100%", padding: "16px 20px", background: "#C8E600", color: "#0D0D0D", fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 11, letterSpacing: "0.08em", textTransform: "uppercase", border: 0, borderRadius: 0 }}>
+          {primaryCTA}
+        </button>
+        {secondaryCTA && onSecondary && (
+          <button onClick={onSecondary} style={{ width: "100%", padding: "16px 20px", background: "transparent", color: "#888", border: "1px solid #333", fontFamily: "var(--font-main)", fontWeight: 400, fontSize: 11, letterSpacing: "0.08em", textTransform: "uppercase", borderRadius: 0 }}>
+            {secondaryCTA}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+
+function Screen05({ mode = "none", fire, ready, onContinue }: { mode?: "none" | "colour" | "kibbe"; fire: () => void; ready: boolean; onContinue: () => void }) {
   const firedRef = useRef(false);
-  const [pct1, setPct1] = useState(8);
-  const [pct2, setPct2] = useState(8);
+  const [tick, setTick] = useState(0);
   useEffect(() => {
     if (!firedRef.current) {
       firedRef.current = true;
       fire();
     }
-    const t = setInterval(() => {
-      setPct1((p) => (p < 95 ? p + Math.random() * 10 : p));
-      setPct2((p) => (p < 95 ? p + Math.random() * 10 : p));
-    }, 400);
+    const t = setInterval(() => setTick((n) => n + 1), 900);
     return () => clearInterval(t);
   }, [fire]);
   useEffect(() => {
     if (ready) {
-      setPct1(100); setPct2(100);
       const t = setTimeout(onContinue, 300);
       return () => clearTimeout(t);
     }
   }, [ready, onContinue]);
 
-  return (
-    <div className="screen dark">
-      <div className="eyebrow">Analysing</div>
-      <h1 className="h1">Working on both at once…</h1>
-      <div style={{ marginTop: 28, display: "flex", flexDirection: "column", gap: 16 }}>
-        <div className="card">
-          <div style={{ display: "flex", justifyContent: "space-between" }}>
-            <div style={{ fontWeight: 700 }}>Colour analysis</div>
-            <div style={{ fontSize: 12, color: "var(--color-grey)" }}>{Math.min(100, Math.round(pct1))}%</div>
-          </div>
-          <div className="progress-bar"><span style={{ width: `${Math.min(100, pct1)}%` }} /></div>
-          <div style={{ fontSize: 12, color: "var(--color-grey)", marginTop: 8 }}>Reading skin, eye, hair tones</div>
-        </div>
-        <div className="card">
-          <div style={{ display: "flex", justifyContent: "space-between" }}>
-            <div style={{ fontWeight: 700 }}>Kibbe analysis</div>
-            <div style={{ fontSize: 12, color: "var(--color-grey)" }}>{Math.min(100, Math.round(pct2))}%</div>
-          </div>
-          <div className="progress-bar"><span style={{ width: `${Math.min(100, pct2)}%` }} /></div>
-          <div style={{ fontSize: 12, color: "var(--color-grey)", marginTop: 8 }}>Mapping bone, line, flesh</div>
-        </div>
-      </div>
-      <div style={{ marginTop: 24, color: "#666", fontSize: 12, textAlign: "center" }}>~10 seconds</div>
-    </div>
-  );
+  const config = mode === "colour"
+    ? { eyebrow: "RE-ANALYSING", title: "Updating your colour season…", labels: ["Reading your features", "Determining your season", "Updating your results"] }
+    : mode === "kibbe"
+      ? { eyebrow: "RE-ANALYSING", title: "Updating your body type…", labels: ["Reading your proportions", "Determining your type", "Updating your results"] }
+      : { eyebrow: "ANALYSING", title: "Working on both at once…", labels: ["Reading colour features", "Analysing body proportions", "Generating your results"] };
+
+  const stepCount = config.labels.length;
+  const activeIdx = ready ? stepCount : Math.min(stepCount - 1, Math.floor(tick / 3));
+  const steps: LoadingStep[] = config.labels.map((label, i) => ({
+    label,
+    status: ready ? "done" : i < activeIdx ? "done" : i === activeIdx ? "active" : "pending",
+  }));
+
+  return <LoadingScreen eyebrow={config.eyebrow} title={config.title} steps={steps} />;
 }
 
 function CheckRow({
