@@ -321,6 +321,7 @@ function App() {
   const [detectedItems, setDetectedItems] = useState<WardrobeItem[]>([]);
   const [detectionStatus, setDetectionStatus] = useState<"idle" | "running" | "ready" | "empty" | "failed">("idle");
   const [photoInterstitialDone, setPhotoInterstitialDone] = useState(false);
+  const [retakeMode, setRetakeMode] = useState<"none" | "colour" | "kibbe">("none");
   const scoringStartedRef = useRef(false);
 
   // Email capture
