@@ -894,7 +894,7 @@ function App() {
       setWardrobe((w) => [item, ...w].slice(0, 10));
       goto("16");
     }} onCancel={() => goto("12")} />; break;
-    case "13": content = <Screen13 onBack={() => goto("16")} onPhoto={(img) => { setFlatlayImage(img); goto("14"); }} />; break;
+    case "13": content = <Screen13 onBack={() => goto("12")} onPhoto={(img) => { setFlatlayImage(img); goto("14"); }} />; break;
     case "14": content = <Screen14 image={flatlayImage} items={pendingItems} setItems={setPendingItems} colour={colour} kibbe={kibbe} onBack={() => goto("12")} onDone={() => goto("15")} />; break;
     case "15": content = <Screen15 items={pendingItems} setItems={setPendingItems} wardrobeCount={wardrobe.length} userKibbeType={kibbe?.type} onBack={() => goto("12")} onSave={() => {
       const remaining = Math.max(0, 10 - wardrobe.length);
@@ -1695,11 +1695,13 @@ function LoadingScreen({
   title,
   steps,
   showElapsedTimer = true,
+  onBack,
 }: {
   eyebrow: string;
   title: string;
   steps: LoadingStep[];
   showElapsedTimer?: boolean;
+  onBack?: () => void;
 }) {
   const [elapsed, setElapsed] = useState(0);
   useEffect(() => {
@@ -1709,6 +1711,7 @@ function LoadingScreen({
   }, [showElapsedTimer]);
   return (
     <div className="screen" style={{ background: "#0D0D0D", color: "#F0F0EB", minHeight: "100vh", padding: "32px 20px 24px", display: "flex", flexDirection: "column" }}>
+      {onBack && <BackBar onBack={onBack} dark />}
       <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, letterSpacing: "0.12em", color: "#C8E600", textTransform: "uppercase" }}>
         {eyebrow}
       </div>
@@ -3739,9 +3742,28 @@ function Screen14({
   };
   type Phase = "detect" | "review" | "manual" | "score" | "done";
   const [phase, setPhase] = useState<Phase>("detect");
-  const [detected, setDetected] = useState<Detected[]>([]);
   const [manualCount, setManualCount] = useState("");
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  const detectedByIdRef = useRef<Map<string, Detected>>(new Map());
   const startedRef = useRef(false);
+
+  const generateThumb = (item: WardrobeItem) => {
+    const prompt = `Professional fashion e-commerce product photo of a ${(item.colour || "neutral").toLowerCase()} ${(item.garmentType || item.category || "garment").toLowerCase()}. Clean white background. Soft even studio lighting. No model, no hanger. Centred, fills the frame. Photorealistic, high resolution.`;
+    void fetch("/api/generate-product-image", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ prompt, itemName: `${item.colour} ${item.garmentType || item.category}` }),
+    })
+      .then(async (res) => { if (!res.ok) throw new Error(`status ${res.status}`); return res.json() as Promise<{ dataUrl?: string }>; })
+      .then((data) => {
+        if (!data.dataUrl) throw new Error("no dataUrl");
+        setItems((prev) => prev.map((it) => it.id === item.id ? { ...it, thumb: data.dataUrl!, rendering: false, imageFailed: false } : it));
+      })
+      .catch((e) => {
+        console.warn("[Screen14 image gen] failed", e);
+        setItems((prev) => prev.map((it) => it.id === item.id ? { ...it, rendering: false, imageFailed: true } : it));
+      });
+  };
 
   const runDetection = async (forcedCount?: number) => {
     if (!colour || !kibbe || !image) return;
@@ -3755,8 +3777,37 @@ function Screen14({
         imageBase64: image.data,
         imageMediaType: image.mime,
       });
-      setDetected(r.items || []);
+
+      const detected = r.items || [];
+      const provisional: WardrobeItem[] = [];
+      const map = new Map<string, Detected>();
+      for (const d of detected) {
+        const id = crypto.randomUUID();
+        map.set(id, d);
+        let thumbSrc = makeColourImageDataUrl(d.colourHex || "#888");
+        if (image && d.bbox && typeof d.bbox.x === "number" && typeof d.bbox.w === "number") {
+          try { thumbSrc = await cropFromImage(image.url, d.bbox); } catch { /* keep fallback */ }
+        }
+        provisional.push({
+          id,
+          thumb: "",
+          sourceThumb: thumbSrc,
+          category: normaliseCategory(d.category),
+          garmentType: d.description,
+          colour: d.colour,
+          colourHex: d.colourHex || "#888",
+          paletteScore: 0,
+          kibbeMatch: "—",
+          paletteNote: "Scoring…",
+          kibbeNote: "Scoring…",
+          rendering: true,
+          imageFailed: false,
+        });
+      }
+      detectedByIdRef.current = map;
+      setItems(provisional);
       setPhase("review");
+      provisional.forEach(generateThumb);
     } catch (e) {
       toast(((e as Error).message || "Unknown error").slice(0, 100));
       setPhase("review");
@@ -3766,11 +3817,11 @@ function Screen14({
   const runScoring = async () => {
     if (!colour || !kibbe || !image) return;
     setPhase("score");
-    setItems([]);
-    const scored: WardrobeItem[] = [];
+    const current = items;
     try {
-      // ---- Step 1: score every item (continue past individual failures) ----
-      for (const d of detected) {
+      for (const item of current) {
+        const d = detectedByIdRef.current.get(item.id);
+        if (!d) continue;
         try {
           const r = await callClaude<Omit<WardrobeItem, "id" | "thumb">>({
             system: `${STRICT_SCORING_PROMPT}\n\nScore one specific item from a flat-lay photo. Return ONLY valid JSON:\n{\n  "category": "${d.category}",\n  "garmentType": string (one of the exact values from the garment type list above for category "${d.category}"),\n  "colour": "${d.colour}",\n  "colourHex": "${d.colourHex}",\n  "paletteScore": number (0-100),\n  "kibbeMatch": string (the Kibbe type this item itself represents),\n  "paletteNote": string (one short sentence),\n  "kibbeNote": string (one short sentence)\n}`,
@@ -3778,13 +3829,15 @@ function Screen14({
             imageBase64: image.data,
             imageMediaType: image.mime,
           });
-          let thumb = image.url;
-          if (d.bbox && typeof d.bbox.x === "number" && typeof d.bbox.w === "number") {
-            try { thumb = await cropFromImage(image.url, d.bbox); } catch { thumb = image.url; }
-          }
-          const newItem: WardrobeItem = { ...r, id: crypto.randomUUID(), thumb: "", sourceThumb: thumb, category: normaliseCategory(d.category), colour: d.colour, colourHex: r.colourHex || d.colourHex || "#888", rendering: true, imageFailed: false };
-          scored.push(newItem);
-          setItems((arr) => [...arr, newItem]);
+          setItems((arr) => arr.map((it) => it.id === item.id ? {
+            ...it,
+            paletteScore: r.paletteScore ?? 0,
+            kibbeMatch: r.kibbeMatch || "—",
+            paletteNote: r.paletteNote || "",
+            kibbeNote: r.kibbeNote || "",
+            colourHex: r.colourHex || it.colourHex,
+            scored: true,
+          } : it));
         } catch (e) {
           console.warn("[runScoring] item failed, continuing", e);
         }
@@ -3796,6 +3849,12 @@ function Screen14({
       setPhase("done");
       onDone();
     }
+  };
+
+  const handleBack = () => {
+    if (!onBack) return;
+    if (phase === "score") { setConfirmCancel(true); return; }
+    onBack();
   };
 
   useEffect(() => {
@@ -3811,43 +3870,27 @@ function Screen14({
 
   if (phase === "review") {
     return (
-      <div className="screen dark">
-        {onBack && <BackBar onBack={onBack} dark />}
-        <div className="eyebrow">Detection check</div>
-        <h1 className="h1">We found {detected.length} items</h1>
-        <div style={{ marginTop: 8, color: "#aaa", fontSize: 14 }}>Does that look right?</div>
-        <div style={{ marginTop: 16, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
-          {detected.map((d) => (
-            <div key={d.id} style={{ background: "#1a1a1a", padding: "10px 12px", position: "relative" }}>
-              {detected.length > 1 && (
-                <button
-                  onClick={() => setDetected((prev) => prev.filter((it) => it.id !== d.id))}
-                  aria-label="Remove item"
-                  style={{ position: "absolute", top: 6, right: 6, width: 20, height: 20, background: "#333", color: "#888", borderRadius: 0, fontSize: 14, lineHeight: 1, display: "flex", alignItems: "center", justifyContent: "center", padding: 0 }}
-                >
-                  ×
-                </button>
-              )}
-              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <span style={{ width: 16, height: 16, background: d.colourHex, display: "inline-block", borderRadius: 0 }} />
-                <span style={{ fontFamily: "var(--font-mono)", fontSize: 9, textTransform: "uppercase", color: "#C8E600", letterSpacing: "0.08em" }}>{d.category}</span>
-              </div>
-              <div style={{ fontFamily: "var(--font-main)", fontSize: 13, color: "#F0F0EB", marginTop: 4 }}>{d.description}</div>
-            </div>
-          ))}
-        </div>
-        <div style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: 10 }}>
-          <button className="btn btn-primary-light" onClick={runScoring}>Yes, continue</button>
-          <button className="btn" style={{ background: "#1a1a1a", color: "#fff" }} onClick={() => setPhase("manual")}>I can see more</button>
-        </div>
-      </div>
+      <>
+        <ItemReviewScreen
+          headline={`We found ${items.length} item${items.length === 1 ? "" : "s"}`}
+          subtext="Does that look right?"
+          items={items}
+          setItems={setItems}
+          primaryCTA="Yes, continue"
+          secondaryCTA="I can see more"
+          onPrimary={runScoring}
+          onSecondary={() => setPhase("manual")}
+          userKibbeType={kibbe?.type}
+          onBack={handleBack}
+        />
+      </>
     );
   }
 
   if (phase === "manual") {
     return (
       <div className="screen dark">
-        {onBack && <BackBar onBack={onBack} dark />}
+        {onBack && <BackBar onBack={handleBack} dark />}
         <div className="eyebrow">Recount</div>
         <h1 className="h1">How many items are in the photo?</h1>
         <input
@@ -3873,15 +3916,31 @@ function Screen14({
   }
 
   // Loading phases — use unified LoadingScreen
-  const totalDetected = detected.length || 0;
-  const scoredCount = items.length;
+  const totalDetected = items.length || 0;
+  const scoredCount = items.filter((i) => i.scored).length;
   const steps: LoadingStep[] = [
     { label: "Detecting items in photo", status: phase === "detect" ? "active" : "done" },
-    { label: "Cropping each item", status: phase === "detect" ? "pending" : scoredCount === 0 ? "active" : "done" },
+    { label: "Cropping each item", status: phase === "detect" ? "pending" : "done" },
     { label: `Scoring palette & Kibbe fit${totalDetected ? ` (${scoredCount}/${totalDetected})` : ""}`, status: phase === "score" ? "active" : phase === "done" ? "done" : "pending" },
     { label: "Saving to wardrobe", status: phase === "done" ? "active" : "pending" },
   ];
-  return <LoadingScreen eyebrow="DETECTING ITEMS" title="Detecting & scoring your wardrobe" steps={steps} />;
+  return (
+    <>
+      <LoadingScreen eyebrow="DETECTING ITEMS" title="Detecting & scoring your wardrobe" steps={steps} onBack={onBack ? handleBack : undefined} />
+      {confirmCancel && (
+        <div role="dialog" aria-modal="true" style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", zIndex: 10001, display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>
+          <div style={{ background: "#1a1a1a", padding: 20, maxWidth: 360, width: "100%", border: "1px solid #333" }}>
+            <div style={{ fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 16, color: "#F0F0EB" }}>Cancel upload?</div>
+            <div style={{ fontFamily: "var(--font-main)", fontSize: 13, color: "#aaa", marginTop: 8 }}>Items detected so far will be lost.</div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 18 }}>
+              <button onClick={() => { setConfirmCancel(false); onBack?.(); }} style={{ padding: "14px 16px", background: "#C8E600", color: "#0D0D0D", fontWeight: 700, fontSize: 12, letterSpacing: "0.08em", textTransform: "uppercase", border: 0 }}>Yes, cancel</button>
+              <button onClick={() => setConfirmCancel(false)} style={{ padding: "14px 16px", background: "transparent", color: "#F0F0EB", border: "1px solid #333", fontSize: 12, letterSpacing: "0.08em", textTransform: "uppercase" }}>Keep going</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
 }
 
 function Screen15({
