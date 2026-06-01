@@ -2687,29 +2687,60 @@ function Screen10({ onContinue }: { onContinue: () => void }) {
   );
 }
 
-function ItemDetailSheet({ item, userKibbeType, onClose }: { item: WardrobeItem; userKibbeType?: string; onClose: () => void }) {
+function stripLeadingColour(garmentType?: string, colour?: string): string {
+  if (!garmentType) return "";
+  let gt = garmentType.trim();
+  const c = (colour || "").trim().toLowerCase();
+  if (!c) return gt;
+  const gtLower = gt.toLowerCase();
+  if (gtLower.startsWith(c + " ")) {
+    gt = gt.slice(c.length).trim();
+  } else {
+    const firstColourWord = c.split(/\s+/)[0];
+    const gtWords = gt.split(/\s+/);
+    if (gtWords[0]?.toLowerCase() === firstColourWord) {
+      gt = gtWords.slice(1).join(" ");
+    }
+  }
+  return gt.replace(/\s+/g, " ").trim();
+}
+
+function formatItemName(item: { colour?: string; garmentType?: string; category?: string }): string {
+  const colour = (item.colour || "").trim();
+  const gt = stripLeadingColour(item.garmentType, item.colour) || item.category || "";
+  return `${colour} ${gt}`.replace(/\s+/g, " ").trim();
+}
+
+function displayGarmentType(item: { colour?: string; garmentType?: string }): string {
+  return stripLeadingColour(item.garmentType, item.colour);
+}
+
+function ItemDetailSheet({ item, userKibbeType, onClose, onDelete }: { item: WardrobeItem; userKibbeType?: string; onClose: () => void; onDelete?: () => void }) {
+  const [confirming, setConfirming] = useState(false);
   const tone = kibbeMatchTone(userKibbeType, item.kibbeMatch);
   const kibbeBadgeStyle =
     tone === "match" ? { background: "#f0f9d0", color: "#3a5200" }
     : tone === "adjacent" ? { background: "#fff3c0", color: "#7a5500" }
     : { background: "#f0f0ea", color: "#888" };
+  const itemName = formatItemName(item);
+  const gtLabel = displayGarmentType(item);
   return (
     <div role="dialog" aria-modal="true" onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.55)", zIndex: 10000, display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
       <div onClick={(e) => e.stopPropagation()} style={{ width: "100%", maxWidth: 520, background: "#fff", borderTopLeftRadius: 16, borderTopRightRadius: 16, padding: 20, maxHeight: "90vh", overflowY: "auto", position: "relative" }}>
         <button onClick={onClose} aria-label="Close" style={{ position: "absolute", top: 10, right: 12, width: 32, height: 32, fontSize: 22, color: "#555", background: "transparent" }}>×</button>
         <div style={{ background: item.colourHex || "#d8d8d4", aspectRatio: "3 / 4", maxHeight: 320, display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", marginTop: 8 }}>
           {item.thumb && !item.imageFailed ? (
-            <img src={item.thumb} alt={`${item.colour} ${item.garmentType || item.category}`} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+            <img src={item.thumb} alt={itemName} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
           ) : (
             <i className={`ti ${(item.category || "").toLowerCase().includes("dress") ? "ti-dress" : "ti-shirt"}`} style={{ fontSize: 64, color: "#fff", opacity: 0.95 }} />
           )}
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 14 }}>
           {item.colourHex && <span style={{ width: 12, height: 12, borderRadius: "50%", background: item.colourHex, border: "1px solid rgba(0,0,0,0.1)" }} />}
-          <div style={{ fontWeight: 700, fontSize: 16 }}>{item.colour} {item.garmentType || item.category}</div>
+          <div style={{ fontWeight: 700, fontSize: 16 }}>{itemName}</div>
         </div>
-        {item.garmentType && (
-          <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "#888", textTransform: "lowercase", marginTop: 2 }}>{item.garmentType}</div>
+        {gtLabel && (
+          <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "#888", textTransform: "lowercase", marginTop: 2 }}>{gtLabel}</div>
         )}
         <div style={{ marginTop: 18, paddingTop: 14, borderTop: "1px solid #ececeb" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -2727,6 +2758,40 @@ function ItemDetailSheet({ item, userKibbeType, onClose }: { item: WardrobeItem;
           </div>
           {item.kibbeNote && <div style={{ marginTop: 8, fontSize: 13, lineHeight: 1.5, color: "#333" }}>{item.kibbeNote}</div>}
         </div>
+        {onDelete && (
+          <div style={{ marginTop: 22 }}>
+            {!confirming ? (
+              <button
+                onClick={() => setConfirming(true)}
+                style={{ width: "100%", background: "none", border: "1px solid #E8E8E2", padding: "12px 0", color: "#CC0000", fontFamily: "var(--font-main)", fontSize: 13, textTransform: "uppercase", letterSpacing: "0.06em", cursor: "pointer" }}
+              >
+                Remove from wardrobe
+              </button>
+            ) : (
+              <div>
+                <div style={{ fontSize: 13, color: "#333", marginBottom: 10 }}>Remove {itemName} from your wardrobe?</div>
+                <div style={{ display: "flex", gap: 8 }}>
+                  <button
+                    onClick={() => {
+                      onDelete();
+                      onClose();
+                      toast("Item removed", { duration: 2000 });
+                    }}
+                    style={{ flex: 1, background: "#CC0000", border: 0, padding: "12px 0", color: "#fff", fontFamily: "var(--font-main)", fontSize: 13, textTransform: "uppercase", letterSpacing: "0.06em", cursor: "pointer" }}
+                  >
+                    Yes, remove
+                  </button>
+                  <button
+                    onClick={() => setConfirming(false)}
+                    style={{ flex: 1, background: "#f0f0eb", border: 0, padding: "12px 0", color: "#555", fontFamily: "var(--font-main)", fontSize: 13, textTransform: "uppercase", letterSpacing: "0.06em", cursor: "pointer" }}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );
