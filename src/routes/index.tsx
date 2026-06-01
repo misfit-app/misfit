@@ -3750,13 +3750,14 @@ function Screen12Single({
 }
 
 function Screen14({
-  image, items, setItems, colour, kibbe, onDone,
+  image, items, setItems, colour, kibbe, onBack, onDone,
 }: {
   image: { data: string; mime: string; url: string } | null;
   items: WardrobeItem[];
   setItems: React.Dispatch<React.SetStateAction<WardrobeItem[]>>;
   colour: ColourResult | null;
   kibbe: KibbeResult | null;
+  onBack?: () => void;
   onDone: () => void;
 }) {
   type Detected = {
