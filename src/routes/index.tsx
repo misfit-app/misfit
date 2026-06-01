@@ -2932,7 +2932,7 @@ function normaliseCategory(raw?: string): string {
   return "Accessories";
 }
 
-function ItemCard({ item, onRemove, userKibbeType, onCategoryChange, onRefresh }: { item: WardrobeItem; onRemove?: () => void; userKibbeType?: string; onCategoryChange?: (category: string) => void; onRefresh?: () => void }) {
+function ItemCard({ item, onRemove, userKibbeType, onCategoryChange, onRefresh, onOpen }: { item: WardrobeItem; onRemove?: () => void; userKibbeType?: string; onCategoryChange?: (category: string) => void; onRefresh?: () => void; onOpen?: () => void }) {
   const [imgFailed, setImgFailed] = useState(false);
   const showImg = Boolean(item.thumb) && !imgFailed && !item.imageFailed;
   const tone = kibbeMatchTone(userKibbeType, item.kibbeMatch);
