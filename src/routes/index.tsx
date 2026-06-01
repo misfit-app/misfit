@@ -3739,9 +3739,28 @@ function Screen14({
   };
   type Phase = "detect" | "review" | "manual" | "score" | "done";
   const [phase, setPhase] = useState<Phase>("detect");
-  const [detected, setDetected] = useState<Detected[]>([]);
   const [manualCount, setManualCount] = useState("");
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  const detectedByIdRef = useRef<Map<string, Detected>>(new Map());
   const startedRef = useRef(false);
+
+  const generateThumb = (item: WardrobeItem) => {
+    const prompt = `Professional fashion e-commerce product photo of a ${(item.colour || "neutral").toLowerCase()} ${(item.garmentType || item.category || "garment").toLowerCase()}. Clean white background. Soft even studio lighting. No model, no hanger. Centred, fills the frame. Photorealistic, high resolution.`;
+    void fetch("/api/generate-product-image", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ prompt, itemName: `${item.colour} ${item.garmentType || item.category}` }),
+    })
+      .then(async (res) => { if (!res.ok) throw new Error(`status ${res.status}`); return res.json() as Promise<{ dataUrl?: string }>; })
+      .then((data) => {
+        if (!data.dataUrl) throw new Error("no dataUrl");
+        setItems((prev) => prev.map((it) => it.id === item.id ? { ...it, thumb: data.dataUrl!, rendering: false, imageFailed: false } : it));
+      })
+      .catch((e) => {
+        console.warn("[Screen14 image gen] failed", e);
+        setItems((prev) => prev.map((it) => it.id === item.id ? { ...it, rendering: false, imageFailed: true } : it));
+      });
+  };
 
   const runDetection = async (forcedCount?: number) => {
     if (!colour || !kibbe || !image) return;
@@ -3755,8 +3774,37 @@ function Screen14({
         imageBase64: image.data,
         imageMediaType: image.mime,
       });
-      setDetected(r.items || []);
+
+      const detected = r.items || [];
+      const provisional: WardrobeItem[] = [];
+      const map = new Map<string, Detected>();
+      for (const d of detected) {
+        const id = crypto.randomUUID();
+        map.set(id, d);
+        let thumbSrc = makeColourImageDataUrl(d.colourHex || "#888");
+        if (image && d.bbox && typeof d.bbox.x === "number" && typeof d.bbox.w === "number") {
+          try { thumbSrc = await cropFromImage(image.url, d.bbox); } catch { /* keep fallback */ }
+        }
+        provisional.push({
+          id,
+          thumb: "",
+          sourceThumb: thumbSrc,
+          category: normaliseCategory(d.category),
+          garmentType: d.description,
+          colour: d.colour,
+          colourHex: d.colourHex || "#888",
+          paletteScore: 0,
+          kibbeMatch: "—",
+          paletteNote: "Scoring…",
+          kibbeNote: "Scoring…",
+          rendering: true,
+          imageFailed: false,
+        });
+      }
+      detectedByIdRef.current = map;
+      setItems(provisional);
       setPhase("review");
+      provisional.forEach(generateThumb);
     } catch (e) {
       toast(((e as Error).message || "Unknown error").slice(0, 100));
       setPhase("review");
@@ -3766,11 +3814,11 @@ function Screen14({
   const runScoring = async () => {
     if (!colour || !kibbe || !image) return;
     setPhase("score");
-    setItems([]);
-    const scored: WardrobeItem[] = [];
+    const current = items;
     try {
-      // ---- Step 1: score every item (continue past individual failures) ----
-      for (const d of detected) {
+      for (const item of current) {
+        const d = detectedByIdRef.current.get(item.id);
+        if (!d) continue;
         try {
           const r = await callClaude<Omit<WardrobeItem, "id" | "thumb">>({
             system: `${STRICT_SCORING_PROMPT}\n\nScore one specific item from a flat-lay photo. Return ONLY valid JSON:\n{\n  "category": "${d.category}",\n  "garmentType": string (one of the exact values from the garment type list above for category "${d.category}"),\n  "colour": "${d.colour}",\n  "colourHex": "${d.colourHex}",\n  "paletteScore": number (0-100),\n  "kibbeMatch": string (the Kibbe type this item itself represents),\n  "paletteNote": string (one short sentence),\n  "kibbeNote": string (one short sentence)\n}`,
@@ -3778,13 +3826,15 @@ function Screen14({
             imageBase64: image.data,
             imageMediaType: image.mime,
           });
-          let thumb = image.url;
-          if (d.bbox && typeof d.bbox.x === "number" && typeof d.bbox.w === "number") {
-            try { thumb = await cropFromImage(image.url, d.bbox); } catch { thumb = image.url; }
-          }
-          const newItem: WardrobeItem = { ...r, id: crypto.randomUUID(), thumb: "", sourceThumb: thumb, category: normaliseCategory(d.category), colour: d.colour, colourHex: r.colourHex || d.colourHex || "#888", rendering: true, imageFailed: false };
-          scored.push(newItem);
-          setItems((arr) => [...arr, newItem]);
+          setItems((arr) => arr.map((it) => it.id === item.id ? {
+            ...it,
+            paletteScore: r.paletteScore ?? 0,
+            kibbeMatch: r.kibbeMatch || "—",
+            paletteNote: r.paletteNote || "",
+            kibbeNote: r.kibbeNote || "",
+            colourHex: r.colourHex || it.colourHex,
+            scored: true,
+          } : it));
         } catch (e) {
           console.warn("[runScoring] item failed, continuing", e);
         }
@@ -3796,6 +3846,12 @@ function Screen14({
       setPhase("done");
       onDone();
     }
+  };
+
+  const handleBack = () => {
+    if (!onBack) return;
+    if (phase === "score") { setConfirmCancel(true); return; }
+    onBack();
   };
 
   useEffect(() => {
