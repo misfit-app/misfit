@@ -1695,11 +1695,13 @@ function LoadingScreen({
   title,
   steps,
   showElapsedTimer = true,
+  onBack,
 }: {
   eyebrow: string;
   title: string;
   steps: LoadingStep[];
   showElapsedTimer?: boolean;
+  onBack?: () => void;
 }) {
   const [elapsed, setElapsed] = useState(0);
   useEffect(() => {
@@ -1709,6 +1711,7 @@ function LoadingScreen({
   }, [showElapsedTimer]);
   return (
     <div className="screen" style={{ background: "#0D0D0D", color: "#F0F0EB", minHeight: "100vh", padding: "32px 20px 24px", display: "flex", flexDirection: "column" }}>
+      {onBack && <BackBar onBack={onBack} dark />}
       <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, letterSpacing: "0.12em", color: "#C8E600", textTransform: "uppercase" }}>
         {eyebrow}
       </div>
