@@ -870,7 +870,7 @@ function App() {
           />
         );
       } else {
-        content = <ScreenWardrobe items={wardrobe} onAdd={() => goto("12")} userKibbeType={kibbe?.type} onUpdate={patchItemById} />;
+        content = <ScreenWardrobe items={wardrobe} onAdd={() => goto("12")} userKibbeType={kibbe?.type} onUpdate={patchItemById} onDelete={(id) => setWardrobe((arr) => arr.filter((it) => it.id !== id))} />;
       }
       break;
     }
@@ -1825,7 +1825,7 @@ function ItemReviewScreen({
                 )}
                 <div style={{ background: it.colourHex || "#444", aspectRatio: "3 / 4", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", position: "relative" }}>
                   {it.thumb && !it.imageFailed ? (
-                    <img src={it.thumb} alt={`${it.colour} ${it.garmentType || it.category}`} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+                    <img src={it.thumb} alt={formatItemName(it)} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
                   ) : (
                     <i className={`ti ${(it.category || "").toLowerCase().includes("dress") ? "ti-dress" : "ti-shirt"}${it.rendering ? " animate-pulse" : ""}`} style={{ fontSize: 48, color: "#fff", opacity: 0.95 }} />
                   )}
@@ -1834,10 +1834,10 @@ function ItemReviewScreen({
                   {it.colourHex && (
                     <span title={it.colourHex} style={{ width: 10, height: 10, borderRadius: "50%", background: it.colourHex, border: "1px solid rgba(255,255,255,0.2)", flexShrink: 0, display: "inline-block" }} />
                   )}
-                  <span>{`${it.colour || ""} ${it.garmentType || it.category}`.trim().split(/\s+/).slice(0, 4).join(" ")}</span>
+                  <span>{formatItemName(it).split(/\s+/).slice(0, 4).join(" ")}</span>
                 </div>
-                {it.garmentType && (
-                  <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "#555", marginTop: 2 }}>{it.garmentType}</div>
+                {displayGarmentType(it) && (
+                  <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "#555", marginTop: 2 }}>{displayGarmentType(it)}</div>
                 )}
                 <div style={{ display: "flex", gap: 4, marginTop: 6, flexWrap: "wrap" }}>
                   <span style={{ fontSize: 10, padding: "2px 6px", fontWeight: 700, background: paletteBg, color: paletteFg }}>
@@ -2687,29 +2687,60 @@ function Screen10({ onContinue }: { onContinue: () => void }) {
   );
 }
 
-function ItemDetailSheet({ item, userKibbeType, onClose }: { item: WardrobeItem; userKibbeType?: string; onClose: () => void }) {
+function stripLeadingColour(garmentType?: string, colour?: string): string {
+  if (!garmentType) return "";
+  let gt = garmentType.trim();
+  const c = (colour || "").trim().toLowerCase();
+  if (!c) return gt;
+  const gtLower = gt.toLowerCase();
+  if (gtLower.startsWith(c + " ")) {
+    gt = gt.slice(c.length).trim();
+  } else {
+    const firstColourWord = c.split(/\s+/)[0];
+    const gtWords = gt.split(/\s+/);
+    if (gtWords[0]?.toLowerCase() === firstColourWord) {
+      gt = gtWords.slice(1).join(" ");
+    }
+  }
+  return gt.replace(/\s+/g, " ").trim();
+}
+
+function formatItemName(item: { colour?: string; garmentType?: string; category?: string }): string {
+  const colour = (item.colour || "").trim();
+  const gt = stripLeadingColour(item.garmentType, item.colour) || item.category || "";
+  return `${colour} ${gt}`.replace(/\s+/g, " ").trim();
+}
+
+function displayGarmentType(item: { colour?: string; garmentType?: string }): string {
+  return stripLeadingColour(item.garmentType, item.colour);
+}
+
+function ItemDetailSheet({ item, userKibbeType, onClose, onDelete }: { item: WardrobeItem; userKibbeType?: string; onClose: () => void; onDelete?: () => void }) {
+  const [confirming, setConfirming] = useState(false);
   const tone = kibbeMatchTone(userKibbeType, item.kibbeMatch);
   const kibbeBadgeStyle =
     tone === "match" ? { background: "#f0f9d0", color: "#3a5200" }
     : tone === "adjacent" ? { background: "#fff3c0", color: "#7a5500" }
     : { background: "#f0f0ea", color: "#888" };
+  const itemName = formatItemName(item);
+  const gtLabel = displayGarmentType(item);
   return (
     <div role="dialog" aria-modal="true" onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.55)", zIndex: 10000, display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
       <div onClick={(e) => e.stopPropagation()} style={{ width: "100%", maxWidth: 520, background: "#fff", borderTopLeftRadius: 16, borderTopRightRadius: 16, padding: 20, maxHeight: "90vh", overflowY: "auto", position: "relative" }}>
         <button onClick={onClose} aria-label="Close" style={{ position: "absolute", top: 10, right: 12, width: 32, height: 32, fontSize: 22, color: "#555", background: "transparent" }}>×</button>
         <div style={{ background: item.colourHex || "#d8d8d4", aspectRatio: "3 / 4", maxHeight: 320, display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", marginTop: 8 }}>
           {item.thumb && !item.imageFailed ? (
-            <img src={item.thumb} alt={`${item.colour} ${item.garmentType || item.category}`} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+            <img src={item.thumb} alt={itemName} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
           ) : (
             <i className={`ti ${(item.category || "").toLowerCase().includes("dress") ? "ti-dress" : "ti-shirt"}`} style={{ fontSize: 64, color: "#fff", opacity: 0.95 }} />
           )}
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 14 }}>
           {item.colourHex && <span style={{ width: 12, height: 12, borderRadius: "50%", background: item.colourHex, border: "1px solid rgba(0,0,0,0.1)" }} />}
-          <div style={{ fontWeight: 700, fontSize: 16 }}>{item.colour} {item.garmentType || item.category}</div>
+          <div style={{ fontWeight: 700, fontSize: 16 }}>{itemName}</div>
         </div>
-        {item.garmentType && (
-          <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "#888", textTransform: "lowercase", marginTop: 2 }}>{item.garmentType}</div>
+        {gtLabel && (
+          <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "#888", textTransform: "lowercase", marginTop: 2 }}>{gtLabel}</div>
         )}
         <div style={{ marginTop: 18, paddingTop: 14, borderTop: "1px solid #ececeb" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -2727,20 +2758,65 @@ function ItemDetailSheet({ item, userKibbeType, onClose }: { item: WardrobeItem;
           </div>
           {item.kibbeNote && <div style={{ marginTop: 8, fontSize: 13, lineHeight: 1.5, color: "#333" }}>{item.kibbeNote}</div>}
         </div>
+        {onDelete && (
+          <div style={{ marginTop: 22 }}>
+            {!confirming ? (
+              <button
+                onClick={() => setConfirming(true)}
+                style={{ width: "100%", background: "none", border: "1px solid #E8E8E2", padding: "12px 0", color: "#CC0000", fontFamily: "var(--font-main)", fontSize: 13, textTransform: "uppercase", letterSpacing: "0.06em", cursor: "pointer" }}
+              >
+                Remove from wardrobe
+              </button>
+            ) : (
+              <div>
+                <div style={{ fontSize: 13, color: "#333", marginBottom: 10 }}>Remove {itemName} from your wardrobe?</div>
+                <div style={{ display: "flex", gap: 8 }}>
+                  <button
+                    onClick={() => {
+                      onDelete();
+                      onClose();
+                      toast("Item removed", { duration: 2000 });
+                    }}
+                    style={{ flex: 1, background: "#CC0000", border: 0, padding: "12px 0", color: "#fff", fontFamily: "var(--font-main)", fontSize: 13, textTransform: "uppercase", letterSpacing: "0.06em", cursor: "pointer" }}
+                  >
+                    Yes, remove
+                  </button>
+                  <button
+                    onClick={() => setConfirming(false)}
+                    style={{ flex: 1, background: "#f0f0eb", border: 0, padding: "12px 0", color: "#555", fontFamily: "var(--font-main)", fontSize: 13, textTransform: "uppercase", letterSpacing: "0.06em", cursor: "pointer" }}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );
 }
 
-function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate }: { items: WardrobeItem[]; onAdd: () => void; userKibbeType?: string; onUpdate?: (id: string, patch: Partial<WardrobeItem>) => void }) {
+function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete }: { items: WardrobeItem[]; onAdd: () => void; userKibbeType?: string; onUpdate?: (id: string, patch: Partial<WardrobeItem>) => void; onDelete?: (id: string) => void }) {
   const [openItem, setOpenItem] = useState<WardrobeItem | null>(null);
   const openItemLive = openItem ? items.find((i) => i.id === openItem.id) || null : null;
   const [filter, setFilter] = useState("All");
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [editMode, setEditMode] = useState(false);
+  const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const filters = ["All", "Tops", "Bottoms", "Dresses", "One-piece", "Outerwear", "Shoes", "Accessories"];
   const FILTER_TO_CATEGORY: Record<string, string> = { Tops: "Top", Bottoms: "Bottom", Dresses: "Dress", "One-piece": "One-piece", Outerwear: "Outerwear", Shoes: "Shoes", Accessories: "Accessories" };
+
+  const startLongPress = () => {
+    if (!onDelete || editMode) return;
+    if (longPressTimer.current) clearTimeout(longPressTimer.current);
+    longPressTimer.current = setTimeout(() => setEditMode(true), 500);
+  };
+  const cancelLongPress = () => {
+    if (longPressTimer.current) { clearTimeout(longPressTimer.current); longPressTimer.current = null; }
+  };
 
   useEffect(() => {
     if (searchOpen) searchRef.current?.focus();
@@ -2770,22 +2846,36 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate }: { items: Ward
 
   const isFull = items.length >= 10;
   return (
-    <div className="screen has-nav">
+    <div className="screen has-nav" onClick={() => { if (editMode) setEditMode(false); }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700 }}>My wardrobe</h1>
         <div style={{ display: "flex", gap: 14 }}>
-          {items.length > 0 && (
-            <button onClick={() => setSearchOpen((v) => !v)} aria-label="Search">
-              <i className="ti ti-search" style={{ fontSize: 22 }} />
+          {editMode ? (
+            <button onClick={(e) => { e.stopPropagation(); setEditMode(false); }} aria-label="Done" style={{ fontSize: 14, fontWeight: 700, color: "#0d0d0d" }}>
+              Done
             </button>
+          ) : (
+            <>
+              {items.length > 0 && (
+                <button onClick={() => setSearchOpen((v) => !v)} aria-label="Search">
+                  <i className="ti ti-search" style={{ fontSize: 22 }} />
+                </button>
+              )}
+              <button onClick={onAdd} disabled={isFull} style={{ opacity: isFull ? 0.6 : 1, cursor: isFull ? "not-allowed" : "pointer" }} aria-label={isFull ? "Wardrobe full" : "Add items"}>
+                <i className={`ti ${isFull ? "ti-lock" : "ti-plus"}`} style={{ fontSize: 22, color: isFull ? "#888" : undefined }} />
+              </button>
+            </>
           )}
-          <button onClick={onAdd} disabled={isFull} style={{ opacity: isFull ? 0.6 : 1, cursor: isFull ? "not-allowed" : "pointer" }} aria-label={isFull ? "Wardrobe full" : "Add items"}>
-            <i className={`ti ${isFull ? "ti-lock" : "ti-plus"}`} style={{ fontSize: 22, color: isFull ? "#888" : undefined }} />
-          </button>
         </div>
       </div>
 
-      {items.length > 0 && searchOpen && (
+      {editMode && (
+        <div style={{ marginTop: 10, padding: "8px 12px", background: "#F5F5F0", borderBottom: "1px solid #E8E8E2", fontFamily: "var(--font-main)", fontSize: 12, color: "#888" }}>
+          Tap × to remove items. Tap Done when finished.
+        </div>
+      )}
+
+      {items.length > 0 && searchOpen && !editMode && (
         <div style={{ marginTop: 12, display: "flex", alignItems: "center", background: "#F5F5F0", border: "1px solid #E0E0DA", borderRadius: 0, padding: "10px 14px", gap: 8 }}>
           <input
             ref={searchRef}
@@ -2858,8 +2948,21 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate }: { items: Ward
               ) : "No items in this category"}
             </div>
           ) : (
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 16 }}>
-              {filtered.map((it) => <ItemCard key={it.id} item={it} userKibbeType={userKibbeType} onCategoryChange={onUpdate ? (category) => onUpdate(it.id, { category }) : undefined} onRefresh={onUpdate ? () => onUpdate(it.id, { thumb: "", rendering: true, imageFailed: false }) : undefined} onOpen={() => setOpenItem(it)} />)}
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 16 }} onClick={(e) => e.stopPropagation()}>
+              {filtered.map((it) => (
+                <ItemCard
+                  key={it.id}
+                  item={it}
+                  userKibbeType={userKibbeType}
+                  onCategoryChange={onUpdate ? (category) => onUpdate(it.id, { category }) : undefined}
+                  onRefresh={onUpdate ? () => onUpdate(it.id, { thumb: "", rendering: true, imageFailed: false }) : undefined}
+                  onOpen={editMode ? undefined : () => setOpenItem(it)}
+                  editMode={editMode}
+                  onRemove={onDelete ? () => onDelete(it.id) : undefined}
+                  onLongPressStart={startLongPress}
+                  onLongPressCancel={cancelLongPress}
+                />
+              ))}
             </div>
           )}
           <div style={{ marginTop: 16, fontSize: 11, color: "#888", textAlign: "center" }}>
@@ -2867,7 +2970,14 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate }: { items: Ward
           </div>
         </>
       )}
-      {openItemLive && <ItemDetailSheet item={openItemLive} userKibbeType={userKibbeType} onClose={() => setOpenItem(null)} />}
+      {openItemLive && (
+        <ItemDetailSheet
+          item={openItemLive}
+          userKibbeType={userKibbeType}
+          onClose={() => setOpenItem(null)}
+          onDelete={onDelete ? () => onDelete(openItemLive.id) : undefined}
+        />
+      )}
     </div>
   );
 }
@@ -2935,8 +3045,9 @@ function normaliseCategory(raw?: string): string {
   return "Accessories";
 }
 
-function ItemCard({ item, onRemove, userKibbeType, onCategoryChange, onRefresh, onOpen }: { item: WardrobeItem; onRemove?: () => void; userKibbeType?: string; onCategoryChange?: (category: string) => void; onRefresh?: () => void; onOpen?: () => void }) {
+function ItemCard({ item, onRemove, userKibbeType, onCategoryChange, onRefresh, onOpen, editMode, onLongPressStart, onLongPressCancel }: { item: WardrobeItem; onRemove?: () => void; userKibbeType?: string; onCategoryChange?: (category: string) => void; onRefresh?: () => void; onOpen?: () => void; editMode?: boolean; onLongPressStart?: () => void; onLongPressCancel?: () => void }) {
   const [imgFailed, setImgFailed] = useState(false);
+  const [removing, setRemoving] = useState(false);
   const showImg = Boolean(item.thumb) && !imgFailed && !item.imageFailed;
   const tone = kibbeMatchTone(userKibbeType, item.kibbeMatch);
   const kibbeBadgeStyle =
@@ -2946,18 +3057,50 @@ function ItemCard({ item, onRemove, userKibbeType, onCategoryChange, onRefresh, 
         ? { background: "#fff3c0", color: "#7a5500" }
         : { background: "#f0f0ea", color: "#888" };
 
-  const showRefresh = Boolean(onRefresh) && !showImg;
+  const showRefresh = Boolean(onRefresh) && !showImg && !editMode;
+  const itemName = formatItemName(item);
+  const gtLabel = displayGarmentType(item);
+
+  const handleRemove = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!onRemove) return;
+    setRemoving(true);
+    setTimeout(() => onRemove(), 180);
+  };
 
   return (
-    <div onClick={onOpen} style={{ background: "#fff", border: "1px solid #ececeb", padding: 10, position: "relative", cursor: onOpen ? "pointer" : "default" }}>
-      {onRemove && (
+    <div
+      onClick={onOpen}
+      onPointerDown={onLongPressStart}
+      onPointerUp={onLongPressCancel}
+      onPointerLeave={onLongPressCancel}
+      onPointerCancel={onLongPressCancel}
+      style={{
+        background: "#fff",
+        border: "1px solid #ececeb",
+        padding: 10,
+        position: "relative",
+        cursor: onOpen ? "pointer" : "default",
+        opacity: removing ? 0 : 1,
+        transition: "opacity 180ms ease",
+      }}
+    >
+      {editMode && onRemove ? (
+        <button
+          onClick={handleRemove}
+          aria-label="Remove item"
+          style={{ position: "absolute", top: 4, right: 4, width: 22, height: 22, background: "#CC0000", color: "#fff", borderRadius: "50%", zIndex: 2, display: "flex", alignItems: "center", justifyContent: "center", padding: 0 }}
+        >
+          <i className="ti ti-trash" style={{ fontSize: 13, color: "#fff" }} />
+        </button>
+      ) : onRemove ? (
         <button onClick={(e) => { e.stopPropagation(); onRemove(); }} style={{ position: "absolute", top: 4, right: 6, fontSize: 16, color: "#888", zIndex: 2, background: "rgba(255,255,255,0.8)", width: 22, height: 22, borderRadius: "50%" }}>×</button>
-      )}
+      ) : null}
       <div style={{ background: item.colourHex || "#d8d8d4", aspectRatio: "3 / 4", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", position: "relative" }}>
         {showImg ? (
           <img
             src={item.thumb}
-            alt={`${item.colour} ${item.category}`}
+            alt={itemName}
             onError={() => setImgFailed(true)}
             style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
           />
@@ -3002,11 +3145,11 @@ function ItemCard({ item, onRemove, userKibbeType, onCategoryChange, onRefresh, 
         {item.colourHex && (
           <span aria-label={`Detected colour ${item.colourHex}`} title={item.colourHex} style={{ width: 10, height: 10, borderRadius: "50%", background: item.colourHex, border: "1px solid rgba(0,0,0,0.1)", flexShrink: 0, display: "inline-block" }} />
         )}
-        <span>{item.colour} {item.garmentType || item.category}</span>
+        <span>{itemName}</span>
       </div>
-      {item.garmentType && (
+      {gtLabel && (
         <div style={{ fontFamily: "var(--font-mono)", fontSize: 8, color: "#888", textTransform: "lowercase", marginTop: 2 }}>
-          {item.garmentType}
+          {gtLabel}
         </div>
       )}
       <div style={{ display: "flex", gap: 4, marginTop: 6, flexWrap: "wrap", alignItems: "center" }}>
