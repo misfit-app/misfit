@@ -2846,22 +2846,36 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete }: { i
 
   const isFull = items.length >= 10;
   return (
-    <div className="screen has-nav">
+    <div className="screen has-nav" onClick={() => { if (editMode) setEditMode(false); }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700 }}>My wardrobe</h1>
         <div style={{ display: "flex", gap: 14 }}>
-          {items.length > 0 && (
-            <button onClick={() => setSearchOpen((v) => !v)} aria-label="Search">
-              <i className="ti ti-search" style={{ fontSize: 22 }} />
+          {editMode ? (
+            <button onClick={(e) => { e.stopPropagation(); setEditMode(false); }} aria-label="Done" style={{ fontSize: 14, fontWeight: 700, color: "#0d0d0d" }}>
+              Done
             </button>
+          ) : (
+            <>
+              {items.length > 0 && (
+                <button onClick={() => setSearchOpen((v) => !v)} aria-label="Search">
+                  <i className="ti ti-search" style={{ fontSize: 22 }} />
+                </button>
+              )}
+              <button onClick={onAdd} disabled={isFull} style={{ opacity: isFull ? 0.6 : 1, cursor: isFull ? "not-allowed" : "pointer" }} aria-label={isFull ? "Wardrobe full" : "Add items"}>
+                <i className={`ti ${isFull ? "ti-lock" : "ti-plus"}`} style={{ fontSize: 22, color: isFull ? "#888" : undefined }} />
+              </button>
+            </>
           )}
-          <button onClick={onAdd} disabled={isFull} style={{ opacity: isFull ? 0.6 : 1, cursor: isFull ? "not-allowed" : "pointer" }} aria-label={isFull ? "Wardrobe full" : "Add items"}>
-            <i className={`ti ${isFull ? "ti-lock" : "ti-plus"}`} style={{ fontSize: 22, color: isFull ? "#888" : undefined }} />
-          </button>
         </div>
       </div>
 
-      {items.length > 0 && searchOpen && (
+      {editMode && (
+        <div style={{ marginTop: 10, padding: "8px 12px", background: "#F5F5F0", borderBottom: "1px solid #E8E8E2", fontFamily: "var(--font-main)", fontSize: 12, color: "#888" }}>
+          Tap × to remove items. Tap Done when finished.
+        </div>
+      )}
+
+      {items.length > 0 && searchOpen && !editMode && (
         <div style={{ marginTop: 12, display: "flex", alignItems: "center", background: "#F5F5F0", border: "1px solid #E0E0DA", borderRadius: 0, padding: "10px 14px", gap: 8 }}>
           <input
             ref={searchRef}
@@ -2934,8 +2948,21 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete }: { i
               ) : "No items in this category"}
             </div>
           ) : (
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 16 }}>
-              {filtered.map((it) => <ItemCard key={it.id} item={it} userKibbeType={userKibbeType} onCategoryChange={onUpdate ? (category) => onUpdate(it.id, { category }) : undefined} onRefresh={onUpdate ? () => onUpdate(it.id, { thumb: "", rendering: true, imageFailed: false }) : undefined} onOpen={() => setOpenItem(it)} />)}
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 16 }} onClick={(e) => e.stopPropagation()}>
+              {filtered.map((it) => (
+                <ItemCard
+                  key={it.id}
+                  item={it}
+                  userKibbeType={userKibbeType}
+                  onCategoryChange={onUpdate ? (category) => onUpdate(it.id, { category }) : undefined}
+                  onRefresh={onUpdate ? () => onUpdate(it.id, { thumb: "", rendering: true, imageFailed: false }) : undefined}
+                  onOpen={editMode ? undefined : () => setOpenItem(it)}
+                  editMode={editMode}
+                  onRemove={onDelete ? () => onDelete(it.id) : undefined}
+                  onLongPressStart={startLongPress}
+                  onLongPressCancel={cancelLongPress}
+                />
+              ))}
             </div>
           )}
           <div style={{ marginTop: 16, fontSize: 11, color: "#888", textAlign: "center" }}>
@@ -2943,7 +2970,14 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete }: { i
           </div>
         </>
       )}
-      {openItemLive && <ItemDetailSheet item={openItemLive} userKibbeType={userKibbeType} onClose={() => setOpenItem(null)} />}
+      {openItemLive && (
+        <ItemDetailSheet
+          item={openItemLive}
+          userKibbeType={userKibbeType}
+          onClose={() => setOpenItem(null)}
+          onDelete={onDelete ? () => onDelete(openItemLive.id) : undefined}
+        />
+      )}
     </div>
   );
 }
