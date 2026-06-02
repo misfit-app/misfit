@@ -2778,7 +2778,7 @@ function ItemDetailSheet({ item, userKibbeType, onClose, onDelete }: { item: War
         <div style={{ marginTop: 14, paddingTop: 14, borderTop: "1px solid #ececeb" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <span style={{ fontSize: 11, padding: "3px 8px", fontWeight: 700, ...kibbeBadgeStyle }}>
-              {item.kibbeMatch || "—"}
+              {sanitizeKibbeMatch(item.kibbeMatch)}
             </span>
           </div>
           {item.kibbeNote && <div style={{ marginTop: 8, fontSize: 13, lineHeight: 1.5, color: "#333" }}>{item.kibbeNote}</div>}
