@@ -3678,35 +3678,27 @@ function Screen12Photo({
 
         <input ref={inputRef} type="file" accept="image/*" style={{ display: "none" }} onChange={onPick} />
         <button
+          type="button"
           onClick={() => inputRef.current?.click()}
-          style={{
-            marginTop: 20,
-            border: "1.5px dashed #C0C0BA",
-            background: photo ? "#FAFAF6" : "#fff",
-            padding: 28,
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: 8,
-            textAlign: "center",
-            minHeight: 200,
-          }}
+          className="upload-zone"
+          style={{ marginTop: 20, minHeight: 200, width: "100%" }}
         >
           {photo ? (
             <img src={photo.url} alt="selected" style={{ maxHeight: 160, maxWidth: "100%", objectFit: "contain" }} />
           ) : (
             <>
-              <i className="ti ti-user" style={{ fontSize: 28, color: "#888" }} />
+              <i className="ti ti-user" style={{ fontSize: 32, color: "#888" }} />
               <div style={{ fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 13, color: "#0D0D0D", textTransform: "uppercase", letterSpacing: "0.06em" }}>
                 Choose a photo
               </div>
               <div style={{ fontFamily: "var(--font-main)", fontSize: 12, color: "#999" }}>
                 Full body works best
               </div>
+              <span className="upload-tap-pill">Tap to select photo</span>
             </>
           )}
         </button>
+
 
         <div style={{ marginTop: 20, display: "flex", flexDirection: "column", gap: 10 }}>
           {[
