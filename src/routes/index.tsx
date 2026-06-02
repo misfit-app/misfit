@@ -167,10 +167,29 @@ function normaliseHex(hex: string): string {
   const b = snap(n & 0xff);
   return "#" + [r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("").toUpperCase();
 }
+const VALID_KIBBE_TYPES = [
+  "Dramatic", "Soft Dramatic", "Natural", "Soft Natural", "Flamboyant Natural",
+  "Classic", "Soft Classic", "Dramatic Classic",
+  "Gamine", "Soft Gamine", "Flamboyant Gamine",
+  "Romantic", "Theatrical Romantic",
+];
+function sanitizeKibbeMatch(raw: string | undefined): string {
+  if (!raw) return "—";
+  const trimmed = raw.trim();
+  const exact = VALID_KIBBE_TYPES.find((t) => t.toLowerCase() === trimmed.toLowerCase());
+  if (exact) return exact;
+  // Long sentence from the model — extract the first valid type mentioned
+  const found = VALID_KIBBE_TYPES
+    .slice()
+    .sort((a, b) => b.length - a.length)
+    .find((t) => new RegExp(`\\b${t}\\b`, "i").test(trimmed));
+  return found || "—";
+}
 function kibbeMatchTone(userType: string | undefined, itemMatch: string): "match" | "adjacent" | "conflict" {
   if (!userType || !itemMatch) return "conflict";
   const u = userType.trim();
-  const i = itemMatch.trim();
+  const i = sanitizeKibbeMatch(itemMatch);
+  if (i === "—") return "conflict";
   if (u === i) return "match";
   const adj = KIBBE_ADJACENT[u] || [];
   const revAdj = Object.entries(KIBBE_ADJACENT).filter(([, v]) => v.includes(u)).map(([k]) => k);
