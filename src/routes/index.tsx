@@ -953,26 +953,30 @@ function App() {
         className="feedback-tab"
         style={{
           position: "fixed",
-          bottom: showNav ? "55%" : "50%",
-          left: 0,
+          bottom: 80,
+          right: 0,
           zIndex: 9999,
           background: "#C8E600",
           color: "#0D0D0D",
-          fontFamily: '"Space Mono", monospace',
+          fontFamily: '"Space Grotesk", sans-serif',
           fontWeight: 700,
-          fontSize: 9,
-          letterSpacing: "0.1em",
-          textTransform: "uppercase",
-          padding: "7px 14px",
-          borderRadius: 0,
+          fontSize: 10,
+          letterSpacing: "0.06em",
+          padding: "8px 10px",
+          borderRadius: "6px 0 0 6px",
           textDecoration: "none",
           lineHeight: 1,
-          transform: "translateY(50%) rotate(-90deg)",
-          transformOrigin: "left center",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          gap: 4,
+          boxShadow: "0 2px 8px rgba(0,0,0,0.15)",
         }}
       >
-        FEEDBACK
+        <i className="ti ti-message-circle" style={{ fontSize: 14 }} />
+        <span>Feedback</span>
       </a>
+
       {showOutfitsToast && (
         <div
           role="status"
@@ -1609,9 +1613,9 @@ function BlockUpload(props: {
             ) : (
               <>
                 <i className={`ti ${props.icon}`} style={{ fontSize: 32, color: "#888" }} />
-                <div style={{ fontWeight: 700, marginTop: 8, fontSize: 13, letterSpacing: "0.08em", textTransform: "uppercase" }}>{props.photoLabel}</div>
+                <div style={{ fontWeight: 700, marginTop: 4, fontSize: 13, letterSpacing: "0.08em", textTransform: "uppercase" }}>{props.photoLabel}</div>
                 {props.tips ? (
-                  <div style={{ borderTop: "0.5px solid #E8E8E2", marginTop: 12, paddingTop: 10, textAlign: "left" }}>
+                  <div style={{ borderTop: "0.5px solid #E8E8E2", marginTop: 8, paddingTop: 10, textAlign: "left", width: "100%" }}>
                     {props.tips.map((t, i) => (
                       <div key={i} style={{ fontSize: 10, color: "#888", lineHeight: 1.5, display: "flex", gap: 6 }}>
                         <span style={{ color: "#C8E600" }}>·</span>
@@ -1620,9 +1624,11 @@ function BlockUpload(props: {
                     ))}
                   </div>
                 ) : props.photoSub ? (
-                  <div style={{ color: "#888", fontSize: 12, marginTop: 4 }}>{props.photoSub}</div>
+                  <div style={{ color: "#888", fontSize: 12 }}>{props.photoSub}</div>
                 ) : null}
+                <span className="upload-tap-pill">Tap to select photo</span>
               </>
+
             )}
             <input
               ref={inputRef}
@@ -3676,35 +3682,27 @@ function Screen12Photo({
 
         <input ref={inputRef} type="file" accept="image/*" style={{ display: "none" }} onChange={onPick} />
         <button
+          type="button"
           onClick={() => inputRef.current?.click()}
-          style={{
-            marginTop: 20,
-            border: "1.5px dashed #C0C0BA",
-            background: photo ? "#FAFAF6" : "#fff",
-            padding: 28,
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: 8,
-            textAlign: "center",
-            minHeight: 200,
-          }}
+          className="upload-zone"
+          style={{ marginTop: 20, minHeight: 200, width: "100%" }}
         >
           {photo ? (
             <img src={photo.url} alt="selected" style={{ maxHeight: 160, maxWidth: "100%", objectFit: "contain" }} />
           ) : (
             <>
-              <i className="ti ti-user" style={{ fontSize: 28, color: "#888" }} />
+              <i className="ti ti-user" style={{ fontSize: 32, color: "#888" }} />
               <div style={{ fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 13, color: "#0D0D0D", textTransform: "uppercase", letterSpacing: "0.06em" }}>
                 Choose a photo
               </div>
               <div style={{ fontFamily: "var(--font-main)", fontSize: 12, color: "#999" }}>
                 Full body works best
               </div>
+              <span className="upload-tap-pill">Tap to select photo</span>
             </>
           )}
         </button>
+
 
         <div style={{ marginTop: 20, display: "flex", flexDirection: "column", gap: 10 }}>
           {[
@@ -3887,17 +3885,19 @@ function Screen12Single({
       <div
         onClick={() => inputRef.current?.click()}
         className="upload-zone"
-        style={{ marginTop: 16, minHeight: 220, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", overflow: "hidden" }}
+        style={{ marginTop: 16, minHeight: 220, overflow: "hidden" }}
       >
         {img ? (
           <img src={img.url} alt="" style={{ maxWidth: "100%", maxHeight: 280, objectFit: "contain" }} />
         ) : (
-          <div style={{ textAlign: "center", color: "#888" }}>
-            <i className="ti ti-camera" style={{ fontSize: 36 }} />
-            <div style={{ marginTop: 8, fontSize: 13 }}>Tap to take or choose a photo</div>
+          <div style={{ textAlign: "center", color: "#888", display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
+            <i className="ti ti-camera" style={{ fontSize: 32 }} />
+            <div style={{ fontSize: 13 }}>Tap to take or choose a photo</div>
+            <span className="upload-tap-pill">Tap to select photo</span>
           </div>
         )}
       </div>
+
 
       <div style={{ marginTop: 18, fontSize: 11, textTransform: "uppercase", letterSpacing: "0.08em", color: "#888" }}>Category</div>
       <div style={{ display: "flex", flexWrap: "wrap", marginTop: 8 }}>
