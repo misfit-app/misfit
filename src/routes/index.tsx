@@ -1609,9 +1609,9 @@ function BlockUpload(props: {
             ) : (
               <>
                 <i className={`ti ${props.icon}`} style={{ fontSize: 32, color: "#888" }} />
-                <div style={{ fontWeight: 700, marginTop: 8, fontSize: 13, letterSpacing: "0.08em", textTransform: "uppercase" }}>{props.photoLabel}</div>
+                <div style={{ fontWeight: 700, marginTop: 4, fontSize: 13, letterSpacing: "0.08em", textTransform: "uppercase" }}>{props.photoLabel}</div>
                 {props.tips ? (
-                  <div style={{ borderTop: "0.5px solid #E8E8E2", marginTop: 12, paddingTop: 10, textAlign: "left" }}>
+                  <div style={{ borderTop: "0.5px solid #E8E8E2", marginTop: 8, paddingTop: 10, textAlign: "left", width: "100%" }}>
                     {props.tips.map((t, i) => (
                       <div key={i} style={{ fontSize: 10, color: "#888", lineHeight: 1.5, display: "flex", gap: 6 }}>
                         <span style={{ color: "#C8E600" }}>·</span>
@@ -1620,9 +1620,11 @@ function BlockUpload(props: {
                     ))}
                   </div>
                 ) : props.photoSub ? (
-                  <div style={{ color: "#888", fontSize: 12, marginTop: 4 }}>{props.photoSub}</div>
+                  <div style={{ color: "#888", fontSize: 12 }}>{props.photoSub}</div>
                 ) : null}
+                <span className="upload-tap-pill">Tap to select photo</span>
               </>
+
             )}
             <input
               ref={inputRef}
