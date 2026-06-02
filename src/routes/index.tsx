@@ -3881,17 +3881,19 @@ function Screen12Single({
       <div
         onClick={() => inputRef.current?.click()}
         className="upload-zone"
-        style={{ marginTop: 16, minHeight: 220, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", overflow: "hidden" }}
+        style={{ marginTop: 16, minHeight: 220, overflow: "hidden" }}
       >
         {img ? (
           <img src={img.url} alt="" style={{ maxWidth: "100%", maxHeight: 280, objectFit: "contain" }} />
         ) : (
-          <div style={{ textAlign: "center", color: "#888" }}>
-            <i className="ti ti-camera" style={{ fontSize: 36 }} />
-            <div style={{ marginTop: 8, fontSize: 13 }}>Tap to take or choose a photo</div>
+          <div style={{ textAlign: "center", color: "#888", display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
+            <i className="ti ti-camera" style={{ fontSize: 32 }} />
+            <div style={{ fontSize: 13 }}>Tap to take or choose a photo</div>
+            <span className="upload-tap-pill">Tap to select photo</span>
           </div>
         )}
       </div>
+
 
       <div style={{ marginTop: 18, fontSize: 11, textTransform: "uppercase", letterSpacing: "0.08em", color: "#888" }}>Category</div>
       <div style={{ display: "flex", flexWrap: "wrap", marginTop: 8 }}>
