@@ -953,26 +953,30 @@ function App() {
         className="feedback-tab"
         style={{
           position: "fixed",
-          bottom: showNav ? "55%" : "50%",
-          left: 0,
+          bottom: 80,
+          right: 0,
           zIndex: 9999,
           background: "#C8E600",
           color: "#0D0D0D",
-          fontFamily: '"Space Mono", monospace',
+          fontFamily: '"Space Grotesk", sans-serif',
           fontWeight: 700,
-          fontSize: 9,
-          letterSpacing: "0.1em",
-          textTransform: "uppercase",
-          padding: "7px 14px",
-          borderRadius: 0,
+          fontSize: 10,
+          letterSpacing: "0.06em",
+          padding: "8px 10px",
+          borderRadius: "6px 0 0 6px",
           textDecoration: "none",
           lineHeight: 1,
-          transform: "translateY(50%) rotate(-90deg)",
-          transformOrigin: "left center",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          gap: 4,
+          boxShadow: "0 2px 8px rgba(0,0,0,0.15)",
         }}
       >
-        FEEDBACK
+        <i className="ti ti-message-circle" style={{ fontSize: 14 }} />
+        <span>Feedback</span>
       </a>
+
       {showOutfitsToast && (
         <div
           role="status"
