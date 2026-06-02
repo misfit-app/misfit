@@ -3213,7 +3213,7 @@ function ItemCard({ item, onRemove, userKibbeType, onCategoryChange, onRefresh, 
           {item.paletteScore}%
         </span>
         <span style={{ fontSize: 10, padding: "2px 6px", fontWeight: 700, ...kibbeBadgeStyle }}>
-          {item.kibbeMatch || "—"}
+          {sanitizeKibbeMatch(item.kibbeMatch)}
         </span>
       </div>
     </div>
