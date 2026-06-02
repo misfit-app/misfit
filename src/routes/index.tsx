@@ -1869,7 +1869,7 @@ function ItemReviewScreen({
                     {isScoring ? "Scoring…" : `${it.paletteScore}%`}
                   </span>
                   <span style={{ fontSize: 10, padding: "2px 6px", fontWeight: 700, background: kibbeBg, color: kibbeFg }}>
-                    {isScoring ? "…" : (it.kibbeMatch || "—")}
+                    {isScoring ? "…" : sanitizeKibbeMatch(it.kibbeMatch)}
                   </span>
                 </div>
               </div>
