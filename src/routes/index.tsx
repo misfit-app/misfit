@@ -417,6 +417,7 @@ function App() {
   const [colourOverrides, setColourOverrides] = useState<Record<string, string>>({});
   const [kibbeOverrides, setKibbeOverrides] = useState<Record<string, string>>({});
   const [meaningLoading, setMeaningLoading] = useState(false);
+  const [meaningError, setMeaningError] = useState<string | null>(null);
 
   // Draping (Screen 06b)
   const [drapingChoice, setDrapingChoice] = useState<SeasonFamily | null>(null);
