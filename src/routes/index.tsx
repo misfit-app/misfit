@@ -4930,6 +4930,7 @@ function EmailCaptureSheet({ onClose }: { onClose: () => void }) {
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   useEffect(() => {
     const r = requestAnimationFrame(() => setOpen(true));
     return () => cancelAnimationFrame(r);
@@ -4939,11 +4940,25 @@ function EmailCaptureSheet({ onClose }: { onClose: () => void }) {
     setTimeout(onClose, 300);
   };
   const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
-  const submit = () => {
-    if (!validEmail) return;
-    console.log("Email captured:", email.trim());
-    setSubmitted(true);
-    setTimeout(close, 2000);
+  const submit = async () => {
+    if (!validEmail || isSubmitting) return;
+    setIsSubmitting(true);
+    try {
+      const response = await fetch("/api/save-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim().toLowerCase() }),
+      });
+      if (!response.ok) {
+        console.error("[email-capture] Brevo save failed silently");
+      }
+    } catch (error) {
+      console.error("[email-capture] Network error:", error);
+    } finally {
+      setIsSubmitting(false);
+      setSubmitted(true);
+      setTimeout(close, 2000);
+    }
   };
   return (
     <div
@@ -5045,6 +5060,7 @@ function EmailCaptureSheet({ onClose }: { onClose: () => void }) {
               onChange={(e) => setEmail(e.target.value)}
               placeholder="your@email.com"
               className="email-capture-input"
+              disabled={isSubmitting}
               style={{
                 width: "100%",
                 background: "#111",
@@ -5056,6 +5072,7 @@ function EmailCaptureSheet({ onClose }: { onClose: () => void }) {
                 borderRadius: 0,
                 outline: "none",
                 marginBottom: 14,
+                opacity: isSubmitting ? 0.6 : 1,
               }}
               onFocus={(e) => (e.currentTarget.style.borderColor = "#C8E600")}
               onBlur={(e) => (e.currentTarget.style.borderColor = "#444")}
@@ -5063,17 +5080,18 @@ function EmailCaptureSheet({ onClose }: { onClose: () => void }) {
             />
             <button
               onClick={submit}
-              disabled={!validEmail}
+              disabled={!validEmail || isSubmitting}
               className="btn"
               style={{
-                background: validEmail ? "#C8E600" : "#1A1A1A",
-                color: validEmail ? "#0D0D0D" : "#444",
+                background: validEmail && !isSubmitting ? "#C8E600" : "#1A1A1A",
+                color: validEmail && !isSubmitting ? "#0D0D0D" : "#444",
               }}
             >
-              Notify me
+              {isSubmitting ? "Saving..." : "Notify me"}
             </button>
             <button
               onClick={close}
+              disabled={isSubmitting}
               style={{
                 display: "block",
                 margin: "10px auto 0",

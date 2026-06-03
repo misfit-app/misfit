@@ -10,12 +10,18 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ApiSaveEmailRouteImport } from './routes/api/save-email'
 import { Route as ApiGenerateProductImageRouteImport } from './routes/api/generate-product-image'
 import { Route as ApiClaudeRouteImport } from './routes/api/claude'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiSaveEmailRoute = ApiSaveEmailRouteImport.update({
+  id: '/api/save-email',
+  path: '/api/save-email',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiGenerateProductImageRoute = ApiGenerateProductImageRouteImport.update({
@@ -33,30 +39,43 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/api/claude': typeof ApiClaudeRoute
   '/api/generate-product-image': typeof ApiGenerateProductImageRoute
+  '/api/save-email': typeof ApiSaveEmailRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/api/claude': typeof ApiClaudeRoute
   '/api/generate-product-image': typeof ApiGenerateProductImageRoute
+  '/api/save-email': typeof ApiSaveEmailRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/api/claude': typeof ApiClaudeRoute
   '/api/generate-product-image': typeof ApiGenerateProductImageRoute
+  '/api/save-email': typeof ApiSaveEmailRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/api/claude' | '/api/generate-product-image'
+  fullPaths:
+    | '/'
+    | '/api/claude'
+    | '/api/generate-product-image'
+    | '/api/save-email'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/api/claude' | '/api/generate-product-image'
-  id: '__root__' | '/' | '/api/claude' | '/api/generate-product-image'
+  to: '/' | '/api/claude' | '/api/generate-product-image' | '/api/save-email'
+  id:
+    | '__root__'
+    | '/'
+    | '/api/claude'
+    | '/api/generate-product-image'
+    | '/api/save-email'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ApiClaudeRoute: typeof ApiClaudeRoute
   ApiGenerateProductImageRoute: typeof ApiGenerateProductImageRoute
+  ApiSaveEmailRoute: typeof ApiSaveEmailRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -66,6 +85,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/save-email': {
+      id: '/api/save-email'
+      path: '/api/save-email'
+      fullPath: '/api/save-email'
+      preLoaderRoute: typeof ApiSaveEmailRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/generate-product-image': {
@@ -89,6 +115,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ApiClaudeRoute: ApiClaudeRoute,
   ApiGenerateProductImageRoute: ApiGenerateProductImageRoute,
+  ApiSaveEmailRoute: ApiSaveEmailRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
