@@ -536,7 +536,7 @@ function App() {
       // If Kibbe came back unclear there's nothing to confirm → results.
       if (k.confidence === "unclear") {
         void runMeaningWith(c, k);
-        return goto("08");
+        return goto("meaning");
       }
       return goto("07");
     }
