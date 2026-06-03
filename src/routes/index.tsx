@@ -1045,7 +1045,11 @@ function App() {
         <WardrobeFlowErrorBoundary onRecover={() => goto(wardrobeRecoveryTarget)}>
           {content}
         </WardrobeFlowErrorBoundary>
-      ) : content}
+      ) : (
+        <ScreenErrorBoundary screenKey={screen} onRecover={() => goto("01")}>
+          {content}
+        </ScreenErrorBoundary>
+      )}
       {showNav && (
         <BottomNav
           tab={navTab}
