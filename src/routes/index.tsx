@@ -546,7 +546,7 @@ function App() {
       // Colour unreadable; fall through to Kibbe check (Flow A) or results (Flow B).
       if (analysisFlow === "both" && k.confidence !== "unclear") return goto("07");
       void runMeaningWith(c, k);
-      return goto("08");
+      return goto("meaning");
     }
     return goto("06");
   };
