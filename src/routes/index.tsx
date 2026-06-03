@@ -1133,7 +1133,9 @@ function App() {
       {showNav && (
         <BottomNav
           tab={navTab}
+          locked={!hasCompletedOnboarding}
           setTab={(t) => {
+            if (!hasCompletedOnboarding && (t === "outfits" || t === "results")) return;
             setNavTab(t);
             if (t === "wardrobe") goto(wardrobe.length === 0 ? "11" : "16");
             else if (t === "results") goto("results");
