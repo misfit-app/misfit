@@ -3459,6 +3459,9 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
   });
 
   const isFull = items.length >= 10;
+  const canAddItems = hasCompletedOnboarding || skipMode;
+  const addDisabled = isFull || !canAddItems;
+  const searchEnabled = items.length > 0 && hasCompletedOnboarding;
   return (
     <div className="screen has-nav" onClick={() => { if (editMode) setEditMode(false); }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
@@ -3470,18 +3473,34 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
             </button>
           ) : (
             <>
-              {items.length > 0 && (
-                <button onClick={() => setSearchOpen((v) => !v)} aria-label="Search">
-                  <i className="ti ti-search" style={{ fontSize: 22 }} />
-                </button>
-              )}
-              <button onClick={onAdd} disabled={isFull} style={{ opacity: isFull ? 0.6 : 1, cursor: isFull ? "not-allowed" : "pointer" }} aria-label={isFull ? "Wardrobe full" : "Add items"}>
-                <i className={`ti ${isFull ? "ti-lock" : "ti-plus"}`} style={{ fontSize: 22, color: isFull ? "#888" : undefined }} />
+              <button onClick={() => searchEnabled && setSearchOpen((v) => !v)} disabled={!searchEnabled} aria-label="Search" style={{ opacity: searchEnabled ? 1 : 0.35, cursor: searchEnabled ? "pointer" : "not-allowed" }}>
+                <i className="ti ti-search" style={{ fontSize: 22 }} />
+              </button>
+              <button onClick={onAdd} disabled={addDisabled} style={{ opacity: addDisabled ? 0.35 : 1, cursor: addDisabled ? "not-allowed" : "pointer" }} aria-label={isFull ? "Wardrobe full" : !canAddItems ? "Locked until analysis" : "Add items"}>
+                <i className={`ti ${isFull || !canAddItems ? "ti-lock" : "ti-plus"}`} style={{ fontSize: 22, color: addDisabled ? "#888" : undefined }} />
               </button>
             </>
           )}
         </div>
       </div>
+
+      {completionStripText && (
+        <div style={{ marginTop: 10, marginLeft: -20, marginRight: -20, padding: "7px 13px", background: "#1A2A0A", borderBottom: "1px solid #2A4A0A", fontFamily: "var(--font-main)", fontSize: 9, color: "#C8E600" }}>
+          {completionStripText}
+        </div>
+      )}
+
+      {skipMode && !hasCompletedOnboarding && (
+        <div style={{ marginTop: 10, marginLeft: -20, marginRight: -20, padding: "8px 13px", background: "#F5F5F0", borderBottom: "1px solid #E8E8E2", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 1 }}>
+            <span style={{ fontFamily: "var(--font-main)", fontSize: 9, fontWeight: 700, color: "#0D0D0D" }}>Items can't be scored yet</span>
+            <span style={{ fontFamily: "var(--font-main)", fontSize: 8, color: "#888" }}>Complete your analysis to unlock scores</span>
+          </div>
+          <button onClick={(e) => { e.stopPropagation(); onStartAnalysis?.(); }} style={{ background: "#C8E600", color: "#0D0D0D", fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 8, letterSpacing: "0.08em", padding: "6px 10px", textTransform: "uppercase" }}>
+            Start
+          </button>
+        </div>
+      )}
 
       {editMode && (
         <div style={{ marginTop: 10, padding: "8px 12px", background: "#F5F5F0", borderBottom: "1px solid #E8E8E2", fontFamily: "var(--font-main)", fontSize: 12, color: "#888" }}>
@@ -3489,7 +3508,7 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
         </div>
       )}
 
-      {items.length > 0 && searchOpen && !editMode && (
+      {searchEnabled && searchOpen && !editMode && (
         <div style={{ marginTop: 12, display: "flex", alignItems: "center", background: "#F5F5F0", border: "1px solid #E0E0DA", borderRadius: 0, padding: "10px 14px", gap: 8 }}>
           <input
             ref={searchRef}
@@ -3509,16 +3528,52 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
       )}
 
       {items.length === 0 ? (
-        <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center" }}>
-          <i className="ti ti-hanger" style={{ fontSize: 64, color: "#d0d0ca" }} />
-          <div style={{ fontWeight: 700, fontSize: 18, marginTop: 18 }}>No items yet</div>
-          <div style={{ color: "var(--color-grey)", maxWidth: 280, marginTop: 8, fontSize: 14 }}>
-            Add clothes and every piece gets scored against your colour season and Kibbe type.
+        !hasCompletedOnboarding && !skipMode ? (
+          <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 18, marginTop: 18 }}>
+            <div style={{ background: "#0D0D0D", color: "#F0F0EB", padding: "16px 14px", display: "flex", flexDirection: "column", gap: 12 }}>
+              <span style={{ alignSelf: "flex-start", background: "#C8E600", color: "#0D0D0D", fontFamily: "var(--font-mono)", fontSize: 7, padding: "3px 8px", textTransform: "uppercase", letterSpacing: "0.08em", fontWeight: 700 }}>✦ Start here</span>
+              <h2 style={{ margin: 0, fontFamily: "var(--font-serif)", fontStyle: "italic", fontWeight: 400, fontSize: 18, lineHeight: 1.2, color: "#F0F0EB" }}>Find out what actually works for you.</h2>
+              <p style={{ margin: 0, fontFamily: "var(--font-main)", fontSize: 10, color: "#888", lineHeight: 1.5 }}>Colour season + body type analysis from your photos. Every wardrobe item scored against your results.</p>
+              <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 2 }}>
+                {[
+                  "Colour season from your selfie",
+                  "Kibbe body type from a full-body photo",
+                  "Every wardrobe item scored against both",
+                ].map((t) => (
+                  <div key={t} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <span style={{ width: 4, height: 4, borderRadius: "50%", background: "#C8E600" }} />
+                    <span style={{ fontFamily: "var(--font-main)", fontSize: 9, color: "#aaa" }}>{t}</span>
+                  </div>
+                ))}
+              </div>
+              <button onClick={onStartAnalysis} style={{ marginTop: 6, background: "#C8E600", color: "#0D0D0D", fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 12, letterSpacing: "0.08em", textTransform: "uppercase", padding: "14px", border: 0, cursor: "pointer" }}>
+                Start my analysis — 5 min
+              </button>
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <div style={{ flex: 1, height: 1, background: "#E0E0DA" }} />
+              <span style={{ fontFamily: "var(--font-mono)", fontSize: 8, color: "#bbb", textTransform: "lowercase" }}>or</span>
+              <div style={{ flex: 1, height: 1, background: "#E0E0DA" }} />
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+              <button onClick={onSkipOnboarding} style={{ background: "transparent", color: "#0D0D0D", fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 12, letterSpacing: "0.06em", textTransform: "uppercase", padding: "14px", border: "1px solid #0D0D0D", cursor: "pointer" }}>
+                Skip — add items without analysis
+              </button>
+              <span style={{ fontFamily: "var(--font-main)", fontSize: 8, color: "#bbb", textAlign: "center" }}>Items added without analysis won't be scored until you complete it.</span>
+            </div>
           </div>
-          <button className="btn btn-primary-light" style={{ marginTop: 24, maxWidth: 240, opacity: isFull ? 0.6 : 1 }} onClick={onAdd} disabled={isFull}>
-            {isFull ? <><i className="ti ti-lock" style={{ fontSize: 16, marginRight: 6, color: "#888" }} />Wardrobe full</> : "Add first items"}
-          </button>
-        </div>
+        ) : (
+          <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center" }}>
+            <i className="ti ti-hanger" style={{ fontSize: 64, color: "#d0d0ca" }} />
+            <div style={{ fontWeight: 700, fontSize: 18, marginTop: 18 }}>No items yet</div>
+            <div style={{ color: "var(--color-grey)", maxWidth: 280, marginTop: 8, fontSize: 14 }}>
+              Add clothes and every piece gets scored against your colour season and Kibbe type.
+            </div>
+            <button className="btn btn-primary-light" style={{ marginTop: 24, maxWidth: 240, opacity: isFull ? 0.6 : 1 }} onClick={onAdd} disabled={isFull}>
+              {isFull ? <><i className="ti ti-lock" style={{ fontSize: 16, marginRight: 6, color: "#888" }} />Wardrobe full</> : "Add first items"}
+            </button>
+          </div>
+        )
       ) : (
         <>
           <div style={{ display: "flex", gap: 6, marginTop: 14, overflowX: "auto" }}>
