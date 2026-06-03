@@ -1077,7 +1077,9 @@ function App() {
       setPendingItems([]);
       goto("16");
     }} />; break;
-    case "17": content = colour && kibbe ? <Screen17 colour={colour} kibbe={kibbe} wardrobe={wardrobe} onRetakeColour={() => { setColourKnown(false); setKibbeKnown(true); setRetakeMode("colour"); goto("04c"); }} onRetakeKibbe={() => { setKibbeKnown(false); setColourKnown(true); setRetakeMode("kibbe"); goto("04b"); }} /> : null; break;
+    case "17":
+      content = colour && kibbe ? <Screen17 colour={colour} kibbe={kibbe} wardrobe={wardrobe} onRetakeColour={() => { setColourKnown(false); setKibbeKnown(true); setRetakeMode("colour"); goto("04c"); }} onRetakeKibbe={() => { setKibbeKnown(false); setColourKnown(true); setRetakeMode("kibbe"); goto("04b"); }} /> : <ScreenMeaningLoading hasMeaning={!!meaning} loading={meaningLoading} error={meaningError} onRetry={retryMeaning} onSkip={() => goto(colour ? "results" : "01")} onContinue={() => goto(colour ? "results" : "01")} />;
+      break;
     case "results":
       content = (
         <ScreenResults
