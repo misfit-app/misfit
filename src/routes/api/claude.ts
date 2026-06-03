@@ -129,6 +129,7 @@ export const Route = createFileRoute("/api/claude")({
             body: JSON.stringify({
               model: MODEL,
               max_tokens: 2048,
+              temperature: 0,
               system: body.system,
               messages: [{ role: "user", content }],
             }),
