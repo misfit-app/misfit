@@ -768,6 +768,35 @@ function App() {
     });
   }, [outfitDetectionComplete, confirmedSeason, confirmedKibbeType, detectedItems.length]);
 
+  // Score wardrobe items added in skip mode once analysis is complete.
+  const pendingScoreQueueRef = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    if (!confirmedSeason || !confirmedKibbeType) return;
+    const pending = wardrobe.filter((it) => !it.scored && (!it.paletteScore || it.paletteScore === 0) && !pendingScoreQueueRef.current.has(it.id));
+    if (pending.length === 0) return;
+    pending.forEach((item) => {
+      pendingScoreQueueRef.current.add(item.id);
+      const scoringHex = normaliseHex(item.colourHex);
+      void callClaude<{ paletteScore: number; kibbeMatch: string; paletteNote: string; kibbeNote: string }>({
+        system: `${STRICT_SCORING_PROMPT}\n\nReturn ONLY valid JSON:\n{\n  "paletteScore": number,\n  "kibbeMatch": string,\n  "paletteNote": string,\n  "kibbeNote": string\n}`,
+        user: `User colour season: ${confirmedSeason}. User Kibbe: ${confirmedKibbeType} (reference only). Score item — colourHex: ${scoringHex}, garment: ${item.garmentType}, category: ${item.category}.`,
+      })
+        .then((s) => {
+          patchItemById(item.id, {
+            paletteScore: s.paletteScore ?? 0,
+            kibbeMatch: s.kibbeMatch || item.kibbeMatch,
+            paletteNote: trimNote(s.paletteNote),
+            kibbeNote: trimNote(s.kibbeNote),
+            scored: true,
+          });
+        })
+        .catch((e) => console.warn("[pending-score] failed", e))
+        .finally(() => pendingScoreQueueRef.current.delete(item.id));
+    });
+  }, [confirmedSeason, confirmedKibbeType, wardrobe]);
+
+
+
 
   // Compute final feature values (override if user picked one, else original AI value)
   const finalColourFeatures = colour ? {
