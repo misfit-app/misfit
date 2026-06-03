@@ -908,7 +908,7 @@ function App() {
       }}
     /> : null; break;
     case "07": content = kibbe ? <Screen07 kibbe={kibbe} confirmed={kibbeConfirmed} setConfirmed={setKibbeConfirmed} overrides={kibbeOverrides} setOverrides={setKibbeOverrides} onContinue={() => { runMeaning(); goto("08"); }} /> : null; break;
-    case "08": content = colour && kibbe ? <Screen08 colour={colour} kibbe={kibbe} meaning={meaning} loading={meaningLoading} onContinue={() => goto("09")} /> : null; break;
+    case "08": content = colour && kibbe ? <Screen08 colour={colour} kibbe={kibbe} meaning={meaning} loading={meaningLoading} drapingChoice={drapingChoice} aiDrapingChoice={aiDrapingChoice} onContinue={() => goto("09")} /> : null; break;
     case "meaning": content = <ScreenMeaningLoading hasMeaning={!!meaning} loading={meaningLoading} onContinue={() => { if (hasCompletedOnboarding) { setNavTab("results"); goto("results"); } else { goto("08"); } }} />; break;
     case "09": content = meaning ? <Screen09 meaning={meaning} onContinue={() => goto("10")} /> : null; break;
     case "10": content = <Screen10 onContinue={() => { setHasCompletedOnboarding(true); goto("11"); }} />; break;
