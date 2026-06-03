@@ -888,7 +888,25 @@ function App() {
       );
       break;
     case "05": content = <Screen05 mode={retakeMode} fire={fireAnalysis} ready={!!colour && !!kibbe} onContinue={() => colour && kibbe && routeAfterAnalysis(colour, kibbe)} />; break;
-    case "06": content = colour ? <Screen06 colour={colour} confirmed={colourConfirmed} setConfirmed={setColourConfirmed} overrides={colourOverrides} setOverrides={setColourOverrides} onContinue={() => { if (analysisFlow === "both" && kibbe?.confidence !== "unclear") { goto("07"); } else { runMeaning(); goto("08"); } }} /> : null; break;
+    case "06": content = colour ? <Screen06 colour={colour} confirmed={colourConfirmed} setConfirmed={setColourConfirmed} overrides={colourOverrides} setOverrides={setColourOverrides} onContinue={() => {
+      // After colour check: if a selfie was used (colour was analysed), show draping.
+      if (!colourKnown && selfie) { goto("06b"); return; }
+      if (analysisFlow === "both" && kibbe?.confidence !== "unclear") { goto("07"); } else { runMeaning(); goto("08"); }
+    }} /> : null; break;
+    case "06b": content = (colour && selfie) ? <Screen06bDraping
+      colour={colour}
+      selfieUrl={selfie.url}
+      selfieData={selfie.data}
+      selfieMime={selfie.mime}
+      confirmedUndertone={colourOverrides.skin ?? colour.features.skinUndertone}
+      drapingChoice={drapingChoice}
+      setDrapingChoice={setDrapingChoice}
+      setAiDrapingChoice={setAiDrapingChoice}
+      onContinue={() => {
+        if (analysisFlow === "both" && kibbe?.confidence !== "unclear") { goto("07"); }
+        else { runMeaning(); goto("08"); }
+      }}
+    /> : null; break;
     case "07": content = kibbe ? <Screen07 kibbe={kibbe} confirmed={kibbeConfirmed} setConfirmed={setKibbeConfirmed} overrides={kibbeOverrides} setOverrides={setKibbeOverrides} onContinue={() => { runMeaning(); goto("08"); }} /> : null; break;
     case "08": content = colour && kibbe ? <Screen08 colour={colour} kibbe={kibbe} meaning={meaning} loading={meaningLoading} onContinue={() => goto("09")} /> : null; break;
     case "meaning": content = <ScreenMeaningLoading hasMeaning={!!meaning} loading={meaningLoading} onContinue={() => { if (hasCompletedOnboarding) { setNavTab("results"); goto("results"); } else { goto("08"); } }} />; break;
