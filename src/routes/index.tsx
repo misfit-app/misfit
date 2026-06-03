@@ -429,6 +429,21 @@ function App() {
     setScreen(s);
   };
 
+  // Safety net: if the current screen requires state that's missing, redirect
+  // to a safe screen instead of rendering null (which causes a blank screen).
+  useEffect(() => {
+    if (screen === "06b" && (!colour || !selfie)) {
+      console.warn("[nav] 06b missing colour/selfie — redirecting");
+      if (colour && kibbe && analysisFlow === "both" && kibbe.confidence !== "unclear") goto("07");
+      else if (colour && kibbe) goto("08");
+      else goto("01");
+    }
+    if (screen === "06" && !colour) { console.warn("[nav] 06 missing colour"); goto("01"); }
+    if (screen === "07" && !kibbe) { console.warn("[nav] 07 missing kibbe"); goto("01"); }
+    if (screen === "08" && (!colour || !kibbe)) { console.warn("[nav] 08 missing colour/kibbe"); goto("01"); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [screen, colour, kibbe, selfie]);
+
   const loadReturningUserMock = () => {
     const mockColour: ColourResult = {
       season: "Soft Autumn",
