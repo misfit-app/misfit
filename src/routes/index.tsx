@@ -265,7 +265,7 @@ Garment type — return a SPECIFIC garmentType using ONLY these exact values:
 Pick the closest match from the list — never invent new garmentType values.
 
 Kibbe match (independent of the user):
-- kibbeMatch is the Kibbe type this item itself naturally belongs to, based on its silhouette, structure, fabric weight and lines — NOT a score against the user. A structured blazer is "Dramatic Classic" regardless of who wears it. Use one of: Dramatic, Soft Dramatic, Natural, Soft Natural, Flamboyant Natural, Classic, Soft Classic, Dramatic Classic, Gamine, Soft Gamine, Flamboyant Gamine, Romantic, Theatrical Romantic.
+- kibbeMatch must be the Kibbe type the garment itself naturally belongs to — based on its silhouette, structure and fabric weight. This is NOT the user's type. A structured blazer is Dramatic Classic regardless of who is wearing it. A wrap dress is Romantic regardless of who owns it. Always return the type the ITEM represents, not the user's type. Use one of: Dramatic, Soft Dramatic, Natural, Soft Natural, Flamboyant Natural, Classic, Soft Classic, Dramatic Classic, Gamine, Soft Gamine, Flamboyant Gamine, Romantic, Theatrical Romantic.
 
 Use the specific garmentType to inform your Kibbe assessment. Examples:
 - slip dress, wrap dress, midi skirt → naturally suit Romantic, Soft Natural, Soft Classic
@@ -275,9 +275,22 @@ Use the specific garmentType to inform your Kibbe assessment. Examples:
 - wool coat, trench coat, button shirt → naturally suit Classic, Dramatic Classic, Soft Classic
 A garment's structure, silhouette and fabric weight are the primary Kibbe signals — always factor the garmentType into your kibbeMatch.
 
-Be specific in paletteNote and kibbeNote — explain exactly why in one short sentence each.
+paletteNote: maximum 2 short sentences. First sentence states why the score is what it is. Second sentence (optional) gives one specific alternative. Never write more than 2 sentences.
+
+kibbeNote: maximum 2 short sentences. First sentence states why the item suits or conflicts with its Kibbe type. Second sentence (optional) gives one brief alternative suggestion. Never write more than 2 sentences.
 
 If no image is provided, score the item based on the colour and garment type description alone. Be honest that this is an estimate without seeing the actual item — reflect this in your paletteNote and kibbeNote.`;
+
+function trimNote(s: string | undefined | null, max = 200): string {
+  if (!s) return "";
+  const t = s.trim();
+  if (t.length <= max) return t;
+  const slice = t.slice(0, max);
+  const lastEnd = Math.max(slice.lastIndexOf("."), slice.lastIndexOf("!"), slice.lastIndexOf("?"));
+  if (lastEnd > 0) return slice.slice(0, lastEnd + 1).trim();
+  const lastSpace = slice.lastIndexOf(" ");
+  return (lastSpace > 0 ? slice.slice(0, lastSpace) : slice).trim();
+}
 
 // ──────────────────────────────────────────────────────────────────────────
 // API helper
@@ -724,8 +737,8 @@ function App() {
       const scoringHex = normaliseHex(item.colourHex);
       console.log("[outfit-flow] Scoring triggered for item:", item.garmentType, "hex:", item.colourHex, "→", scoringHex);
       void callClaude<{ paletteScore: number; kibbeMatch: string; kibbeMatchType?: "match" | "adjacent" | "conflict"; paletteNote: string; kibbeNote: string }>({
-        system: `You are a fashion analyst expert in colour theory and Kibbe styling. Score a clothing item against the user's colour season and Kibbe type.\n\nCRITICAL SCORING RULE: When no photo is available, base the paletteScore SOLELY on the colourHex value provided. The garment type and category MUST NOT influence paletteScore — they only influence kibbeMatch. Two items with the same colourHex must receive the exact same paletteScore regardless of garment type, category, or name.\n\nReturn ONLY valid JSON:\n{\n  "category": "${item.category}",\n  "garmentType": "${item.garmentType}",\n  "colour": "${item.colour}",\n  "colourHex": "${scoringHex}",\n  "paletteScore": number (0-100, derived ONLY from colourHex vs user's season palette),\n  "kibbeMatch": string,\n  "kibbeMatchType": "match" | "adjacent" | "conflict",\n  "paletteNote": string,\n  "kibbeNote": string\n}`,
-        user: `User colour season: ${confirmedSeason}. Kibbe type: ${confirmedKibbeType}. Score this item — colourHex: ${scoringHex} (use this hex value ONLY for paletteScore). Garment type: ${item.garmentType}. Category: ${item.category}. No photo available. paletteScore must depend on colourHex only; garment/category influence kibbeMatch only. Be honest and critical.`,
+        system: `You are a fashion analyst expert in colour theory and Kibbe styling. Score a clothing item against the user's colour season, and identify the Kibbe type the item itself naturally belongs to.\n\nCRITICAL SCORING RULE: When no photo is available, base the paletteScore SOLELY on the colourHex value provided. The garment type and category MUST NOT influence paletteScore — they only influence kibbeMatch. Two items with the same colourHex must receive the exact same paletteScore regardless of garment type, category, or name.\n\nkibbeMatch must be the Kibbe type the garment itself naturally belongs to — based on its silhouette, structure and fabric weight. This is NOT the user's type. A structured blazer is Dramatic Classic regardless of who is wearing it. A wrap dress is Romantic regardless of who owns it. Always return the type the ITEM represents, not the user's type.\n\npaletteNote: maximum 2 short sentences. First sentence states why the score is what it is. Second sentence (optional) gives one specific alternative. Never write more than 2 sentences.\n\nkibbeNote: maximum 2 short sentences. First sentence states why the item suits or conflicts with its Kibbe type. Second sentence (optional) gives one brief alternative suggestion. Never write more than 2 sentences.\n\nReturn ONLY valid JSON:\n{\n  "category": "${item.category}",\n  "garmentType": "${item.garmentType}",\n  "colour": "${item.colour}",\n  "colourHex": "${scoringHex}",\n  "paletteScore": number (0-100, derived ONLY from colourHex vs user's season palette),\n  "kibbeMatch": string,\n  "kibbeMatchType": "match" | "adjacent" | "conflict",\n  "paletteNote": string,\n  "kibbeNote": string\n}`,
+        user: `User colour season: ${confirmedSeason}. Kibbe type: ${confirmedKibbeType} (for reference only — kibbeMatch must describe the ITEM, not the user). Score this item — colourHex: ${scoringHex} (use this hex value ONLY for paletteScore). Garment type: ${item.garmentType}. Category: ${item.category}. No photo available. paletteScore must depend on colourHex only; garment/category influence kibbeMatch only. Be honest and critical.`,
       })
         .then((scored) => {
           console.log("[outfit-flow] Score returned:", scored.paletteScore, scored.kibbeMatch);
@@ -733,8 +746,8 @@ function App() {
             ...i,
             paletteScore: scored.paletteScore ?? 0,
             kibbeMatch: scored.kibbeMatch || "—",
-            paletteNote: scored.paletteNote || "",
-            kibbeNote: scored.kibbeNote || "",
+            paletteNote: trimNote(scored.paletteNote),
+            kibbeNote: trimNote(scored.kibbeNote),
             scored: true,
           } : i));
         })
@@ -4183,15 +4196,15 @@ function Screen12Photo({
         provisional.forEach((item) => {
           void callClaude<Omit<WardrobeItem, "id" | "thumb">>({
             system: `${STRICT_SCORING_PROMPT}\n\nReturn ONLY valid JSON:\n{\n  "category": "${item.category}",\n  "garmentType": "${item.garmentType}",\n  "colour": "${item.colour}",\n  "colourHex": "${item.colourHex}",\n  "paletteScore": number (0-100),\n  "kibbeMatch": string,\n  "paletteNote": string,\n  "kibbeNote": string\n}`,
-            user: `User colour season: ${seasonName}. Kibbe type: ${kibbeType}. Item: ${item.garmentType} in ${item.colour}. Score this item.`,
+            user: `User colour season: ${seasonName}. Kibbe type: ${kibbeType} (for reference only — kibbeMatch must describe the ITEM, not the user). Item: ${item.garmentType} in ${item.colour}. Score this item.`,
           })
             .then((sr) => {
               setItems((arr) => arr.map((it) => it.id === item.id ? {
                 ...it,
                 paletteScore: sr.paletteScore ?? 0,
                 kibbeMatch: sr.kibbeMatch || "—",
-                paletteNote: sr.paletteNote || "",
-                kibbeNote: sr.kibbeNote || "",
+                paletteNote: trimNote(sr.paletteNote),
+                kibbeNote: trimNote(sr.kibbeNote),
               } : it));
             })
             .catch((e) => console.warn("[12p score] failed", e));
@@ -4437,11 +4450,11 @@ function Screen12Single({
     try {
       const r = await callClaude<Omit<WardrobeItem, "id" | "thumb">>({
         system: `${STRICT_SCORING_PROMPT}\n\nThe user already labelled the category as "${category}" — use it. Return ONLY valid JSON:\n{\n  "category": "${category}",\n  "garmentType": string (one of the exact values from the garment type list above for category "${category}"),\n  "colour": string,\n  "colourHex": string,\n  "paletteScore": number (0-100),\n  "kibbeMatch": string (the Kibbe type this item itself represents),\n  "paletteNote": string (one short sentence),\n  "kibbeNote": string (one short sentence)\n}`,
-        user: `User colour season: ${colour.season}. Kibbe type: ${kibbe.type}. Score this ${category} critically.`,
+        user: `User colour season: ${colour.season}. Kibbe type: ${kibbe.type} (for reference only — kibbeMatch must describe the ITEM, not the user). Score this ${category} critically.`,
         imageBase64: img.data,
         imageMediaType: img.mime,
       });
-      onDone({ ...r, id: crypto.randomUUID(), thumb: "", sourceThumb: img.url, category: normaliseCategory(category), colourHex: r.colourHex || "#888", rendering: true, imageFailed: false });
+      onDone({ ...r, id: crypto.randomUUID(), thumb: "", sourceThumb: img.url, category: normaliseCategory(category), colourHex: r.colourHex || "#888", paletteNote: trimNote(r.paletteNote), kibbeNote: trimNote(r.kibbeNote), rendering: true, imageFailed: false });
     } catch (e) {
       toast(((e as Error).message || "Unknown error").slice(0, 100));
       setLoading(false);
