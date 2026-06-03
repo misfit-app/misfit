@@ -2848,6 +2848,38 @@ function Screen08({
               ))}
             </div>
           )}
+          {drapingChoice && (() => {
+            const finalSeasonName = (primarySeason || colour.season || "").toLowerCase();
+            const matches = (s: SeasonFamily | null) => !!s && finalSeasonName.includes(s.toLowerCase());
+            const photoOk = colour.confidence !== "unclear";
+            const featureOk = true;
+            const userOk = matches(drapingChoice);
+            const aiOk = matches(aiDrapingChoice);
+            const signals = [
+              { label: "Photo analysis", ok: photoOk, tone: photoOk ? "chartreuse" : "grey" },
+              { label: "Feature check", ok: featureOk, tone: "chartreuse" },
+              { label: "Your draping pick", ok: userOk, tone: userOk ? "chartreuse" : "amber" },
+              { label: "AI draping read", ok: aiOk, tone: aiOk ? "chartreuse" : "grey" },
+            ] as const;
+            const allAgree = signals.every((s) => s.ok);
+            const dotFor = (tone: string) => tone === "chartreuse" ? "#3a8a00" : tone === "amber" ? "#d97706" : "#bbb";
+            return (
+              <div style={{ marginTop: 16, paddingTop: 12, borderTop: "1px solid #eee" }}>
+                <div className="eyebrow light" style={{ fontSize: 9 }}>What led here</div>
+                <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 5 }}>
+                  {signals.map((s) => (
+                    <div key={s.label} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 11, color: "#555" }}>
+                      <span style={{ width: 8, height: 8, borderRadius: 999, background: dotFor(s.tone), flexShrink: 0 }} />
+                      {s.label}
+                    </div>
+                  ))}
+                </div>
+                <div style={{ marginTop: 10, padding: "6px 8px", fontSize: 10, lineHeight: 1.4, background: allAgree ? "#eaf5d8" : "#fdf3d8", color: allAgree ? "#3a5a00" : "#7a5200", borderLeft: `2px solid ${allAgree ? "#3a8a00" : "#d97706"}` }}>
+                  {allAgree ? `${signals.length} signals agree — result is clear.` : "Signals point different ways — borderline result."}
+                </div>
+              </div>
+            );
+          })()}
         </div>
       </div>
       {!hideCta && (
