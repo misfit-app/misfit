@@ -836,7 +836,9 @@ function App() {
       }
       if (m.finalType) setKibbe({ ...workingKibbe, type: m.finalType });
     } catch (e) {
-      toast(((e as Error).message || "Failed to generate meaning").slice(0, 100));
+      const msg = ((e as Error).message || "Failed to generate meaning").slice(0, 200);
+      setMeaningError(msg);
+      toast(msg.slice(0, 100));
     } finally {
       setMeaningLoading(false);
     }
