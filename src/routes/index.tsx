@@ -404,6 +404,13 @@ function App() {
   const [photoInterstitialDone, setPhotoInterstitialDone] = useState(false);
   const [retakeMode, setRetakeMode] = useState<"none" | "colour" | "kibbe">("none");
   const scoringStartedRef = useRef(false);
+  const [skipMode, setSkipMode] = useState(false);
+  const [showAnalysisCompleteStrip, setShowAnalysisCompleteStrip] = useState(false);
+  useEffect(() => {
+    if (!showAnalysisCompleteStrip) return;
+    const t = setTimeout(() => setShowAnalysisCompleteStrip(false), 4000);
+    return () => clearTimeout(t);
+  }, [showAnalysisCompleteStrip]);
 
   // Email capture
   const [hasSeenEmailCapture, setHasSeenEmailCapture] = useState(false);
@@ -761,6 +768,35 @@ function App() {
     });
   }, [outfitDetectionComplete, confirmedSeason, confirmedKibbeType, detectedItems.length]);
 
+  // Score wardrobe items added in skip mode once analysis is complete.
+  const pendingScoreQueueRef = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    if (!confirmedSeason || !confirmedKibbeType) return;
+    const pending = wardrobe.filter((it) => !it.scored && (!it.paletteScore || it.paletteScore === 0) && !pendingScoreQueueRef.current.has(it.id));
+    if (pending.length === 0) return;
+    pending.forEach((item) => {
+      pendingScoreQueueRef.current.add(item.id);
+      const scoringHex = normaliseHex(item.colourHex);
+      void callClaude<{ paletteScore: number; kibbeMatch: string; paletteNote: string; kibbeNote: string }>({
+        system: `${STRICT_SCORING_PROMPT}\n\nReturn ONLY valid JSON:\n{\n  "paletteScore": number,\n  "kibbeMatch": string,\n  "paletteNote": string,\n  "kibbeNote": string\n}`,
+        user: `User colour season: ${confirmedSeason}. User Kibbe: ${confirmedKibbeType} (reference only). Score item — colourHex: ${scoringHex}, garment: ${item.garmentType}, category: ${item.category}.`,
+      })
+        .then((s) => {
+          patchItemById(item.id, {
+            paletteScore: s.paletteScore ?? 0,
+            kibbeMatch: s.kibbeMatch || item.kibbeMatch,
+            paletteNote: trimNote(s.paletteNote),
+            kibbeNote: trimNote(s.kibbeNote),
+            scored: true,
+          });
+        })
+        .catch((e) => console.warn("[pending-score] failed", e))
+        .finally(() => pendingScoreQueueRef.current.delete(item.id));
+    });
+  }, [confirmedSeason, confirmedKibbeType, wardrobe]);
+
+
+
 
   // Compute final feature values (override if user picked one, else original AI value)
   const finalColourFeatures = colour ? {
@@ -926,9 +962,9 @@ function App() {
   // Render
   let content: React.ReactNode = null;
   switch (screen) {
-    case "01": content = <Screen01 onStart={() => goto("01b")} onSkipToWardrobe={loadReturningUserMock} />; break;
-    case "01b": content = <Screen01b selected={userGender} onSelect={setUserGender} onContinue={() => goto("02")} />; break;
-    case "02": content = <Screen02 onNext={() => goto("04a")} />; break;
+    case "01": content = <Screen01 onStart={() => goto("11")} onSkipToWardrobe={loadReturningUserMock} />; break;
+    case "01b": content = <Screen01b selected={userGender} onSelect={setUserGender} onContinue={() => { setSkipMode(false); goto("04a"); }} />; break;
+    case "02": content = <Screen01b selected={userGender} onSelect={setUserGender} onContinue={() => { setSkipMode(false); goto("04a"); }} />; break;
     case "04a":
     case "04b":
     case "04c":
@@ -1029,7 +1065,7 @@ function App() {
     case "09":
       content = meaning ? <Screen09 meaning={meaning} onContinue={() => goto("10")} /> : <ScreenMeaningLoading hasMeaning={!!meaning} loading={meaningLoading} error={meaningError} onRetry={retryMeaning} onSkip={() => goto(hasCompletedOnboarding ? "results" : "08")} onContinue={() => goto(hasCompletedOnboarding ? "results" : "08")} />;
       break;
-    case "10": content = <Screen10 onContinue={() => { setHasCompletedOnboarding(true); goto("11"); }} />; break;
+    case "10": content = <Screen10 onContinue={() => { setHasCompletedOnboarding(true); setSkipMode(false); setShowAnalysisCompleteStrip(true); goto("11"); }} />; break;
     case "11":
     case "16": {
       const shouldShowInterstitial =
@@ -1058,7 +1094,7 @@ function App() {
           />
         );
       } else {
-        content = <ScreenWardrobe items={wardrobe} onAdd={() => goto("12")} userKibbeType={kibbe?.type} onUpdate={patchItemById} onDelete={(id) => setWardrobe((arr) => arr.filter((it) => it.id !== id))} />;
+        content = <ScreenWardrobe items={wardrobe} onAdd={() => goto("12")} userKibbeType={kibbe?.type} onUpdate={patchItemById} onDelete={(id) => setWardrobe((arr) => arr.filter((it) => it.id !== id))} hasCompletedOnboarding={hasCompletedOnboarding} skipMode={skipMode} onStartAnalysis={() => goto("01b")} onSkipOnboarding={() => { setSkipMode(true); }} completionStripText={showAnalysisCompleteStrip && colour && kibbe ? `${colour.season} · ${kibbe.type} — analysis complete` : null} />;
       }
       break;
     }
@@ -1126,7 +1162,9 @@ function App() {
       {showNav && (
         <BottomNav
           tab={navTab}
+          locked={!hasCompletedOnboarding}
           setTab={(t) => {
+            if (!hasCompletedOnboarding && (t === "outfits" || t === "results")) return;
             setNavTab(t);
             if (t === "wardrobe") goto(wardrobe.length === 0 ? "11" : "16");
             else if (t === "results") goto("results");
@@ -1368,102 +1406,74 @@ function Screen01b({
     { id: "nonbinary", label: "Non-binary", sub: "Colour season + personal style", available: false },
   ];
   const active = selected === "woman";
+  const privacy = [
+    "Photos deleted immediately after analysis",
+    "We store results, not photos",
+    "Never used to train AI without consent",
+    "Never sold or shared",
+  ];
   return (
-    <div className="screen dark" style={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}>
+    <div className="screen dark" style={{ display: "flex", flexDirection: "column", minHeight: "100vh", background: "#0D0D0D" }}>
       <div style={{ flex: 1 }}>
-        <div
-          style={{
-            fontFamily: "var(--font-mono)",
-            fontSize: 9,
-            color: "#C8E600",
-            textTransform: "uppercase",
-            letterSpacing: "0.12em",
-          }}
-        >
+        <div style={{ fontFamily: "var(--font-mono)", fontSize: 8, color: "#C8E600", textTransform: "uppercase", letterSpacing: "0.12em" }}>
           Before we start
         </div>
-        <h1
-          style={{
-            fontFamily: "var(--font-main)",
-            fontWeight: 700,
-            fontSize: 24,
-            color: "#FFFFFF",
-            letterSpacing: "-0.03em",
-            lineHeight: 1.15,
-            margin: "10px 0 8px",
-          }}
-        >
+        <h1 style={{ fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 20, color: "#F0F0EB", letterSpacing: "-0.03em", lineHeight: 1.15, margin: "10px 0 6px" }}>
           How should we analyse you?
         </h1>
-        <p style={{ fontSize: 12, color: "#888", margin: "0 0 24px" }}>
-          This shapes your body type analysis and wardrobe scoring.
+        <p style={{ fontSize: 10, color: "#888", margin: "0 0 18px" }}>
+          This shapes your body type analysis and style recommendations.
         </p>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
           {cards.map((c) => {
             const isSelected = c.available && selected === c.id;
             return (
               <button
                 key={c.id}
-                onClick={() => {
-                  if (c.available) onSelect(c.id);
-                }}
+                onClick={() => { if (c.available) onSelect(c.id); }}
                 style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 14,
-                  width: "100%",
-                  padding: "14px 16px",
-                  background: isSelected ? "#1A1A1A" : "#161616",
-                  border: `1px solid ${isSelected ? "#C8E600" : "#444"}`,
-                  borderRadius: 0,
-                  opacity: c.available ? 1 : 0.65,
-                  cursor: c.available ? "pointer" : "default",
-                  textAlign: "left",
+                  display: "flex", alignItems: "center", gap: 12, width: "100%", padding: "12px 14px",
+                  background: c.available ? (isSelected ? "#1A1A1A" : "#111") : "#0D0D0D",
+                  border: `1px solid ${isSelected ? "#C8E600" : c.available ? "#2A2A2A" : "#1A1A1A"}`,
+                  borderRadius: 0, opacity: c.available ? 1 : 0.55, cursor: c.available ? "pointer" : "default", textAlign: "left",
                 }}
               >
-                <span
-                  style={{
-                    width: 14,
-                    height: 14,
-                    borderRadius: "50%",
-                    border: isSelected ? "1.5px solid #C8E600" : "1.5px solid #555",
-                    background: isSelected ? "#C8E600" : "transparent",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    flexShrink: 0,
-                  }}
-                >
-                  {isSelected && (
-                    <span style={{ width: 4, height: 4, borderRadius: "50%", background: "#0D0D0D" }} />
-                  )}
+                <span style={{ width: 13, height: 13, borderRadius: "50%", border: isSelected ? "1.5px solid #C8E600" : "1.5px solid #444", background: isSelected ? "#C8E600" : "transparent", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                  {isSelected && <span style={{ width: 4, height: 4, borderRadius: "50%", background: "#0D0D0D" }} />}
                 </span>
                 <span style={{ flex: 1, display: "flex", flexDirection: "column", gap: 2 }}>
                   <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <span style={{ fontWeight: 700, fontSize: 14, color: "#FFFFFF" }}>{c.label}</span>
+                    <span style={{ fontWeight: 700, fontSize: 12, color: "#F0F0EB" }}>{c.label}</span>
                     {!c.available && (
-                      <span
-                        style={{
-                          fontFamily: "var(--font-mono)",
-                          fontSize: 8,
-                          color: "#888",
-                          background: "#1A1A1A",
-                          border: "1px solid #444",
-                          padding: "2px 6px",
-                          letterSpacing: "0.1em",
-                        }}
-                      >
-                        SOON
-                      </span>
+                      <span style={{ fontFamily: "var(--font-mono)", fontSize: 7, color: "#666", background: "#1A1A1A", border: "1px solid #333", padding: "2px 5px", letterSpacing: "0.1em" }}>SOON</span>
                     )}
                   </span>
-                  <span style={{ fontSize: 11, color: isSelected ? "#999" : "#888" }}>{c.sub}</span>
+                  <span style={{ fontSize: 9, color: isSelected ? "#888" : "#666" }}>{c.sub}</span>
                 </span>
               </button>
             );
           })}
+        </div>
 
+        <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "20px 0 14px" }}>
+          <div style={{ flex: 1, height: 1, background: "#222" }} />
+          <span style={{ fontFamily: "var(--font-mono)", fontSize: 7, color: "#333", textTransform: "uppercase", letterSpacing: "0.08em" }}>Your privacy</span>
+          <div style={{ flex: 1, height: 1, background: "#222" }} />
+        </div>
+
+        <div style={{ background: "#111", borderLeft: "2px solid #C8E600", padding: "10px 12px" }}>
+          <div style={{ fontFamily: "var(--font-mono)", fontSize: 7, color: "#C8E600", textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 7 }}>
+            We promise
+          </div>
+          <div style={{ display: "flex", flexDirection: "column" }}>
+            {privacy.map((t, i) => (
+              <div key={i} style={{ display: "flex", gap: 9, alignItems: "center", padding: "6px 0", borderTop: i === 0 ? "none" : "0.5px solid #1A1A1A" }}>
+                <i className="ti ti-check" style={{ fontSize: 12, color: "#C8E600" }} />
+                <div style={{ fontFamily: "var(--font-main)", fontSize: 9, color: "#aaa" }}>{t}</div>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -1471,21 +1481,13 @@ function Screen01b({
         disabled={!active}
         onClick={() => active && onContinue()}
         style={{
-          width: "100%",
-          padding: "18px 20px",
-          fontFamily: "var(--font-main)",
-          fontWeight: 700,
-          textTransform: "uppercase",
-          letterSpacing: "0.08em",
-          fontSize: 13,
-          borderRadius: 0,
-          background: active ? "#C8E600" : "#1A1A1A",
-          color: active ? "#0D0D0D" : "#444",
-          cursor: active ? "pointer" : "not-allowed",
-          marginTop: 24,
+          width: "100%", padding: "18px 20px", fontFamily: "var(--font-main)", fontWeight: 700,
+          textTransform: "uppercase", letterSpacing: "0.08em", fontSize: 13, borderRadius: 0,
+          background: active ? "#C8E600" : "#1A1A1A", color: active ? "#0D0D0D" : "#444",
+          cursor: active ? "pointer" : "not-allowed", marginTop: 20,
         }}
       >
-        Continue
+        {active ? "Let's go →" : "Select how to analyse you"}
       </button>
     </div>
   );
@@ -3402,7 +3404,7 @@ function ItemDetailSheet({ item, userKibbeType, onClose, onDelete }: { item: War
   );
 }
 
-function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete }: { items: WardrobeItem[]; onAdd: () => void; userKibbeType?: string; onUpdate?: (id: string, patch: Partial<WardrobeItem>) => void; onDelete?: (id: string) => void }) {
+function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCompletedOnboarding, skipMode, onStartAnalysis, onSkipOnboarding, completionStripText }: { items: WardrobeItem[]; onAdd: () => void; userKibbeType?: string; onUpdate?: (id: string, patch: Partial<WardrobeItem>) => void; onDelete?: (id: string) => void; hasCompletedOnboarding?: boolean; skipMode?: boolean; onStartAnalysis?: () => void; onSkipOnboarding?: () => void; completionStripText?: string | null }) {
   const [openItem, setOpenItem] = useState<WardrobeItem | null>(null);
   const openItemLive = openItem ? items.find((i) => i.id === openItem.id) || null : null;
   const [filter, setFilter] = useState("All");
@@ -3450,6 +3452,9 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete }: { i
   });
 
   const isFull = items.length >= 10;
+  const canAddItems = hasCompletedOnboarding || skipMode;
+  const addDisabled = isFull || !canAddItems;
+  const searchEnabled = items.length > 0 && hasCompletedOnboarding;
   return (
     <div className="screen has-nav" onClick={() => { if (editMode) setEditMode(false); }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
@@ -3461,18 +3466,34 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete }: { i
             </button>
           ) : (
             <>
-              {items.length > 0 && (
-                <button onClick={() => setSearchOpen((v) => !v)} aria-label="Search">
-                  <i className="ti ti-search" style={{ fontSize: 22 }} />
-                </button>
-              )}
-              <button onClick={onAdd} disabled={isFull} style={{ opacity: isFull ? 0.6 : 1, cursor: isFull ? "not-allowed" : "pointer" }} aria-label={isFull ? "Wardrobe full" : "Add items"}>
-                <i className={`ti ${isFull ? "ti-lock" : "ti-plus"}`} style={{ fontSize: 22, color: isFull ? "#888" : undefined }} />
+              <button onClick={() => searchEnabled && setSearchOpen((v) => !v)} disabled={!searchEnabled} aria-label="Search" style={{ opacity: searchEnabled ? 1 : 0.35, cursor: searchEnabled ? "pointer" : "not-allowed" }}>
+                <i className="ti ti-search" style={{ fontSize: 22 }} />
+              </button>
+              <button onClick={onAdd} disabled={addDisabled} style={{ opacity: addDisabled ? 0.35 : 1, cursor: addDisabled ? "not-allowed" : "pointer" }} aria-label={isFull ? "Wardrobe full" : !canAddItems ? "Locked until analysis" : "Add items"}>
+                <i className={`ti ${isFull || !canAddItems ? "ti-lock" : "ti-plus"}`} style={{ fontSize: 22, color: addDisabled ? "#888" : undefined }} />
               </button>
             </>
           )}
         </div>
       </div>
+
+      {completionStripText && (
+        <div style={{ marginTop: 10, marginLeft: -20, marginRight: -20, padding: "7px 13px", background: "#1A2A0A", borderBottom: "1px solid #2A4A0A", fontFamily: "var(--font-main)", fontSize: 9, color: "#C8E600" }}>
+          {completionStripText}
+        </div>
+      )}
+
+      {skipMode && !hasCompletedOnboarding && (
+        <div style={{ marginTop: 10, marginLeft: -20, marginRight: -20, padding: "8px 13px", background: "#F5F5F0", borderBottom: "1px solid #E8E8E2", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 1 }}>
+            <span style={{ fontFamily: "var(--font-main)", fontSize: 9, fontWeight: 700, color: "#0D0D0D" }}>Items can't be scored yet</span>
+            <span style={{ fontFamily: "var(--font-main)", fontSize: 8, color: "#888" }}>Complete your analysis to unlock scores</span>
+          </div>
+          <button onClick={(e) => { e.stopPropagation(); onStartAnalysis?.(); }} style={{ background: "#C8E600", color: "#0D0D0D", fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 8, letterSpacing: "0.08em", padding: "6px 10px", textTransform: "uppercase" }}>
+            Start
+          </button>
+        </div>
+      )}
 
       {editMode && (
         <div style={{ marginTop: 10, padding: "8px 12px", background: "#F5F5F0", borderBottom: "1px solid #E8E8E2", fontFamily: "var(--font-main)", fontSize: 12, color: "#888" }}>
@@ -3480,7 +3501,7 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete }: { i
         </div>
       )}
 
-      {items.length > 0 && searchOpen && !editMode && (
+      {searchEnabled && searchOpen && !editMode && (
         <div style={{ marginTop: 12, display: "flex", alignItems: "center", background: "#F5F5F0", border: "1px solid #E0E0DA", borderRadius: 0, padding: "10px 14px", gap: 8 }}>
           <input
             ref={searchRef}
@@ -3500,16 +3521,52 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete }: { i
       )}
 
       {items.length === 0 ? (
-        <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center" }}>
-          <i className="ti ti-hanger" style={{ fontSize: 64, color: "#d0d0ca" }} />
-          <div style={{ fontWeight: 700, fontSize: 18, marginTop: 18 }}>No items yet</div>
-          <div style={{ color: "var(--color-grey)", maxWidth: 280, marginTop: 8, fontSize: 14 }}>
-            Add clothes and every piece gets scored against your colour season and Kibbe type.
+        !hasCompletedOnboarding && !skipMode ? (
+          <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 18, marginTop: 18 }}>
+            <div style={{ background: "#0D0D0D", color: "#F0F0EB", padding: "16px 14px", display: "flex", flexDirection: "column", gap: 12 }}>
+              <span style={{ alignSelf: "flex-start", background: "#C8E600", color: "#0D0D0D", fontFamily: "var(--font-mono)", fontSize: 7, padding: "3px 8px", textTransform: "uppercase", letterSpacing: "0.08em", fontWeight: 700 }}>✦ Start here</span>
+              <h2 style={{ margin: 0, fontFamily: "var(--font-serif)", fontStyle: "italic", fontWeight: 400, fontSize: 18, lineHeight: 1.2, color: "#F0F0EB" }}>Find out what actually works for you.</h2>
+              <p style={{ margin: 0, fontFamily: "var(--font-main)", fontSize: 10, color: "#888", lineHeight: 1.5 }}>Colour season + body type analysis from your photos. Every wardrobe item scored against your results.</p>
+              <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 2 }}>
+                {[
+                  "Colour season from your selfie",
+                  "Kibbe body type from a full-body photo",
+                  "Every wardrobe item scored against both",
+                ].map((t) => (
+                  <div key={t} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <span style={{ width: 4, height: 4, borderRadius: "50%", background: "#C8E600" }} />
+                    <span style={{ fontFamily: "var(--font-main)", fontSize: 9, color: "#aaa" }}>{t}</span>
+                  </div>
+                ))}
+              </div>
+              <button onClick={onStartAnalysis} style={{ marginTop: 6, background: "#C8E600", color: "#0D0D0D", fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 12, letterSpacing: "0.08em", textTransform: "uppercase", padding: "14px", border: 0, cursor: "pointer" }}>
+                Start my analysis — 5 min
+              </button>
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <div style={{ flex: 1, height: 1, background: "#E0E0DA" }} />
+              <span style={{ fontFamily: "var(--font-mono)", fontSize: 8, color: "#bbb", textTransform: "lowercase" }}>or</span>
+              <div style={{ flex: 1, height: 1, background: "#E0E0DA" }} />
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+              <button onClick={onSkipOnboarding} style={{ background: "transparent", color: "#0D0D0D", fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 12, letterSpacing: "0.06em", textTransform: "uppercase", padding: "14px", border: "1px solid #0D0D0D", cursor: "pointer" }}>
+                Skip — add items without analysis
+              </button>
+              <span style={{ fontFamily: "var(--font-main)", fontSize: 8, color: "#bbb", textAlign: "center" }}>Items added without analysis won't be scored until you complete it.</span>
+            </div>
           </div>
-          <button className="btn btn-primary-light" style={{ marginTop: 24, maxWidth: 240, opacity: isFull ? 0.6 : 1 }} onClick={onAdd} disabled={isFull}>
-            {isFull ? <><i className="ti ti-lock" style={{ fontSize: 16, marginRight: 6, color: "#888" }} />Wardrobe full</> : "Add first items"}
-          </button>
-        </div>
+        ) : (
+          <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center" }}>
+            <i className="ti ti-hanger" style={{ fontSize: 64, color: "#d0d0ca" }} />
+            <div style={{ fontWeight: 700, fontSize: 18, marginTop: 18 }}>No items yet</div>
+            <div style={{ color: "var(--color-grey)", maxWidth: 280, marginTop: 8, fontSize: 14 }}>
+              Add clothes and every piece gets scored against your colour season and Kibbe type.
+            </div>
+            <button className="btn btn-primary-light" style={{ marginTop: 24, maxWidth: 240, opacity: isFull ? 0.6 : 1 }} onClick={onAdd} disabled={isFull}>
+              {isFull ? <><i className="ti ti-lock" style={{ fontSize: 16, marginRight: 6, color: "#888" }} />Wardrobe full</> : "Add first items"}
+            </button>
+          </div>
+        )
       ) : (
         <>
           <div style={{ display: "flex", gap: 6, marginTop: 14, overflowX: "auto" }}>
@@ -4838,25 +4895,32 @@ function Divider() {
 }
 
 function BottomNav({
-  tab, setTab,
+  tab, setTab, locked,
 }: {
   tab: string;
   setTab: (t: "wardrobe" | "outfits" | "results" | "profile") => void;
+  locked?: boolean;
 }) {
-  const tabs: [string, string, string][] = [
-    ["wardrobe", "ti-hanger", "Wardrobe"],
-    ["outfits", "ti-shirt-sport", "Outfits"],
-    ["results", "ti-sparkles", "Results"],
-    ["profile", "ti-user", "Profile"],
+  const tabs: { k: "wardrobe" | "outfits" | "results" | "profile"; i: string; l: string; lockable: boolean; soonBadge?: "soon" | "locked" }[] = [
+    { k: "wardrobe", i: "ti-hanger", l: "Wardrobe", lockable: false },
+    { k: "outfits", i: "ti-shirt-sport", l: "Outfits", lockable: true, soonBadge: "soon" },
+    { k: "results", i: "ti-sparkles", l: "Results", lockable: true, soonBadge: "locked" },
+    { k: "profile", i: "ti-user", l: "Profile", lockable: false },
   ];
   return (
     <div className="bottom-nav">
-      {tabs.map(([k, i, l]) => (
-        <button key={k} className={tab === k ? "active" : ""} onClick={() => setTab(k as "wardrobe" | "outfits" | "results" | "profile")}>
-          <i className={`ti ${i}`} />
-          <div>{l}</div>
-        </button>
-      ))}
+      {tabs.map(({ k, i, l, lockable, soonBadge }) => {
+        const isLocked = locked && lockable;
+        return (
+          <button key={k} className={tab === k ? "active" : ""} onClick={() => { if (!isLocked) setTab(k); }} style={{ opacity: isLocked ? 0.4 : 1, cursor: isLocked ? "not-allowed" : "pointer", position: "relative" }}>
+            <i className={`ti ${i}`} />
+            <div>{l}</div>
+            {isLocked && soonBadge && (
+              <span style={{ position: "absolute", top: 6, right: "22%", fontFamily: "var(--font-mono)", fontSize: 6, letterSpacing: "0.08em", textTransform: "uppercase", background: "#1A1A1A", color: "#888", padding: "1px 4px", borderRadius: 2 }}>{soonBadge}</span>
+            )}
+          </button>
+        );
+      })}
     </div>
   );
 }
