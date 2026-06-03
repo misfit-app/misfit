@@ -441,17 +441,44 @@ function App() {
   };
 
   // route on confidence
+  const analysisFlow: "both" | "colourOnly" | "kibbeOnly" | "noneAnalysed" =
+    !colourKnown && !kibbeKnown
+      ? "both"
+      : !colourKnown
+        ? "colourOnly"
+        : !kibbeKnown
+          ? "kibbeOnly"
+          : "noneAnalysed";
+
   const routeAfterAnalysis = (c: ColourResult, k: KibbeResult) => {
-    // Returning users: always re-build meaning and land on the results tab.
-    // Same path applies when either side is user-provided.
-    if (hasCompletedOnboarding || colourKnown || kibbeKnown) {
+    // Returning users (retakes): always re-build meaning and land on the results tab.
+    if (hasCompletedOnboarding) {
       void runMeaningWith(c, k);
       return goto("meaning");
     }
-    // both unclear → 08
-    if (c.confidence === "unclear" && k.confidence === "unclear") return goto("08");
-    if (c.confidence === "unclear") return goto("07");
-    if (k.confidence === "unclear") return goto("06");
+    console.log("[flow]", analysisFlow);
+    // Flow D — both manually entered → straight to results, no check screens.
+    if (analysisFlow === "noneAnalysed") {
+      void runMeaningWith(c, k);
+      return goto("08");
+    }
+    // Flow C — only Kibbe was analysed → skip colour check, show Kibbe check.
+    if (analysisFlow === "kibbeOnly") {
+      // If Kibbe came back unclear there's nothing to confirm → results.
+      if (k.confidence === "unclear") {
+        void runMeaningWith(c, k);
+        return goto("08");
+      }
+      return goto("07");
+    }
+    // Flow A & B — colour was analysed → always show colour check first.
+    console.log("[nav]", "navigating to Screen 06");
+    if (c.confidence === "unclear") {
+      // Colour unreadable; fall through to Kibbe check (Flow A) or results (Flow B).
+      if (analysisFlow === "both" && k.confidence !== "unclear") return goto("07");
+      void runMeaningWith(c, k);
+      return goto("08");
+    }
     return goto("06");
   };
 
@@ -855,7 +882,7 @@ function App() {
       );
       break;
     case "05": content = <Screen05 mode={retakeMode} fire={fireAnalysis} ready={!!colour && !!kibbe} onContinue={() => colour && kibbe && routeAfterAnalysis(colour, kibbe)} />; break;
-    case "06": content = colour ? <Screen06 colour={colour} confirmed={colourConfirmed} setConfirmed={setColourConfirmed} overrides={colourOverrides} setOverrides={setColourOverrides} onContinue={() => { if (kibbe?.confidence === "unclear") { runMeaning(); goto("08"); } else { goto("07"); } }} /> : null; break;
+    case "06": content = colour ? <Screen06 colour={colour} confirmed={colourConfirmed} setConfirmed={setColourConfirmed} overrides={colourOverrides} setOverrides={setColourOverrides} onContinue={() => { if (analysisFlow === "both" && kibbe?.confidence !== "unclear") { goto("07"); } else { runMeaning(); goto("08"); } }} /> : null; break;
     case "07": content = kibbe ? <Screen07 kibbe={kibbe} confirmed={kibbeConfirmed} setConfirmed={setKibbeConfirmed} overrides={kibbeOverrides} setOverrides={setKibbeOverrides} onContinue={() => { runMeaning(); goto("08"); }} /> : null; break;
     case "08": content = colour && kibbe ? <Screen08 colour={colour} kibbe={kibbe} meaning={meaning} loading={meaningLoading} onContinue={() => goto("09")} /> : null; break;
     case "meaning": content = <ScreenMeaningLoading hasMeaning={!!meaning} loading={meaningLoading} onContinue={() => { if (hasCompletedOnboarding) { setNavTab("results"); goto("results"); } else { goto("08"); } }} />; break;
