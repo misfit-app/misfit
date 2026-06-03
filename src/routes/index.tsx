@@ -265,7 +265,7 @@ Garment type — return a SPECIFIC garmentType using ONLY these exact values:
 Pick the closest match from the list — never invent new garmentType values.
 
 Kibbe match (independent of the user):
-- kibbeMatch is the Kibbe type this item itself naturally belongs to, based on its silhouette, structure, fabric weight and lines — NOT a score against the user. A structured blazer is "Dramatic Classic" regardless of who wears it. Use one of: Dramatic, Soft Dramatic, Natural, Soft Natural, Flamboyant Natural, Classic, Soft Classic, Dramatic Classic, Gamine, Soft Gamine, Flamboyant Gamine, Romantic, Theatrical Romantic.
+- kibbeMatch must be the Kibbe type the garment itself naturally belongs to — based on its silhouette, structure and fabric weight. This is NOT the user's type. A structured blazer is Dramatic Classic regardless of who is wearing it. A wrap dress is Romantic regardless of who owns it. Always return the type the ITEM represents, not the user's type. Use one of: Dramatic, Soft Dramatic, Natural, Soft Natural, Flamboyant Natural, Classic, Soft Classic, Dramatic Classic, Gamine, Soft Gamine, Flamboyant Gamine, Romantic, Theatrical Romantic.
 
 Use the specific garmentType to inform your Kibbe assessment. Examples:
 - slip dress, wrap dress, midi skirt → naturally suit Romantic, Soft Natural, Soft Classic
@@ -275,9 +275,22 @@ Use the specific garmentType to inform your Kibbe assessment. Examples:
 - wool coat, trench coat, button shirt → naturally suit Classic, Dramatic Classic, Soft Classic
 A garment's structure, silhouette and fabric weight are the primary Kibbe signals — always factor the garmentType into your kibbeMatch.
 
-Be specific in paletteNote and kibbeNote — explain exactly why in one short sentence each.
+paletteNote: maximum 2 short sentences. First sentence states why the score is what it is. Second sentence (optional) gives one specific alternative. Never write more than 2 sentences.
+
+kibbeNote: maximum 2 short sentences. First sentence states why the item suits or conflicts with its Kibbe type. Second sentence (optional) gives one brief alternative suggestion. Never write more than 2 sentences.
 
 If no image is provided, score the item based on the colour and garment type description alone. Be honest that this is an estimate without seeing the actual item — reflect this in your paletteNote and kibbeNote.`;
+
+function trimNote(s: string | undefined | null, max = 200): string {
+  if (!s) return "";
+  const t = s.trim();
+  if (t.length <= max) return t;
+  const slice = t.slice(0, max);
+  const lastEnd = Math.max(slice.lastIndexOf("."), slice.lastIndexOf("!"), slice.lastIndexOf("?"));
+  if (lastEnd > 0) return slice.slice(0, lastEnd + 1).trim();
+  const lastSpace = slice.lastIndexOf(" ");
+  return (lastSpace > 0 ? slice.slice(0, lastSpace) : slice).trim();
+}
 
 // ──────────────────────────────────────────────────────────────────────────
 // API helper
