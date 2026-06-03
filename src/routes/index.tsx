@@ -3522,39 +3522,40 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
 
       {items.length === 0 ? (
         !hasCompletedOnboarding && !skipMode ? (
-          <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 18, marginTop: 18 }}>
-            <div style={{ background: "#0D0D0D", color: "#F0F0EB", padding: "16px 14px", display: "flex", flexDirection: "column", gap: 12 }}>
-              <span style={{ alignSelf: "flex-start", background: "#C8E600", color: "#0D0D0D", fontFamily: "var(--font-mono)", fontSize: 7, padding: "3px 8px", textTransform: "uppercase", letterSpacing: "0.08em", fontWeight: 700 }}>✦ Start here</span>
-              <h2 style={{ margin: 0, fontFamily: "var(--font-serif)", fontStyle: "italic", fontWeight: 400, fontSize: 18, lineHeight: 1.2, color: "#F0F0EB" }}>Find out what actually works for you.</h2>
-              <p style={{ margin: 0, fontFamily: "var(--font-main)", fontSize: 10, color: "#888", lineHeight: 1.5 }}>Colour season + body type analysis from your photos. Every wardrobe item scored against your results.</p>
-              <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 2 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 14, marginTop: 18 }}>
+            <div style={{ background: "#0D0D0D", color: "#F0F0EB", padding: "18px 16px", display: "flex", flexDirection: "column" }}>
+              <span style={{ alignSelf: "flex-start", background: "#C8E600", color: "#0D0D0D", fontFamily: "var(--font-mono)", fontSize: 8, padding: "4px 10px", textTransform: "uppercase", letterSpacing: "0.08em", fontWeight: 700, marginBottom: 12, display: "inline-flex" }}>✦ Start here</span>
+              <h2 style={{ margin: "0 0 8px", fontFamily: "var(--font-serif)", fontStyle: "italic", fontWeight: 400, fontSize: 22, lineHeight: 1.25, color: "#F0F0EB" }}>Find out what actually works for you.</h2>
+              <p style={{ margin: "0 0 14px", fontFamily: "var(--font-main)", fontSize: 11, color: "#888", lineHeight: 1.5 }}>Colour season + body type analysis from your photos. Every wardrobe item scored against your results.</p>
+              <div style={{ display: "flex", flexDirection: "column", marginBottom: 14 }}>
                 {[
                   "Colour season from your selfie",
                   "Kibbe body type from a full-body photo",
                   "Every wardrobe item scored against both",
                 ].map((t) => (
-                  <div key={t} style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <span style={{ width: 4, height: 4, borderRadius: "50%", background: "#C8E600" }} />
-                    <span style={{ fontFamily: "var(--font-main)", fontSize: 9, color: "#aaa" }}>{t}</span>
+                  <div key={t} style={{ display: "flex", alignItems: "center", gap: 8, padding: "3px 0" }}>
+                    <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#C8E600", flexShrink: 0 }} />
+                    <span style={{ fontFamily: "var(--font-main)", fontSize: 11, color: "#aaa" }}>{t}</span>
                   </div>
                 ))}
               </div>
-              <button onClick={onStartAnalysis} style={{ marginTop: 6, background: "#C8E600", color: "#0D0D0D", fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 12, letterSpacing: "0.08em", textTransform: "uppercase", padding: "14px", border: 0, cursor: "pointer" }}>
+              <button onClick={onStartAnalysis} style={{ background: "#C8E600", color: "#0D0D0D", fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 11, letterSpacing: "0.08em", textTransform: "uppercase", padding: "14px", border: 0, cursor: "pointer", width: "100%", borderRadius: 0 }}>
                 Start my analysis — 5 min
               </button>
             </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <div style={{ flex: 1, height: 1, background: "#E0E0DA" }} />
-              <span style={{ fontFamily: "var(--font-mono)", fontSize: 8, color: "#bbb", textTransform: "lowercase" }}>or</span>
-              <div style={{ flex: 1, height: 1, background: "#E0E0DA" }} />
+            <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "0 16px" }}>
+              <div style={{ flex: 1, height: 1, background: "#E0E0D8" }} />
+              <span style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "#bbb", textTransform: "lowercase" }}>or</span>
+              <div style={{ flex: 1, height: 1, background: "#E0E0D8" }} />
             </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              <button onClick={onSkipOnboarding} style={{ background: "transparent", color: "#0D0D0D", fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 12, letterSpacing: "0.06em", textTransform: "uppercase", padding: "14px", border: "1px solid #0D0D0D", cursor: "pointer" }}>
+            <div style={{ display: "flex", flexDirection: "column", margin: "0 16px" }}>
+              <button onClick={onSkipOnboarding} style={{ background: "transparent", color: "#888", fontFamily: "var(--font-main)", fontSize: 11, padding: "12px", border: "1px solid #D0D0C8", cursor: "pointer", borderRadius: 0, width: "100%" }}>
                 Skip — add items without analysis
               </button>
-              <span style={{ fontFamily: "var(--font-main)", fontSize: 8, color: "#bbb", textAlign: "center" }}>Items added without analysis won't be scored until you complete it.</span>
+              <span style={{ fontFamily: "var(--font-main)", fontSize: 9, color: "#bbb", textAlign: "center", marginTop: 6 }}>Items added without analysis won't be scored until you complete it.</span>
             </div>
           </div>
+
         ) : (
           <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center" }}>
             <i className="ti ti-hanger" style={{ fontSize: 64, color: "#d0d0ca" }} />
