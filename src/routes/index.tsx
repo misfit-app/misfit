@@ -4450,11 +4450,11 @@ function Screen12Single({
     try {
       const r = await callClaude<Omit<WardrobeItem, "id" | "thumb">>({
         system: `${STRICT_SCORING_PROMPT}\n\nThe user already labelled the category as "${category}" — use it. Return ONLY valid JSON:\n{\n  "category": "${category}",\n  "garmentType": string (one of the exact values from the garment type list above for category "${category}"),\n  "colour": string,\n  "colourHex": string,\n  "paletteScore": number (0-100),\n  "kibbeMatch": string (the Kibbe type this item itself represents),\n  "paletteNote": string (one short sentence),\n  "kibbeNote": string (one short sentence)\n}`,
-        user: `User colour season: ${colour.season}. Kibbe type: ${kibbe.type}. Score this ${category} critically.`,
+        user: `User colour season: ${colour.season}. Kibbe type: ${kibbe.type} (for reference only — kibbeMatch must describe the ITEM, not the user). Score this ${category} critically.`,
         imageBase64: img.data,
         imageMediaType: img.mime,
       });
-      onDone({ ...r, id: crypto.randomUUID(), thumb: "", sourceThumb: img.url, category: normaliseCategory(category), colourHex: r.colourHex || "#888", rendering: true, imageFailed: false });
+      onDone({ ...r, id: crypto.randomUUID(), thumb: "", sourceThumb: img.url, category: normaliseCategory(category), colourHex: r.colourHex || "#888", paletteNote: trimNote(r.paletteNote), kibbeNote: trimNote(r.kibbeNote), rendering: true, imageFailed: false });
     } catch (e) {
       toast(((e as Error).message || "Unknown error").slice(0, 100));
       setLoading(false);
