@@ -2803,46 +2803,126 @@ function fallbackDesc(primary: string | undefined | null, secondary: string | un
   );
 }
 
-function ScreenMeaningLoading({ hasMeaning, loading, onContinue }: { hasMeaning: boolean; loading: boolean; onContinue: () => void }) {
-  const [pct, setPct] = useState(8);
+function ScreenMeaningLoading({
+  hasMeaning,
+  loading,
+  error = null,
+  onRetry,
+  onSkip,
+  onContinue,
+}: {
+  hasMeaning: boolean;
+  loading: boolean;
+  error?: string | null;
+  onRetry?: () => void;
+  onSkip?: () => void;
+  onContinue: () => void;
+}) {
   const [elapsed, setElapsed] = useState(0);
+  const [timedOut, setTimedOut] = useState(false);
   useEffect(() => {
     const t = setInterval(() => setElapsed((s) => s + 1), 1000);
     return () => clearInterval(t);
   }, []);
-  const startedRef = useRef(false);
   useEffect(() => {
-    if (loading) startedRef.current = true;
-  }, [loading]);
-  useEffect(() => {
-    const t = setInterval(() => {
-      setPct((p) => (p < 95 ? p + Math.random() * 10 : p));
-    }, 400);
-    return () => clearInterval(t);
-  }, []);
-  useEffect(() => {
-    // Advance when meaning is ready, OR after the request has finished (success or error)
-    if (hasMeaning || (startedRef.current && !loading)) {
-      setPct(100);
-      const t = setTimeout(onContinue, 300);
+    if (hasMeaning) {
+      const t = setTimeout(onContinue, 250);
       return () => clearTimeout(t);
     }
-  }, [hasMeaning, loading, onContinue]);
+  }, [hasMeaning, onContinue]);
+  // 15-second timeout — show error state if API Call 3 hasn't resolved
+  useEffect(() => {
+    if (hasMeaning || error) return;
+    const t = setTimeout(() => setTimedOut(true), 15000);
+    return () => clearTimeout(t);
+  }, [hasMeaning, error]);
+  // Reset timeout flag when a new retry kicks off
+  useEffect(() => {
+    if (loading) setTimedOut(false);
+  }, [loading]);
+
+  const showError = !!error || (timedOut && !hasMeaning && !loading);
+
+  const steps = [
+    { label: "Colour season confirmed", status: "done" as const },
+    { label: "Body type confirmed", status: "done" as const },
+    {
+      label: "Building your style profile",
+      status: hasMeaning ? ("done" as const) : showError ? ("error" as const) : ("active" as const),
+    },
+  ];
+
   return (
-    <div className="screen dark">
-      <div className="eyebrow">Almost there</div>
-      <h1 className="h1">Building your style profile…</h1>
-      <div style={{ marginTop: 28 }}>
-        <div className="card">
-          <div style={{ display: "flex", justifyContent: "space-between" }}>
-            <div style={{ fontWeight: 700 }}>Building your style profile</div>
-            <div style={{ fontSize: 12, color: "var(--color-grey)" }}>{Math.min(100, Math.round(pct))}%</div>
-          </div>
-          <div className="progress-bar"><span style={{ width: `${Math.min(100, pct)}%` }} /></div>
-          <div style={{ fontSize: 12, color: "var(--color-grey)", marginTop: 8 }}>Personalising your colour & silhouette guidance</div>
-        </div>
+    <div style={{ background: "#0D0D0D", color: "#F0F0EB", minHeight: "100vh", padding: 24, display: "flex", flexDirection: "column" }}>
+      <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "#C8E600", textTransform: "uppercase", letterSpacing: "0.12em" }}>
+        Finalising your results
       </div>
-      <div style={{ marginTop: 24, fontFamily: "var(--font-mono)", color: "#555", fontSize: 9, textAlign: "center", letterSpacing: "0.1em", textTransform: "uppercase" }}>Analysing… {elapsed}s</div>
+      <h1 style={{ fontFamily: "var(--font-display)", fontWeight: 700, fontSize: 20, color: "#F0F0EB", letterSpacing: "-0.03em", margin: "10px 0 24px" }}>
+        {showError ? "We hit a snag" : "Pulling it all together…"}
+      </h1>
+
+      <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        {steps.map((s) => (
+          <div key={s.label} style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <span
+              style={{
+                width: 10,
+                height: 10,
+                borderRadius: 999,
+                background: s.status === "done" ? "#C8E600" : s.status === "error" ? "#FFC107" : "transparent",
+                border: s.status === "active" ? "2px solid #C8E600" : "none",
+                animation: s.status === "active" ? "pulse 1.2s ease-in-out infinite" : undefined,
+                flexShrink: 0,
+              }}
+            />
+            <span
+              style={{
+                fontFamily: "var(--font-display)",
+                fontSize: 13,
+                color: s.status === "done" ? "#888" : s.status === "error" ? "#FFC107" : "#F0F0EB",
+                textDecoration: s.status === "done" ? "line-through" : "none",
+              }}
+            >
+              {s.label}
+            </span>
+          </div>
+        ))}
+      </div>
+
+      <div style={{ marginTop: 24, fontFamily: "var(--font-mono)", fontSize: 9, color: "#444", letterSpacing: "0.1em", textTransform: "uppercase" }}>
+        Elapsed {elapsed}s
+      </div>
+
+      {showError && (
+        <div style={{ marginTop: 32, display: "flex", flexDirection: "column", gap: 12 }}>
+          <div style={{ display: "flex", alignItems: "flex-start", gap: 10, padding: "12px 14px", background: "#1A1A1A", borderLeft: "2px solid #FFC107" }}>
+            <span style={{ color: "#FFC107", fontSize: 16, lineHeight: 1, marginTop: 1 }}>⚠</span>
+            <div style={{ fontFamily: "var(--font-display)", fontSize: 12, color: "#F0F0EB", lineHeight: 1.5 }}>
+              Something went wrong building your profile. Your season and body type are still saved.
+            </div>
+          </div>
+          <button
+            onClick={() => onRetry?.()}
+            style={{
+              background: "#C8E600", color: "#0D0D0D", border: "none", padding: "14px 16px",
+              fontFamily: "var(--font-mono)", fontSize: 11, fontWeight: 700, letterSpacing: "0.08em",
+              textTransform: "uppercase", cursor: "pointer",
+            }}
+          >
+            Try again
+          </button>
+          <button
+            onClick={() => onSkip?.()}
+            style={{
+              background: "transparent", color: "#F0F0EB", border: "1px solid #333", padding: "14px 16px",
+              fontFamily: "var(--font-mono)", fontSize: 11, fontWeight: 700, letterSpacing: "0.08em",
+              textTransform: "uppercase", cursor: "pointer",
+            }}
+          >
+            See my results anyway
+          </button>
+        </div>
+      )}
     </div>
   );
 }
