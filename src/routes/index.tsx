@@ -4930,6 +4930,7 @@ function EmailCaptureSheet({ onClose }: { onClose: () => void }) {
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   useEffect(() => {
     const r = requestAnimationFrame(() => setOpen(true));
     return () => cancelAnimationFrame(r);
@@ -4939,11 +4940,25 @@ function EmailCaptureSheet({ onClose }: { onClose: () => void }) {
     setTimeout(onClose, 300);
   };
   const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
-  const submit = () => {
-    if (!validEmail) return;
-    console.log("Email captured:", email.trim());
-    setSubmitted(true);
-    setTimeout(close, 2000);
+  const submit = async () => {
+    if (!validEmail || isSubmitting) return;
+    setIsSubmitting(true);
+    try {
+      const response = await fetch("/api/save-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim().toLowerCase() }),
+      });
+      if (!response.ok) {
+        console.error("[email-capture] Brevo save failed silently");
+      }
+    } catch (error) {
+      console.error("[email-capture] Network error:", error);
+    } finally {
+      setIsSubmitting(false);
+      setSubmitted(true);
+      setTimeout(close, 2000);
+    }
   };
   return (
     <div
