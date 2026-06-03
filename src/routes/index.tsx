@@ -441,17 +441,44 @@ function App() {
   };
 
   // route on confidence
+  const analysisFlow: "both" | "colourOnly" | "kibbeOnly" | "noneAnalysed" =
+    !colourKnown && !kibbeKnown
+      ? "both"
+      : !colourKnown
+        ? "colourOnly"
+        : !kibbeKnown
+          ? "kibbeOnly"
+          : "noneAnalysed";
+
   const routeAfterAnalysis = (c: ColourResult, k: KibbeResult) => {
-    // Returning users: always re-build meaning and land on the results tab.
-    // Same path applies when either side is user-provided.
-    if (hasCompletedOnboarding || colourKnown || kibbeKnown) {
+    // Returning users (retakes): always re-build meaning and land on the results tab.
+    if (hasCompletedOnboarding) {
       void runMeaningWith(c, k);
       return goto("meaning");
     }
-    // both unclear → 08
-    if (c.confidence === "unclear" && k.confidence === "unclear") return goto("08");
-    if (c.confidence === "unclear") return goto("07");
-    if (k.confidence === "unclear") return goto("06");
+    console.log("[flow]", analysisFlow);
+    // Flow D — both manually entered → straight to results, no check screens.
+    if (analysisFlow === "noneAnalysed") {
+      void runMeaningWith(c, k);
+      return goto("08");
+    }
+    // Flow C — only Kibbe was analysed → skip colour check, show Kibbe check.
+    if (analysisFlow === "kibbeOnly") {
+      // If Kibbe came back unclear there's nothing to confirm → results.
+      if (k.confidence === "unclear") {
+        void runMeaningWith(c, k);
+        return goto("08");
+      }
+      return goto("07");
+    }
+    // Flow A & B — colour was analysed → always show colour check first.
+    console.log("[nav]", "navigating to Screen 06");
+    if (c.confidence === "unclear") {
+      // Colour unreadable; fall through to Kibbe check (Flow A) or results (Flow B).
+      if (analysisFlow === "both" && k.confidence !== "unclear") return goto("07");
+      void runMeaningWith(c, k);
+      return goto("08");
+    }
     return goto("06");
   };
 
