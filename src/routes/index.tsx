@@ -404,6 +404,13 @@ function App() {
   const [photoInterstitialDone, setPhotoInterstitialDone] = useState(false);
   const [retakeMode, setRetakeMode] = useState<"none" | "colour" | "kibbe">("none");
   const scoringStartedRef = useRef(false);
+  const [skipMode, setSkipMode] = useState(false);
+  const [showAnalysisCompleteStrip, setShowAnalysisCompleteStrip] = useState(false);
+  useEffect(() => {
+    if (!showAnalysisCompleteStrip) return;
+    const t = setTimeout(() => setShowAnalysisCompleteStrip(false), 4000);
+    return () => clearTimeout(t);
+  }, [showAnalysisCompleteStrip]);
 
   // Email capture
   const [hasSeenEmailCapture, setHasSeenEmailCapture] = useState(false);
