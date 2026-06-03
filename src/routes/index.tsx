@@ -5060,6 +5060,7 @@ function EmailCaptureSheet({ onClose }: { onClose: () => void }) {
               onChange={(e) => setEmail(e.target.value)}
               placeholder="your@email.com"
               className="email-capture-input"
+              disabled={isSubmitting}
               style={{
                 width: "100%",
                 background: "#111",
@@ -5071,6 +5072,7 @@ function EmailCaptureSheet({ onClose }: { onClose: () => void }) {
                 borderRadius: 0,
                 outline: "none",
                 marginBottom: 14,
+                opacity: isSubmitting ? 0.6 : 1,
               }}
               onFocus={(e) => (e.currentTarget.style.borderColor = "#C8E600")}
               onBlur={(e) => (e.currentTarget.style.borderColor = "#444")}
@@ -5078,17 +5080,18 @@ function EmailCaptureSheet({ onClose }: { onClose: () => void }) {
             />
             <button
               onClick={submit}
-              disabled={!validEmail}
+              disabled={!validEmail || isSubmitting}
               className="btn"
               style={{
-                background: validEmail ? "#C8E600" : "#1A1A1A",
-                color: validEmail ? "#0D0D0D" : "#444",
+                background: validEmail && !isSubmitting ? "#C8E600" : "#1A1A1A",
+                color: validEmail && !isSubmitting ? "#0D0D0D" : "#444",
               }}
             >
-              Notify me
+              {isSubmitting ? "Saving..." : "Notify me"}
             </button>
             <button
               onClick={close}
+              disabled={isSubmitting}
               style={{
                 display: "block",
                 margin: "10px auto 0",
