@@ -371,6 +371,10 @@ function App() {
   const [kibbeOverrides, setKibbeOverrides] = useState<Record<string, string>>({});
   const [meaningLoading, setMeaningLoading] = useState(false);
 
+  // Draping (Screen 06b)
+  const [drapingChoice, setDrapingChoice] = useState<SeasonFamily | null>(null);
+  const [aiDrapingChoice, setAiDrapingChoice] = useState<SeasonFamily | null>(null);
+
   const goto = (s: Screen) => {
     if (typeof window !== "undefined") {
       window.scrollTo(0, 0);
