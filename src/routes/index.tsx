@@ -4196,15 +4196,15 @@ function Screen12Photo({
         provisional.forEach((item) => {
           void callClaude<Omit<WardrobeItem, "id" | "thumb">>({
             system: `${STRICT_SCORING_PROMPT}\n\nReturn ONLY valid JSON:\n{\n  "category": "${item.category}",\n  "garmentType": "${item.garmentType}",\n  "colour": "${item.colour}",\n  "colourHex": "${item.colourHex}",\n  "paletteScore": number (0-100),\n  "kibbeMatch": string,\n  "paletteNote": string,\n  "kibbeNote": string\n}`,
-            user: `User colour season: ${seasonName}. Kibbe type: ${kibbeType}. Item: ${item.garmentType} in ${item.colour}. Score this item.`,
+            user: `User colour season: ${seasonName}. Kibbe type: ${kibbeType} (for reference only — kibbeMatch must describe the ITEM, not the user). Item: ${item.garmentType} in ${item.colour}. Score this item.`,
           })
             .then((sr) => {
               setItems((arr) => arr.map((it) => it.id === item.id ? {
                 ...it,
                 paletteScore: sr.paletteScore ?? 0,
                 kibbeMatch: sr.kibbeMatch || "—",
-                paletteNote: sr.paletteNote || "",
-                kibbeNote: sr.kibbeNote || "",
+                paletteNote: trimNote(sr.paletteNote),
+                kibbeNote: trimNote(sr.kibbeNote),
               } : it));
             })
             .catch((e) => console.warn("[12p score] failed", e));
