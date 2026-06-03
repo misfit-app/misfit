@@ -848,6 +848,7 @@ function App() {
   // sides are user-provided (04b/04c/04d) and no per-feature confirmation runs.
   const runMeaningWith = async (c: ColourResult, k: KibbeResult) => {
     setMeaningLoading(true);
+    setMeaningError(null);
     try {
       const m = await callClaude<StyleMeaning>({
         system: `You are a personal stylist expert in colour theory and Kibbe body typing. Write a personalised style narrative grounded in the user's colour season and Kibbe type. Return ONLY valid JSON, no other text:\n{\n  "finalSeason": string,\n  "finalType": string,\n  "headline": string,\n  "palette": { "hero": [3 hex codes], "neutrals": [3 hex codes], "avoid": [2 hex codes] },\n  "silhouette": { "lines": string, "fabrics": string, "avoid": string },\n  "narrative": string,\n  "wearMore": [3 strings],\n  "avoid": [2 strings],\n  "kibbeDescription": string (MAX 2 short sentences, STRICTLY UNDER 30 WORDS TOTAL: what the type means + its key clothing principle),\n  "colourDescription": string (MAX 2 short sentences, STRICTLY UNDER 30 WORDS TOTAL: what the season means + its key palette characteristic),\n  "kibbeKeywords": [2 single-word tags],\n  "colourKeywords": [2 single-word tags]\n}`,
@@ -859,9 +860,20 @@ function App() {
         palette: paletteSectionsForSeason(m.finalSeason || c.season, m.palette),
       });
     } catch (e) {
-      toast(((e as Error).message || "Failed to generate meaning").slice(0, 100));
+      const msg = ((e as Error).message || "Failed to generate meaning").slice(0, 200);
+      setMeaningError(msg);
+      toast(msg.slice(0, 100));
     } finally {
       setMeaningLoading(false);
+    }
+  };
+
+  // Retry handler for the loading screen — picks the right variant based on state.
+  const retryMeaning = () => {
+    if (colour && kibbe) {
+      // Prefer the confirmed-features variant when feature data is available.
+      if (finalColourFeatures && finalKibbeFeatures) void runMeaning();
+      else void runMeaningWith(colour, kibbe);
     }
   };
 
