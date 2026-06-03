@@ -2774,6 +2774,8 @@ function Screen08({
   loading,
   onContinue,
   hideCta = false,
+  drapingChoice = null,
+  aiDrapingChoice = null,
 }: {
   colour: ColourResult;
   kibbe: KibbeResult;
@@ -2781,6 +2783,8 @@ function Screen08({
   loading: boolean;
   onContinue: () => void;
   hideCta?: boolean;
+  drapingChoice?: SeasonFamily | null;
+  aiDrapingChoice?: SeasonFamily | null;
 }) {
   const primarySeason = normaliseSeason(meaning?.finalSeason || colour.season);
   const alternateSeason = normaliseSeason(colour.alternateSeason);
