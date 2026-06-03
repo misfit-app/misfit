@@ -417,6 +417,7 @@ function App() {
   const [colourOverrides, setColourOverrides] = useState<Record<string, string>>({});
   const [kibbeOverrides, setKibbeOverrides] = useState<Record<string, string>>({});
   const [meaningLoading, setMeaningLoading] = useState(false);
+  const [meaningError, setMeaningError] = useState<string | null>(null);
 
   // Draping (Screen 06b)
   const [drapingChoice, setDrapingChoice] = useState<SeasonFamily | null>(null);
@@ -435,7 +436,7 @@ function App() {
     if (screen === "06b" && (!colour || !selfie)) {
       console.warn("[nav] 06b missing colour/selfie — redirecting");
       if (colour && kibbe && analysisFlow === "both" && kibbe.confidence !== "unclear") goto("07");
-      else if (colour && kibbe) goto("08");
+      else if (colour && kibbe) goto("meaning");
       else goto("01");
     }
     if (screen === "06" && !colour) { console.warn("[nav] 06 missing colour"); goto("01"); }
@@ -528,14 +529,14 @@ function App() {
     // Flow D — both manually entered → straight to results, no check screens.
     if (analysisFlow === "noneAnalysed") {
       void runMeaningWith(c, k);
-      return goto("08");
+      return goto("meaning");
     }
     // Flow C — only Kibbe was analysed → skip colour check, show Kibbe check.
     if (analysisFlow === "kibbeOnly") {
       // If Kibbe came back unclear there's nothing to confirm → results.
       if (k.confidence === "unclear") {
         void runMeaningWith(c, k);
-        return goto("08");
+        return goto("meaning");
       }
       return goto("07");
     }
@@ -545,7 +546,7 @@ function App() {
       // Colour unreadable; fall through to Kibbe check (Flow A) or results (Flow B).
       if (analysisFlow === "both" && k.confidence !== "unclear") return goto("07");
       void runMeaningWith(c, k);
-      return goto("08");
+      return goto("meaning");
     }
     return goto("06");
   };
@@ -764,6 +765,7 @@ function App() {
   const runMeaning = async () => {
     if (!colour || !kibbe || !finalColourFeatures || !finalKibbeFeatures) return;
     setMeaningLoading(true);
+    setMeaningError(null);
     try {
       let workingColour = colour;
       let workingKibbe = kibbe;
@@ -834,7 +836,9 @@ function App() {
       }
       if (m.finalType) setKibbe({ ...workingKibbe, type: m.finalType });
     } catch (e) {
-      toast(((e as Error).message || "Failed to generate meaning").slice(0, 100));
+      const msg = ((e as Error).message || "Failed to generate meaning").slice(0, 200);
+      setMeaningError(msg);
+      toast(msg.slice(0, 100));
     } finally {
       setMeaningLoading(false);
     }
@@ -844,6 +848,7 @@ function App() {
   // sides are user-provided (04b/04c/04d) and no per-feature confirmation runs.
   const runMeaningWith = async (c: ColourResult, k: KibbeResult) => {
     setMeaningLoading(true);
+    setMeaningError(null);
     try {
       const m = await callClaude<StyleMeaning>({
         system: `You are a personal stylist expert in colour theory and Kibbe body typing. Write a personalised style narrative grounded in the user's colour season and Kibbe type. Return ONLY valid JSON, no other text:\n{\n  "finalSeason": string,\n  "finalType": string,\n  "headline": string,\n  "palette": { "hero": [3 hex codes], "neutrals": [3 hex codes], "avoid": [2 hex codes] },\n  "silhouette": { "lines": string, "fabrics": string, "avoid": string },\n  "narrative": string,\n  "wearMore": [3 strings],\n  "avoid": [2 strings],\n  "kibbeDescription": string (MAX 2 short sentences, STRICTLY UNDER 30 WORDS TOTAL: what the type means + its key clothing principle),\n  "colourDescription": string (MAX 2 short sentences, STRICTLY UNDER 30 WORDS TOTAL: what the season means + its key palette characteristic),\n  "kibbeKeywords": [2 single-word tags],\n  "colourKeywords": [2 single-word tags]\n}`,
@@ -855,9 +860,20 @@ function App() {
         palette: paletteSectionsForSeason(m.finalSeason || c.season, m.palette),
       });
     } catch (e) {
-      toast(((e as Error).message || "Failed to generate meaning").slice(0, 100));
+      const msg = ((e as Error).message || "Failed to generate meaning").slice(0, 200);
+      setMeaningError(msg);
+      toast(msg.slice(0, 100));
     } finally {
       setMeaningLoading(false);
+    }
+  };
+
+  // Retry handler for the loading screen — picks the right variant based on state.
+  const retryMeaning = () => {
+    if (colour && kibbe) {
+      // Prefer the confirmed-features variant when feature data is available.
+      if (finalColourFeatures && finalKibbeFeatures) void runMeaning();
+      else void runMeaningWith(colour, kibbe);
     }
   };
 
@@ -953,7 +969,7 @@ function App() {
     case "06": content = colour ? <Screen06 colour={colour} confirmed={colourConfirmed} setConfirmed={setColourConfirmed} overrides={colourOverrides} setOverrides={setColourOverrides} onContinue={() => {
       // After colour check: if a selfie was used (colour was analysed), show draping.
       if (!colourKnown && selfie) { goto("06b"); return; }
-      if (analysisFlow === "both" && kibbe?.confidence !== "unclear") { goto("07"); } else { runMeaning(); goto("08"); }
+      if (analysisFlow === "both" && kibbe?.confidence !== "unclear") { goto("07"); } else { void runMeaning(); goto("meaning"); }
     }} /> : null; break;
     case "06b": content = (colour && selfie) ? <Screen06bDraping
       colour={colour}
@@ -966,12 +982,12 @@ function App() {
       setAiDrapingChoice={setAiDrapingChoice}
       onContinue={() => {
         if (analysisFlow === "both" && kibbe?.confidence !== "unclear") { goto("07"); }
-        else { runMeaning(); goto("08"); }
+        else { void runMeaning(); goto("meaning"); }
       }}
     /> : null; break;
-    case "07": content = kibbe ? <Screen07 kibbe={kibbe} confirmed={kibbeConfirmed} setConfirmed={setKibbeConfirmed} overrides={kibbeOverrides} setOverrides={setKibbeOverrides} onContinue={() => { runMeaning(); goto("08"); }} /> : null; break;
-    case "08": content = colour && kibbe ? <Screen08 colour={colour} kibbe={kibbe} meaning={meaning} loading={meaningLoading} drapingChoice={drapingChoice} aiDrapingChoice={aiDrapingChoice} onContinue={() => goto("09")} /> : null; break;
-    case "meaning": content = <ScreenMeaningLoading hasMeaning={!!meaning} loading={meaningLoading} onContinue={() => { if (hasCompletedOnboarding) { setNavTab("results"); goto("results"); } else { goto("08"); } }} />; break;
+    case "07": content = kibbe ? <Screen07 kibbe={kibbe} confirmed={kibbeConfirmed} setConfirmed={setKibbeConfirmed} overrides={kibbeOverrides} setOverrides={setKibbeOverrides} onContinue={() => { void runMeaning(); goto("meaning"); }} /> : null; break;
+    case "08": content = colour && kibbe ? <Screen08 colour={colour} kibbe={kibbe} meaning={meaning} loading={meaningLoading} drapingChoice={drapingChoice} aiDrapingChoice={aiDrapingChoice} meaningError={meaningError} onRetryMeaning={retryMeaning} onContinue={() => goto("09")} /> : null; break;
+    case "meaning": content = <ScreenMeaningLoading hasMeaning={!!meaning} loading={meaningLoading} error={meaningError} onRetry={retryMeaning} onSkip={() => { if (hasCompletedOnboarding) { setNavTab("results"); goto("results"); } else { goto("08"); } }} onContinue={() => { if (hasCompletedOnboarding) { setNavTab("results"); goto("results"); } else { goto("08"); } }} />; break;
     case "09": content = meaning ? <Screen09 meaning={meaning} onContinue={() => goto("10")} /> : null; break;
     case "10": content = <Screen10 onContinue={() => { setHasCompletedOnboarding(true); goto("11"); }} />; break;
     case "11":
@@ -2787,46 +2803,126 @@ function fallbackDesc(primary: string | undefined | null, secondary: string | un
   );
 }
 
-function ScreenMeaningLoading({ hasMeaning, loading, onContinue }: { hasMeaning: boolean; loading: boolean; onContinue: () => void }) {
-  const [pct, setPct] = useState(8);
+function ScreenMeaningLoading({
+  hasMeaning,
+  loading,
+  error = null,
+  onRetry,
+  onSkip,
+  onContinue,
+}: {
+  hasMeaning: boolean;
+  loading: boolean;
+  error?: string | null;
+  onRetry?: () => void;
+  onSkip?: () => void;
+  onContinue: () => void;
+}) {
   const [elapsed, setElapsed] = useState(0);
+  const [timedOut, setTimedOut] = useState(false);
   useEffect(() => {
     const t = setInterval(() => setElapsed((s) => s + 1), 1000);
     return () => clearInterval(t);
   }, []);
-  const startedRef = useRef(false);
   useEffect(() => {
-    if (loading) startedRef.current = true;
-  }, [loading]);
-  useEffect(() => {
-    const t = setInterval(() => {
-      setPct((p) => (p < 95 ? p + Math.random() * 10 : p));
-    }, 400);
-    return () => clearInterval(t);
-  }, []);
-  useEffect(() => {
-    // Advance when meaning is ready, OR after the request has finished (success or error)
-    if (hasMeaning || (startedRef.current && !loading)) {
-      setPct(100);
-      const t = setTimeout(onContinue, 300);
+    if (hasMeaning) {
+      const t = setTimeout(onContinue, 250);
       return () => clearTimeout(t);
     }
-  }, [hasMeaning, loading, onContinue]);
+  }, [hasMeaning, onContinue]);
+  // 15-second timeout — show error state if API Call 3 hasn't resolved
+  useEffect(() => {
+    if (hasMeaning || error) return;
+    const t = setTimeout(() => setTimedOut(true), 15000);
+    return () => clearTimeout(t);
+  }, [hasMeaning, error]);
+  // Reset timeout flag when a new retry kicks off
+  useEffect(() => {
+    if (loading) setTimedOut(false);
+  }, [loading]);
+
+  const showError = !!error || (timedOut && !hasMeaning && !loading);
+
+  const steps = [
+    { label: "Colour season confirmed", status: "done" as const },
+    { label: "Body type confirmed", status: "done" as const },
+    {
+      label: "Building your style profile",
+      status: hasMeaning ? ("done" as const) : showError ? ("error" as const) : ("active" as const),
+    },
+  ];
+
   return (
-    <div className="screen dark">
-      <div className="eyebrow">Almost there</div>
-      <h1 className="h1">Building your style profile…</h1>
-      <div style={{ marginTop: 28 }}>
-        <div className="card">
-          <div style={{ display: "flex", justifyContent: "space-between" }}>
-            <div style={{ fontWeight: 700 }}>Building your style profile</div>
-            <div style={{ fontSize: 12, color: "var(--color-grey)" }}>{Math.min(100, Math.round(pct))}%</div>
-          </div>
-          <div className="progress-bar"><span style={{ width: `${Math.min(100, pct)}%` }} /></div>
-          <div style={{ fontSize: 12, color: "var(--color-grey)", marginTop: 8 }}>Personalising your colour & silhouette guidance</div>
-        </div>
+    <div style={{ background: "#0D0D0D", color: "#F0F0EB", minHeight: "100vh", padding: 24, display: "flex", flexDirection: "column" }}>
+      <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "#C8E600", textTransform: "uppercase", letterSpacing: "0.12em" }}>
+        Finalising your results
       </div>
-      <div style={{ marginTop: 24, fontFamily: "var(--font-mono)", color: "#555", fontSize: 9, textAlign: "center", letterSpacing: "0.1em", textTransform: "uppercase" }}>Analysing… {elapsed}s</div>
+      <h1 style={{ fontFamily: "var(--font-display)", fontWeight: 700, fontSize: 20, color: "#F0F0EB", letterSpacing: "-0.03em", margin: "10px 0 24px" }}>
+        {showError ? "We hit a snag" : "Pulling it all together…"}
+      </h1>
+
+      <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        {steps.map((s) => (
+          <div key={s.label} style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <span
+              style={{
+                width: 10,
+                height: 10,
+                borderRadius: 999,
+                background: s.status === "done" ? "#C8E600" : s.status === "error" ? "#FFC107" : "transparent",
+                border: s.status === "active" ? "2px solid #C8E600" : "none",
+                animation: s.status === "active" ? "pulse 1.2s ease-in-out infinite" : undefined,
+                flexShrink: 0,
+              }}
+            />
+            <span
+              style={{
+                fontFamily: "var(--font-display)",
+                fontSize: 13,
+                color: s.status === "done" ? "#888" : s.status === "error" ? "#FFC107" : "#F0F0EB",
+                textDecoration: s.status === "done" ? "line-through" : "none",
+              }}
+            >
+              {s.label}
+            </span>
+          </div>
+        ))}
+      </div>
+
+      <div style={{ marginTop: 24, fontFamily: "var(--font-mono)", fontSize: 9, color: "#444", letterSpacing: "0.1em", textTransform: "uppercase" }}>
+        Elapsed {elapsed}s
+      </div>
+
+      {showError && (
+        <div style={{ marginTop: 32, display: "flex", flexDirection: "column", gap: 12 }}>
+          <div style={{ display: "flex", alignItems: "flex-start", gap: 10, padding: "12px 14px", background: "#1A1A1A", borderLeft: "2px solid #FFC107" }}>
+            <span style={{ color: "#FFC107", fontSize: 16, lineHeight: 1, marginTop: 1 }}>⚠</span>
+            <div style={{ fontFamily: "var(--font-display)", fontSize: 12, color: "#F0F0EB", lineHeight: 1.5 }}>
+              Something went wrong building your profile. Your season and body type are still saved.
+            </div>
+          </div>
+          <button
+            onClick={() => onRetry?.()}
+            style={{
+              background: "#C8E600", color: "#0D0D0D", border: "none", padding: "14px 16px",
+              fontFamily: "var(--font-mono)", fontSize: 11, fontWeight: 700, letterSpacing: "0.08em",
+              textTransform: "uppercase", cursor: "pointer",
+            }}
+          >
+            Try again
+          </button>
+          <button
+            onClick={() => onSkip?.()}
+            style={{
+              background: "transparent", color: "#F0F0EB", border: "1px solid #333", padding: "14px 16px",
+              fontFamily: "var(--font-mono)", fontSize: 11, fontWeight: 700, letterSpacing: "0.08em",
+              textTransform: "uppercase", cursor: "pointer",
+            }}
+          >
+            See my results anyway
+          </button>
+        </div>
+      )}
     </div>
   );
 }
@@ -2842,6 +2938,8 @@ function Screen08({
   hideCta = false,
   drapingChoice = null,
   aiDrapingChoice = null,
+  meaningError = null,
+  onRetryMeaning,
 }: {
   colour: ColourResult;
   kibbe: KibbeResult;
@@ -2851,7 +2949,32 @@ function Screen08({
   hideCta?: boolean;
   drapingChoice?: SeasonFamily | null;
   aiDrapingChoice?: SeasonFamily | null;
+  meaningError?: string | null;
+  onRetryMeaning?: () => void;
 }) {
+  // Guard: never render partial / intermediate results. If the style meaning
+  // hasn't loaded yet (or failed), show the unified loading screen instead.
+  const resultsReady = !!(
+    colour?.season &&
+    colour?.confidence &&
+    kibbe?.type &&
+    kibbe?.confidence &&
+    meaning?.headline &&
+    meaning?.wearMore?.length &&
+    meaning?.avoid?.length
+  );
+  if (!hideCta && !resultsReady) {
+    return (
+      <ScreenMeaningLoading
+        hasMeaning={!!meaning}
+        loading={loading}
+        error={meaningError}
+        onRetry={onRetryMeaning}
+        onSkip={onContinue}
+        onContinue={() => { /* parent re-renders when meaning arrives */ }}
+      />
+    );
+  }
   const primarySeason = normaliseSeason(meaning?.finalSeason || colour.season);
   const alternateSeason = normaliseSeason(colour.alternateSeason);
   const primaryPalette = paletteForSeason(primarySeason, colour.palette, "results-primary");
