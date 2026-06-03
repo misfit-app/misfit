@@ -4902,25 +4902,32 @@ function Divider() {
 }
 
 function BottomNav({
-  tab, setTab,
+  tab, setTab, locked,
 }: {
   tab: string;
   setTab: (t: "wardrobe" | "outfits" | "results" | "profile") => void;
+  locked?: boolean;
 }) {
-  const tabs: [string, string, string][] = [
-    ["wardrobe", "ti-hanger", "Wardrobe"],
-    ["outfits", "ti-shirt-sport", "Outfits"],
-    ["results", "ti-sparkles", "Results"],
-    ["profile", "ti-user", "Profile"],
+  const tabs: { k: "wardrobe" | "outfits" | "results" | "profile"; i: string; l: string; lockable: boolean; soonBadge?: "soon" | "locked" }[] = [
+    { k: "wardrobe", i: "ti-hanger", l: "Wardrobe", lockable: false },
+    { k: "outfits", i: "ti-shirt-sport", l: "Outfits", lockable: true, soonBadge: "soon" },
+    { k: "results", i: "ti-sparkles", l: "Results", lockable: true, soonBadge: "locked" },
+    { k: "profile", i: "ti-user", l: "Profile", lockable: false },
   ];
   return (
     <div className="bottom-nav">
-      {tabs.map(([k, i, l]) => (
-        <button key={k} className={tab === k ? "active" : ""} onClick={() => setTab(k as "wardrobe" | "outfits" | "results" | "profile")}>
-          <i className={`ti ${i}`} />
-          <div>{l}</div>
-        </button>
-      ))}
+      {tabs.map(({ k, i, l, lockable, soonBadge }) => {
+        const isLocked = locked && lockable;
+        return (
+          <button key={k} className={tab === k ? "active" : ""} onClick={() => { if (!isLocked) setTab(k); }} style={{ opacity: isLocked ? 0.4 : 1, cursor: isLocked ? "not-allowed" : "pointer", position: "relative" }}>
+            <i className={`ti ${i}`} />
+            <div>{l}</div>
+            {isLocked && soonBadge && (
+              <span style={{ position: "absolute", top: 6, right: "22%", fontFamily: "var(--font-mono)", fontSize: 6, letterSpacing: "0.08em", textTransform: "uppercase", background: "#1A1A1A", color: "#888", padding: "1px 4px", borderRadius: 2 }}>{soonBadge}</span>
+            )}
+          </button>
+        );
+      })}
     </div>
   );
 }
