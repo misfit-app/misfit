@@ -132,6 +132,53 @@ class WardrobeFlowErrorBoundary extends Component<{
   }
 }
 
+class ScreenErrorBoundary extends Component<{
+  children: ReactNode;
+  onRecover: () => void;
+  screenKey: string;
+}, { hasError: boolean; error: Error | null }> {
+  state = { hasError: false, error: null as Error | null };
+
+  static getDerivedStateFromError(error: Error) {
+    return { hasError: true, error };
+  }
+
+  componentDidCatch(error: Error, errorInfo: ErrorInfo) {
+    console.error("[ScreenErrorBoundary]", this.props.screenKey, error, errorInfo);
+  }
+
+  componentDidUpdate(prevProps: { screenKey: string }) {
+    if (prevProps.screenKey !== this.props.screenKey && this.state.hasError) {
+      this.setState({ hasError: false, error: null });
+    }
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="screen dark" style={{ justifyContent: "center", gap: 18, padding: 24 }}>
+          <div className="eyebrow" style={{ color: "#C8E600" }}>Something went wrong</div>
+          <h1 className="h1" style={{ maxWidth: 360 }}>This step didn't load.</h1>
+          <p style={{ color: "#aaa", fontSize: 13, lineHeight: 1.6, maxWidth: 360, margin: 0 }}>
+            {this.state.error?.message || "An unexpected error occurred."}
+          </p>
+          <button
+            className="btn btn-primary-dark"
+            onClick={() => {
+              this.setState({ hasError: false, error: null });
+              this.props.onRecover();
+            }}
+          >
+            Go back
+          </button>
+        </div>
+      );
+    }
+
+    return this.props.children;
+  }
+}
+
 // Constant lists
 const SEASONS_BY_GROUP: Record<string, string[]> = {
   Spring: ["Light Spring", "Bright Spring", "Warm Spring", "True Spring"],
@@ -998,7 +1045,11 @@ function App() {
         <WardrobeFlowErrorBoundary onRecover={() => goto(wardrobeRecoveryTarget)}>
           {content}
         </WardrobeFlowErrorBoundary>
-      ) : content}
+      ) : (
+        <ScreenErrorBoundary screenKey={screen} onRecover={() => goto("01")}>
+          {content}
+        </ScreenErrorBoundary>
+      )}
       {showNav && (
         <BottomNav
           tab={navTab}
