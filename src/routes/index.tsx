@@ -529,7 +529,7 @@ function App() {
     // Flow D — both manually entered → straight to results, no check screens.
     if (analysisFlow === "noneAnalysed") {
       void runMeaningWith(c, k);
-      return goto("08");
+      return goto("meaning");
     }
     // Flow C — only Kibbe was analysed → skip colour check, show Kibbe check.
     if (analysisFlow === "kibbeOnly") {
