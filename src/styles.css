@@ -76,7 +76,7 @@ textarea {
 }
 
 .eyebrow {
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--color-primary);
@@ -144,7 +144,7 @@ textarea {
   display: inline-block;
   padding: 3px 10px;
   border-radius: 999px;
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   font-weight: 700;
@@ -239,7 +239,7 @@ textarea {
   color: #f0f0eb;
   font-family: "Space Grotesk", sans-serif;
   font-weight: 700;
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   padding: 6px 14px;
