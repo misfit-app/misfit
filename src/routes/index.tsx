@@ -4913,11 +4913,11 @@ function BottomNav({
       {tabs.map(({ k, i, l, lockable, soonBadge }) => {
         const isLocked = locked && lockable;
         return (
-          <button key={k} className={tab === k ? "active" : ""} onClick={() => { if (!isLocked) setTab(k); }} style={{ opacity: isLocked ? 0.4 : 1, cursor: isLocked ? "not-allowed" : "pointer", position: "relative" }}>
+          <button key={k} className={tab === k ? "active" : ""} onClick={() => { if (!isLocked) setTab(k); }} style={{ opacity: isLocked ? 0.5 : 1, cursor: isLocked ? "not-allowed" : "pointer", position: "relative" }}>
             <i className={`ti ${i}`} />
             <div>{l}</div>
             {isLocked && soonBadge && (
-              <span style={{ position: "absolute", top: 6, right: "22%", fontFamily: "var(--font-mono)", fontSize: 6, letterSpacing: "0.08em", textTransform: "uppercase", background: "#1A1A1A", color: "#888", padding: "1px 4px", borderRadius: 2 }}>{soonBadge}</span>
+              <span style={{ position: "absolute", bottom: 2, left: "50%", transform: "translateX(-50%)", fontFamily: "var(--font-mono)", fontSize: 6, letterSpacing: "0.08em", textTransform: "uppercase", background: "#E8E8E2", color: "#aaa", padding: "1px 4px", borderRadius: 2 }}>{soonBadge}</span>
             )}
           </button>
         );
