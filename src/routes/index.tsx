@@ -2938,6 +2938,8 @@ function Screen08({
   hideCta = false,
   drapingChoice = null,
   aiDrapingChoice = null,
+  meaningError = null,
+  onRetryMeaning,
 }: {
   colour: ColourResult;
   kibbe: KibbeResult;
@@ -2947,7 +2949,32 @@ function Screen08({
   hideCta?: boolean;
   drapingChoice?: SeasonFamily | null;
   aiDrapingChoice?: SeasonFamily | null;
+  meaningError?: string | null;
+  onRetryMeaning?: () => void;
 }) {
+  // Guard: never render partial / intermediate results. If the style meaning
+  // hasn't loaded yet (or failed), show the unified loading screen instead.
+  const resultsReady = !!(
+    colour?.season &&
+    colour?.confidence &&
+    kibbe?.type &&
+    kibbe?.confidence &&
+    meaning?.headline &&
+    meaning?.wearMore?.length &&
+    meaning?.avoid?.length
+  );
+  if (!hideCta && !resultsReady) {
+    return (
+      <ScreenMeaningLoading
+        hasMeaning={!!meaning}
+        loading={loading}
+        error={meaningError}
+        onRetry={onRetryMeaning}
+        onSkip={onContinue}
+        onContinue={() => { /* parent re-renders when meaning arrives */ }}
+      />
+    );
+  }
   const primarySeason = normaliseSeason(meaning?.finalSeason || colour.season);
   const alternateSeason = normaliseSeason(colour.alternateSeason);
   const primaryPalette = paletteForSeason(primarySeason, colour.palette, "results-primary");
