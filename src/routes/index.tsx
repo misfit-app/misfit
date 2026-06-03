@@ -1377,102 +1377,74 @@ function Screen01b({
     { id: "nonbinary", label: "Non-binary", sub: "Colour season + personal style", available: false },
   ];
   const active = selected === "woman";
+  const privacy = [
+    "Photos deleted immediately after analysis",
+    "We store results, not photos",
+    "Never used to train AI without consent",
+    "Never sold or shared",
+  ];
   return (
-    <div className="screen dark" style={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}>
+    <div className="screen dark" style={{ display: "flex", flexDirection: "column", minHeight: "100vh", background: "#0D0D0D" }}>
       <div style={{ flex: 1 }}>
-        <div
-          style={{
-            fontFamily: "var(--font-mono)",
-            fontSize: 9,
-            color: "#C8E600",
-            textTransform: "uppercase",
-            letterSpacing: "0.12em",
-          }}
-        >
+        <div style={{ fontFamily: "var(--font-mono)", fontSize: 8, color: "#C8E600", textTransform: "uppercase", letterSpacing: "0.12em" }}>
           Before we start
         </div>
-        <h1
-          style={{
-            fontFamily: "var(--font-main)",
-            fontWeight: 700,
-            fontSize: 24,
-            color: "#FFFFFF",
-            letterSpacing: "-0.03em",
-            lineHeight: 1.15,
-            margin: "10px 0 8px",
-          }}
-        >
+        <h1 style={{ fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 20, color: "#F0F0EB", letterSpacing: "-0.03em", lineHeight: 1.15, margin: "10px 0 6px" }}>
           How should we analyse you?
         </h1>
-        <p style={{ fontSize: 12, color: "#888", margin: "0 0 24px" }}>
-          This shapes your body type analysis and wardrobe scoring.
+        <p style={{ fontSize: 10, color: "#888", margin: "0 0 18px" }}>
+          This shapes your body type analysis and style recommendations.
         </p>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
           {cards.map((c) => {
             const isSelected = c.available && selected === c.id;
             return (
               <button
                 key={c.id}
-                onClick={() => {
-                  if (c.available) onSelect(c.id);
-                }}
+                onClick={() => { if (c.available) onSelect(c.id); }}
                 style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 14,
-                  width: "100%",
-                  padding: "14px 16px",
-                  background: isSelected ? "#1A1A1A" : "#161616",
-                  border: `1px solid ${isSelected ? "#C8E600" : "#444"}`,
-                  borderRadius: 0,
-                  opacity: c.available ? 1 : 0.65,
-                  cursor: c.available ? "pointer" : "default",
-                  textAlign: "left",
+                  display: "flex", alignItems: "center", gap: 12, width: "100%", padding: "12px 14px",
+                  background: c.available ? (isSelected ? "#1A1A1A" : "#111") : "#0D0D0D",
+                  border: `1px solid ${isSelected ? "#C8E600" : c.available ? "#2A2A2A" : "#1A1A1A"}`,
+                  borderRadius: 0, opacity: c.available ? 1 : 0.55, cursor: c.available ? "pointer" : "default", textAlign: "left",
                 }}
               >
-                <span
-                  style={{
-                    width: 14,
-                    height: 14,
-                    borderRadius: "50%",
-                    border: isSelected ? "1.5px solid #C8E600" : "1.5px solid #555",
-                    background: isSelected ? "#C8E600" : "transparent",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    flexShrink: 0,
-                  }}
-                >
-                  {isSelected && (
-                    <span style={{ width: 4, height: 4, borderRadius: "50%", background: "#0D0D0D" }} />
-                  )}
+                <span style={{ width: 13, height: 13, borderRadius: "50%", border: isSelected ? "1.5px solid #C8E600" : "1.5px solid #444", background: isSelected ? "#C8E600" : "transparent", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                  {isSelected && <span style={{ width: 4, height: 4, borderRadius: "50%", background: "#0D0D0D" }} />}
                 </span>
                 <span style={{ flex: 1, display: "flex", flexDirection: "column", gap: 2 }}>
                   <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <span style={{ fontWeight: 700, fontSize: 14, color: "#FFFFFF" }}>{c.label}</span>
+                    <span style={{ fontWeight: 700, fontSize: 12, color: "#F0F0EB" }}>{c.label}</span>
                     {!c.available && (
-                      <span
-                        style={{
-                          fontFamily: "var(--font-mono)",
-                          fontSize: 8,
-                          color: "#888",
-                          background: "#1A1A1A",
-                          border: "1px solid #444",
-                          padding: "2px 6px",
-                          letterSpacing: "0.1em",
-                        }}
-                      >
-                        SOON
-                      </span>
+                      <span style={{ fontFamily: "var(--font-mono)", fontSize: 7, color: "#666", background: "#1A1A1A", border: "1px solid #333", padding: "2px 5px", letterSpacing: "0.1em" }}>SOON</span>
                     )}
                   </span>
-                  <span style={{ fontSize: 11, color: isSelected ? "#999" : "#888" }}>{c.sub}</span>
+                  <span style={{ fontSize: 9, color: isSelected ? "#888" : "#666" }}>{c.sub}</span>
                 </span>
               </button>
             );
           })}
+        </div>
 
+        <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "20px 0 14px" }}>
+          <div style={{ flex: 1, height: 1, background: "#222" }} />
+          <span style={{ fontFamily: "var(--font-mono)", fontSize: 7, color: "#333", textTransform: "uppercase", letterSpacing: "0.08em" }}>Your privacy</span>
+          <div style={{ flex: 1, height: 1, background: "#222" }} />
+        </div>
+
+        <div style={{ background: "#111", borderLeft: "2px solid #C8E600", padding: "10px 12px" }}>
+          <div style={{ fontFamily: "var(--font-mono)", fontSize: 7, color: "#C8E600", textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 7 }}>
+            We promise
+          </div>
+          <div style={{ display: "flex", flexDirection: "column" }}>
+            {privacy.map((t, i) => (
+              <div key={i} style={{ display: "flex", gap: 9, alignItems: "center", padding: "6px 0", borderTop: i === 0 ? "none" : "0.5px solid #1A1A1A" }}>
+                <i className="ti ti-check" style={{ fontSize: 12, color: "#C8E600" }} />
+                <div style={{ fontFamily: "var(--font-main)", fontSize: 9, color: "#aaa" }}>{t}</div>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -1480,21 +1452,13 @@ function Screen01b({
         disabled={!active}
         onClick={() => active && onContinue()}
         style={{
-          width: "100%",
-          padding: "18px 20px",
-          fontFamily: "var(--font-main)",
-          fontWeight: 700,
-          textTransform: "uppercase",
-          letterSpacing: "0.08em",
-          fontSize: 13,
-          borderRadius: 0,
-          background: active ? "#C8E600" : "#1A1A1A",
-          color: active ? "#0D0D0D" : "#444",
-          cursor: active ? "pointer" : "not-allowed",
-          marginTop: 24,
+          width: "100%", padding: "18px 20px", fontFamily: "var(--font-main)", fontWeight: 700,
+          textTransform: "uppercase", letterSpacing: "0.08em", fontSize: 13, borderRadius: 0,
+          background: active ? "#C8E600" : "#1A1A1A", color: active ? "#0D0D0D" : "#444",
+          cursor: active ? "pointer" : "not-allowed", marginTop: 20,
         }}
       >
-        Continue
+        {active ? "Let's go →" : "Select how to analyse you"}
       </button>
     </div>
   );
