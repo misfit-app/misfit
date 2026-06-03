@@ -2210,6 +2210,268 @@ function Screen06({
   );
 }
 
+// ──────────────────────────────────────────────────────────────────────────
+// Screen 06b — Colour halo draping
+const SEASON_RAYS: Record<SeasonFamily, string[]> = {
+  Spring: ["#F0A500", "#E17055", "#FDCB6E", "#FAB1A0", "#00B894", "#74B9FF", "#FD79A8", "#FF7675"],
+  Summer: ["#A89BAE", "#B8A9A9", "#9BA8A8", "#C4B8C0", "#8A9BAA", "#B0A8B8", "#8FA3B1", "#B8A9C9"],
+  Autumn: ["#B87333", "#C4956A", "#8B6914", "#A0785A", "#556B2F", "#6B4226", "#D4A76A", "#8B4513"],
+  Winter: ["#1A1A2E", "#2E4057", "#C41E3A", "#FFFFFF", "#8B0000", "#1C7C54", "#4B0082", "#000033"],
+  "Soft Autumn": ["#B87333", "#C4956A", "#A89BAE", "#9BA8A8", "#8B6914", "#A0785A", "#C4B8C0", "#D4A76A"],
+  "Deep Autumn": ["#5C3317", "#8B4513", "#2F4F2F", "#6B3A2A", "#4A3728", "#3D2B1F", "#8B7355", "#556B2F"],
+};
+
+const SEASON_LABEL_COLOUR: Record<SeasonFamily, string> = {
+  Spring: "#F0A500",
+  Summer: "#8FA3B1",
+  Autumn: "#B87333",
+  Winter: "#4B0082",
+  "Soft Autumn": "#B87333",
+  "Deep Autumn": "#5C3317",
+};
+
+function pickDrapingFans(undertone: string): [SeasonFamily, SeasonFamily] {
+  const u = (undertone || "").toLowerCase().replace(/\s+/g, "-");
+  if (u.includes("olive")) return ["Autumn", "Deep Autumn"];
+  if (u.includes("neutral-warm")) return ["Autumn", "Spring"];
+  if (u.includes("neutral-cool")) return ["Summer", "Soft Autumn"];
+  if (u === "neutral") return ["Summer", "Soft Autumn"];
+  if (u.startsWith("warm")) return ["Spring", "Autumn"];
+  if (u.startsWith("cool")) return ["Summer", "Winter"];
+  return ["Summer", "Soft Autumn"];
+}
+
+function buildHaloWedges(cx: number, cy: number, w: number, h: number, count: number): string[] {
+  const startAngle = -Math.PI / 2;
+  const angles = Array.from({ length: count }, (_, i) => startAngle + (i / count) * 2 * Math.PI);
+  const ray = (a: number): [number, number] => {
+    const dx = Math.cos(a), dy = Math.sin(a);
+    const ts: number[] = [];
+    if (dx > 1e-9) ts.push((w - cx) / dx);
+    if (dx < -1e-9) ts.push((0 - cx) / dx);
+    if (dy > 1e-9) ts.push((h - cy) / dy);
+    if (dy < -1e-9) ts.push((0 - cy) / dy);
+    const t = Math.min(...ts.filter((v) => v > 0));
+    return [cx + dx * t, cy + dy * t];
+  };
+  const outer = angles.map(ray);
+  const TAU = Math.PI * 2;
+  const corners: Array<{ pt: [number, number]; a: number }> = [
+    { pt: [0, 0], a: Math.atan2(0 - cy, 0 - cx) },
+    { pt: [w, 0], a: Math.atan2(0 - cy, w - cx) },
+    { pt: [w, h], a: Math.atan2(h - cy, w - cx) },
+    { pt: [0, h], a: Math.atan2(h - cy, 0 - cx) },
+  ];
+  const rel = (a: number, from: number) => {
+    let x = a - from;
+    while (x <= 0) x += TAU;
+    while (x > TAU) x -= TAU;
+    return x;
+  };
+  const wedges: string[] = [];
+  for (let i = 0; i < count; i++) {
+    const a0 = angles[i];
+    const a1 = angles[(i + 1) % count];
+    const span = rel(a1, a0);
+    const inside = corners
+      .map((c) => ({ pt: c.pt, r: rel(c.a, a0) }))
+      .filter((c) => c.r > 1e-6 && c.r < span - 1e-6)
+      .sort((x, y) => x.r - y.r)
+      .map((c) => c.pt);
+    const pts: Array<[number, number]> = [[cx, cy], outer[i], ...inside, outer[(i + 1) % count]];
+    wedges.push(pts.map((p) => `${p[0].toFixed(2)},${p[1].toFixed(2)}`).join(" "));
+  }
+  return wedges;
+}
+
+function Screen06bDraping({
+  colour, selfieUrl, selfieData, selfieMime, confirmedUndertone,
+  drapingChoice, setDrapingChoice, setAiDrapingChoice, onContinue,
+}: {
+  colour: ColourResult;
+  selfieUrl: string;
+  selfieData: string;
+  selfieMime: string;
+  confirmedUndertone: string;
+  drapingChoice: SeasonFamily | null;
+  setDrapingChoice: (s: SeasonFamily | null) => void;
+  setAiDrapingChoice: (s: SeasonFamily | null) => void;
+  onContinue: () => void;
+}) {
+  const [fan1, fan2] = useMemo(() => pickDrapingFans(confirmedUndertone), [confirmedUndertone]);
+  const fans: SeasonFamily[] = [fan1, fan2];
+  const [activeIdx, setActiveIdx] = useState(0);
+  const activeSeason = fans[activeIdx];
+  const otherSeason = fans[activeIdx === 0 ? 1 : 0];
+  const touchStartX = useRef<number | null>(null);
+
+  // Reset selection if not on the chosen fan
+  useEffect(() => {
+    if (drapingChoice && drapingChoice !== activeSeason) {
+      // user is browsing — keep selection state as-is but the visible ring only shows on the selected season
+    }
+  }, [drapingChoice, activeSeason]);
+
+  // Fire AI background check once
+  const firedRef = useRef(false);
+  useEffect(() => {
+    if (firedRef.current) return;
+    firedRef.current = true;
+    void (async () => {
+      try {
+        const r = await callClaude<{ aiDrapingChoice: string; confidence: "high" | "medium" | "low"; reasoning: string }>({
+          system: `You are an expert colour analyst. You will be shown a person's selfie and told which two colour season families are being compared for them. Based on the person's skin tone, eye colour and hair colour visible in the photo, determine which season family is a better match. Return ONLY valid JSON:\n{\n  "aiDrapingChoice": string,\n  "confidence": "high" | "medium" | "low",\n  "reasoning": string\n}`,
+          user: `This person's confirmed undertone is ${confirmedUndertone}. The two season families being compared are ${fan1} and ${fan2}. Which season family better suits this person's colouring?`,
+          imageBase64: selfieData,
+          imageMediaType: selfieMime,
+        });
+        const pick = (r.aiDrapingChoice || "").trim();
+        const match = fans.find((f) => pick.toLowerCase().includes(f.toLowerCase())) ?? null;
+        if (match) setAiDrapingChoice(match);
+      } catch (e) {
+        console.warn("[draping AI] failed", e);
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const onTouchStart = (e: React.TouchEvent) => {
+    if (typeof window === "undefined") return;
+    touchStartX.current = e.touches[0]?.clientX ?? null;
+  };
+  const onTouchEnd = (e: React.TouchEvent) => {
+    if (touchStartX.current == null) return;
+    const dx = (e.changedTouches[0]?.clientX ?? 0) - touchStartX.current;
+    touchStartX.current = null;
+    if (Math.abs(dx) < 40) return;
+    if (dx < 0 && activeIdx === 0) setActiveIdx(1);
+    if (dx > 0 && activeIdx === 1) setActiveIdx(0);
+  };
+
+  const W = 220, H = 220, CX = 110, CY = 118, RX = 70, RY = 82;
+  const wedges = useMemo(() => buildHaloWedges(CX, CY, W, H, 8), []);
+  const rays = SEASON_RAYS[activeSeason];
+  const clipId = `halo-clip-${activeSeason.replace(/\s+/g, "-")}`;
+  const selected = drapingChoice === activeSeason;
+  const labelColour = SEASON_LABEL_COLOUR[activeSeason];
+
+  return (
+    <div className="screen dark" style={{ padding: 0, background: "#0D0D0D", color: "#F0F0EB", minHeight: "100vh", display: "flex", flexDirection: "column" }}>
+      <div style={{ padding: "14px 13px 8px" }}>
+        <div style={{ fontFamily: "var(--font-mono)", fontSize: 8, color: "#C8E600", textTransform: "uppercase", letterSpacing: "0.12em" }}>
+          Colour draping
+        </div>
+        <h1 style={{ fontFamily: "var(--font-display)", fontWeight: 700, fontSize: 17, color: "#F0F0EB", margin: "6px 0 4px" }}>
+          Which makes your skin glow?
+        </h1>
+        <div style={{ fontFamily: "var(--font-display)", fontSize: 10, color: "#888" }}>
+          Swipe to compare seasons
+        </div>
+      </div>
+
+      <div
+        onTouchStart={onTouchStart}
+        onTouchEnd={onTouchEnd}
+        onClick={() => setDrapingChoice(activeSeason)}
+        style={{ width: "100%", display: "flex", justifyContent: "center", overflow: "hidden", cursor: "pointer" }}
+      >
+        <div style={{ width: W, height: H, position: "relative", transition: "transform 250ms ease" }}>
+          <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{ display: "block" }}>
+            <defs>
+              <clipPath id={clipId}>
+                <ellipse cx={CX} cy={CY} rx={RX} ry={RY} />
+              </clipPath>
+            </defs>
+            {wedges.map((pts, i) => (
+              <polygon key={`w-${activeSeason}-${i}`} points={pts} fill={rays[i % rays.length]} />
+            ))}
+            {wedges.map((_, i) => {
+              const a = -Math.PI / 2 + (i / 8) * 2 * Math.PI;
+              const dx = Math.cos(a), dy = Math.sin(a);
+              const ts: number[] = [];
+              if (dx > 1e-9) ts.push((W - CX) / dx);
+              if (dx < -1e-9) ts.push((0 - CX) / dx);
+              if (dy > 1e-9) ts.push((H - CY) / dy);
+              if (dy < -1e-9) ts.push((0 - CY) / dy);
+              const t = Math.min(...ts.filter((v) => v > 0));
+              const ex = CX + dx * t, ey = CY + dy * t;
+              return <line key={`d-${i}`} x1={CX} y1={CY} x2={ex.toFixed(2)} y2={ey.toFixed(2)} stroke="#fff" strokeWidth={0.7} opacity={0.3} />;
+            })}
+            <image
+              href={selfieUrl}
+              x={CX - RX}
+              y={CY - RY}
+              width={RX * 2}
+              height={RY * 2}
+              clipPath={`url(#${clipId})`}
+              preserveAspectRatio="xMidYMin slice"
+            />
+            <ellipse cx={CX} cy={CY} rx={RX} ry={RY} fill="none" stroke="#0D0D0D" strokeWidth={1.5} opacity={0.12} />
+            {selected && (
+              <>
+                <ellipse cx={CX} cy={CY} rx={RX} ry={RY} fill="none" stroke="#C8E600" strokeWidth={3} opacity={0.9} />
+                <circle cx={CX} cy={CY - RY - 4} r={6.5} fill="#C8E600" />
+                <text x={CX} y={CY - RY - 1.5} textAnchor="middle" fontSize={9} fontWeight={700} fill="#0D0D0D">✓</text>
+              </>
+            )}
+          </svg>
+        </div>
+      </div>
+
+      <div style={{ padding: "8px 13px 14px", display: "flex", flexDirection: "column", gap: 10 }}>
+        <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, fontWeight: 700, textTransform: "uppercase", color: labelColour, textAlign: "center", letterSpacing: "0.1em" }}>
+          {activeSeason}
+        </div>
+        <div style={{ display: "flex", justifyContent: "center", gap: 6, alignItems: "center" }}>
+          {fans.map((_, i) => (
+            <button
+              key={i}
+              onClick={() => setActiveIdx(i)}
+              aria-label={`Show ${fans[i]}`}
+              style={{
+                background: i === activeIdx ? "#C8E600" : "#333",
+                width: i === activeIdx ? 16 : 6,
+                height: 6,
+                borderRadius: i === activeIdx ? 3 : 999,
+                border: "none",
+                padding: 0,
+                cursor: "pointer",
+                transition: "all 200ms ease",
+              }}
+            />
+          ))}
+        </div>
+        <div style={{ fontFamily: "var(--font-mono)", fontSize: 8, color: "#444", textAlign: "center" }}>
+          {activeIdx === 0 ? `← swipe to see ${otherSeason.toUpperCase()} →` : `← swipe back to ${otherSeason.toUpperCase()}`}
+        </div>
+        <div style={{ background: "#111", borderLeft: "2px solid #C8E600", padding: "5px 8px", fontSize: 8, color: "#888", lineHeight: 1.5 }}>
+          <span style={{ color: "#C8E600", fontWeight: 700 }}>AI checking</span> simultaneously — analysing both against your photo
+        </div>
+        <button
+          className="btn"
+          onClick={() => drapingChoice && onContinue()}
+          disabled={!drapingChoice}
+          style={{
+            background: drapingChoice ? "#C8E600" : "#1A1A1A",
+            color: drapingChoice ? "#0D0D0D" : "#555",
+            fontFamily: "var(--font-mono)",
+            fontSize: 11,
+            fontWeight: 700,
+            letterSpacing: "0.08em",
+            padding: "14px 16px",
+            border: "none",
+            cursor: drapingChoice ? "pointer" : "not-allowed",
+            textTransform: "uppercase",
+          }}
+        >
+          {drapingChoice ? `This one — ${drapingChoice} ✓` : "Swipe to compare, then choose"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+
 function Screen07({
   kibbe, confirmed, setConfirmed, overrides, setOverrides, onContinue,
 }: {
