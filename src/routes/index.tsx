@@ -1415,7 +1415,7 @@ function Screen01b({
   return (
     <div className="screen dark" style={{ display: "flex", flexDirection: "column", minHeight: "100vh", background: "#0D0D0D" }}>
       <div style={{ flex: 1 }}>
-        <div style={{ fontFamily: "var(--font-mono)", fontSize: 8, color: "#C8E600", textTransform: "uppercase", letterSpacing: "0.12em" }}>
+        <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#C8E600", textTransform: "uppercase", letterSpacing: "0.12em" }}>
           Before we start
         </div>
         <h1 style={{ fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 20, color: "#F0F0EB", letterSpacing: "-0.03em", lineHeight: 1.15, margin: "10px 0 6px" }}>
@@ -1446,10 +1446,10 @@ function Screen01b({
                   <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
                     <span style={{ fontWeight: 700, fontSize: 12, color: "#F0F0EB" }}>{c.label}</span>
                     {!c.available && (
-                      <span style={{ fontFamily: "var(--font-mono)", fontSize: 7, color: "#666", background: "#1A1A1A", border: "1px solid #333", padding: "2px 5px", letterSpacing: "0.1em" }}>SOON</span>
+                      <span style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "#666", background: "#1A1A1A", border: "1px solid #333", padding: "2px 5px", letterSpacing: "0.1em" }}>SOON</span>
                     )}
                   </span>
-                  <span style={{ fontSize: 9, color: isSelected ? "#888" : "#666" }}>{c.sub}</span>
+                  <span style={{ fontSize: 11, color: isSelected ? "#888" : "#666" }}>{c.sub}</span>
                 </span>
               </button>
             );
@@ -1458,19 +1458,19 @@ function Screen01b({
 
         <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "20px 0 14px" }}>
           <div style={{ flex: 1, height: 1, background: "#222" }} />
-          <span style={{ fontFamily: "var(--font-mono)", fontSize: 7, color: "#333", textTransform: "uppercase", letterSpacing: "0.08em" }}>Your privacy</span>
+          <span style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "#333", textTransform: "uppercase", letterSpacing: "0.08em" }}>Your privacy</span>
           <div style={{ flex: 1, height: 1, background: "#222" }} />
         </div>
 
         <div style={{ background: "#111", borderLeft: "2px solid #C8E600", padding: "10px 12px" }}>
-          <div style={{ fontFamily: "var(--font-mono)", fontSize: 7, color: "#C8E600", textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 7 }}>
+          <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "#C8E600", textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 7 }}>
             We promise
           </div>
           <div style={{ display: "flex", flexDirection: "column" }}>
             {privacy.map((t, i) => (
               <div key={i} style={{ display: "flex", gap: 9, alignItems: "center", padding: "6px 0", borderTop: i === 0 ? "none" : "0.5px solid #1A1A1A" }}>
                 <i className="ti ti-check" style={{ fontSize: 12, color: "#C8E600" }} />
-                <div style={{ fontFamily: "var(--font-main)", fontSize: 9, color: "#aaa" }}>{t}</div>
+                <div style={{ fontFamily: "var(--font-main)", fontSize: 11, color: "#aaa" }}>{t}</div>
               </div>
             ))}
           </div>
@@ -1524,7 +1524,7 @@ function Screen02({ onNext }: { onNext: () => void }) {
           <div
             style={{
               fontFamily: "var(--font-mono)",
-              fontSize: 9,
+              fontSize: 11,
               color: "#C8E600",
               textTransform: "uppercase",
               letterSpacing: "0.12em",
@@ -1606,7 +1606,7 @@ function Screen02({ onNext }: { onNext: () => void }) {
             <div
               style={{
                 fontFamily: "var(--font-mono)",
-                fontSize: 9,
+                fontSize: 11,
                 color: "#C8E600",
                 textTransform: "uppercase",
                 letterSpacing: "0.12em",
@@ -1644,7 +1644,7 @@ function Screen02({ onNext }: { onNext: () => void }) {
           style={{
             textAlign: "center",
             fontFamily: "var(--font-mono)",
-            fontSize: 9,
+            fontSize: 11,
             color: "#888",
           }}
         >
@@ -1914,7 +1914,7 @@ function LoadingScreen({
   return (
     <div className="screen" style={{ background: "#0D0D0D", color: "#F0F0EB", minHeight: "100vh", padding: "32px 20px 24px", display: "flex", flexDirection: "column" }}>
       {onBack && <BackBar onBack={onBack} dark />}
-      <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, letterSpacing: "0.12em", color: "#C8E600", textTransform: "uppercase" }}>
+      <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, letterSpacing: "0.12em", color: "#C8E600", textTransform: "uppercase" }}>
         {eyebrow}
       </div>
       <h1 style={{ fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 22, color: "#F0F0EB", letterSpacing: "-0.03em", margin: "10px 0 28px" }}>
@@ -1950,7 +1950,7 @@ function LoadingScreen({
         })}
       </div>
       {showElapsedTimer && (
-        <div style={{ marginTop: "auto", paddingTop: 24, textAlign: "center", fontFamily: "var(--font-mono)", fontSize: 9, color: "#444" }}>
+        <div style={{ marginTop: "auto", paddingTop: 24, textAlign: "center", fontFamily: "var(--font-mono)", fontSize: 11, color: "#444" }}>
           Analysing… {elapsed}s
         </div>
       )}
@@ -1990,7 +1990,7 @@ function ItemReviewScreen({
   return (
     <div className="screen" style={{ background: "#0D0D0D", color: "#F0F0EB", minHeight: "100vh" }}>
       {onBack && <BackBar onBack={onBack} dark />}
-      <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, letterSpacing: "0.12em", color: "#C8E600", textTransform: "uppercase" }}>
+      <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, letterSpacing: "0.12em", color: "#C8E600", textTransform: "uppercase" }}>
         Review items
       </div>
       <h1 style={{ fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 24, color: "#F0F0EB", letterSpacing: "-0.03em", margin: "8px 0 6px" }}>
@@ -2039,7 +2039,7 @@ function ItemReviewScreen({
                   <span>{formatItemName(it).split(/\s+/).slice(0, 4).join(" ")}</span>
                 </div>
                 {displayGarmentType(it) && (
-                  <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "#555", marginTop: 2 }}>{displayGarmentType(it)}</div>
+                  <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#555", marginTop: 2 }}>{displayGarmentType(it)}</div>
                 )}
                 <div style={{ display: "flex", gap: 4, marginTop: 6, flexWrap: "wrap" }}>
                   <span style={{ fontSize: 10, padding: "2px 6px", fontWeight: 700, background: paletteBg, color: paletteFg }}>
@@ -2174,7 +2174,7 @@ function CheckRow({
       {swatch && <div className="swatch" style={{ background: swatch }} />}
       {!confirmed && !editing && (
         <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", justifyContent: "center", gap: 2 }}>
-          <span style={{ fontFamily: "var(--font-mono)", fontSize: 8, color: "#555", letterSpacing: "0.04em" }}>
+          <span style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#555", letterSpacing: "0.04em" }}>
             Tap to correct
           </span>
         </div>
@@ -2484,7 +2484,7 @@ function Screen06bDraping({
   return (
     <div className="screen dark" style={{ padding: 0, background: "#0D0D0D", color: "#F0F0EB", minHeight: "100vh", display: "flex", flexDirection: "column" }}>
       <div style={{ padding: "14px 13px 8px" }}>
-        <div style={{ fontFamily: "var(--font-mono)", fontSize: 8, color: "#C8E600", textTransform: "uppercase", letterSpacing: "0.12em" }}>
+        <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#C8E600", textTransform: "uppercase", letterSpacing: "0.12em" }}>
           Colour draping
         </div>
         <h1 style={{ fontFamily: "var(--font-display)", fontWeight: 700, fontSize: 17, color: "#F0F0EB", margin: "6px 0 4px" }}>
@@ -2545,7 +2545,7 @@ function Screen06bDraping({
       </div>
 
       <div style={{ padding: "8px 13px 14px", display: "flex", flexDirection: "column", gap: 10 }}>
-        <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, fontWeight: 700, textTransform: "uppercase", color: labelColour, textAlign: "center", letterSpacing: "0.1em" }}>
+        <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, fontWeight: 700, textTransform: "uppercase", color: labelColour, textAlign: "center", letterSpacing: "0.1em" }}>
           {activeSeason}
         </div>
         <div style={{ display: "flex", justifyContent: "center", gap: 6, alignItems: "center" }}>
@@ -2567,10 +2567,10 @@ function Screen06bDraping({
             />
           ))}
         </div>
-        <div style={{ fontFamily: "var(--font-mono)", fontSize: 8, color: "#444", textAlign: "center" }}>
+        <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#444", textAlign: "center" }}>
           {activeIdx === 0 ? `← swipe to see ${otherSeason.toUpperCase()} →` : `← swipe back to ${otherSeason.toUpperCase()}`}
         </div>
-        <div style={{ background: "#111", borderLeft: "2px solid #C8E600", padding: "5px 8px", fontSize: 8, color: "#888", lineHeight: 1.5 }}>
+        <div style={{ background: "#111", borderLeft: "2px solid #C8E600", padding: "5px 8px", fontSize: 11, color: "#888", lineHeight: 1.5 }}>
           <span style={{ color: "#C8E600", fontWeight: 700 }}>AI checking</span> simultaneously — analysing both against your photo
         </div>
         <button
@@ -2775,7 +2775,7 @@ function PaletteRow({
 }) {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-      <div style={{ fontFamily: "var(--font-mono)", fontSize: 8, color: "#888", width: 18, flexShrink: 0 }}>{label}</div>
+      <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#888", width: 18, flexShrink: 0 }}>{label}</div>
       <div style={{ display: "flex", flexWrap: "nowrap", gap, opacity }}>
         {colours.map((c, i) => (
           <div
@@ -2815,7 +2815,7 @@ function KeywordPills({ items, dark }: { items: string[]; dark?: boolean }) {
             padding: "3px 6px",
             borderRadius: 0,
             fontFamily: "var(--font-mono)",
-            fontSize: 8,
+            fontSize: 11,
             letterSpacing: "0.08em",
             textTransform: "uppercase",
             fontWeight: 700,
@@ -2898,7 +2898,7 @@ function ScreenMeaningLoading({
 
   return (
     <div style={{ background: "#0D0D0D", color: "#F0F0EB", minHeight: "100vh", padding: 24, display: "flex", flexDirection: "column" }}>
-      <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "#C8E600", textTransform: "uppercase", letterSpacing: "0.12em" }}>
+      <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#C8E600", textTransform: "uppercase", letterSpacing: "0.12em" }}>
         Finalising your results
       </div>
       <h1 style={{ fontFamily: "var(--font-display)", fontWeight: 700, fontSize: 20, color: "#F0F0EB", letterSpacing: "-0.03em", margin: "10px 0 24px" }}>
@@ -2933,7 +2933,7 @@ function ScreenMeaningLoading({
         ))}
       </div>
 
-      <div style={{ marginTop: 24, fontFamily: "var(--font-mono)", fontSize: 9, color: "#444", letterSpacing: "0.1em", textTransform: "uppercase" }}>
+      <div style={{ marginTop: 24, fontFamily: "var(--font-mono)", fontSize: 11, color: "#444", letterSpacing: "0.1em", textTransform: "uppercase" }}>
         Elapsed {elapsed}s
       </div>
 
@@ -3098,7 +3098,7 @@ function Screen08({
             const dotFor = (tone: string) => tone === "chartreuse" ? "#3a8a00" : tone === "amber" ? "#d97706" : "#bbb";
             return (
               <div style={{ marginTop: 16, paddingTop: 12, borderTop: "1px solid #eee" }}>
-                <div className="eyebrow light" style={{ fontSize: 9 }}>What led here</div>
+                <div className="eyebrow light" style={{ fontSize: 11 }}>What led here</div>
                 <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 5 }}>
                   {signals.map((s) => (
                     <div key={s.label} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 11, color: "#555" }}>
@@ -3478,7 +3478,7 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
       </div>
 
       {completionStripText && (
-        <div style={{ marginTop: 10, marginLeft: -20, marginRight: -20, padding: "7px 13px", background: "#1A2A0A", borderBottom: "1px solid #2A4A0A", fontFamily: "var(--font-main)", fontSize: 9, color: "#C8E600" }}>
+        <div style={{ marginTop: 10, marginLeft: -20, marginRight: -20, padding: "7px 13px", background: "#1A2A0A", borderBottom: "1px solid #2A4A0A", fontFamily: "var(--font-main)", fontSize: 11, color: "#C8E600" }}>
           {completionStripText}
         </div>
       )}
@@ -3486,10 +3486,10 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
       {skipMode && !hasCompletedOnboarding && (
         <div style={{ marginTop: 10, marginLeft: -20, marginRight: -20, padding: "8px 13px", background: "#F5F5F0", borderBottom: "1px solid #E8E8E2", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 1 }}>
-            <span style={{ fontFamily: "var(--font-main)", fontSize: 9, fontWeight: 700, color: "#0D0D0D" }}>Items can't be scored yet</span>
-            <span style={{ fontFamily: "var(--font-main)", fontSize: 8, color: "#888" }}>Complete your analysis to unlock scores</span>
+            <span style={{ fontFamily: "var(--font-main)", fontSize: 11, fontWeight: 700, color: "#0D0D0D" }}>Items can't be scored yet</span>
+            <span style={{ fontFamily: "var(--font-main)", fontSize: 11, color: "#888" }}>Complete your analysis to unlock scores</span>
           </div>
-          <button onClick={(e) => { e.stopPropagation(); onStartAnalysis?.(); }} style={{ background: "#C8E600", color: "#0D0D0D", fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 8, letterSpacing: "0.08em", padding: "6px 10px", textTransform: "uppercase" }}>
+          <button onClick={(e) => { e.stopPropagation(); onStartAnalysis?.(); }} style={{ background: "#C8E600", color: "#0D0D0D", fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 11, letterSpacing: "0.08em", padding: "6px 10px", textTransform: "uppercase" }}>
             Start
           </button>
         </div>
@@ -3524,7 +3524,7 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
         !hasCompletedOnboarding && !skipMode ? (
           <div style={{ display: "flex", flexDirection: "column", gap: 14, marginTop: 18 }}>
             <div style={{ background: "#0D0D0D", color: "#F0F0EB", padding: "18px 16px", display: "flex", flexDirection: "column" }}>
-              <span style={{ alignSelf: "flex-start", background: "#C8E600", color: "#0D0D0D", fontFamily: "var(--font-mono)", fontSize: 8, padding: "4px 10px", textTransform: "uppercase", letterSpacing: "0.08em", fontWeight: 700, marginBottom: 12, display: "inline-flex" }}>✦ Start here</span>
+              <span style={{ alignSelf: "flex-start", background: "#C8E600", color: "#0D0D0D", fontFamily: "var(--font-mono)", fontSize: 11, padding: "4px 10px", textTransform: "uppercase", letterSpacing: "0.08em", fontWeight: 700, marginBottom: 12, display: "inline-flex" }}>✦ Start here</span>
               <h2 style={{ margin: "0 0 8px", fontFamily: "var(--font-serif)", fontStyle: "italic", fontWeight: 400, fontSize: 22, lineHeight: 1.25, color: "#F0F0EB" }}>Find out what actually works for you.</h2>
               <p style={{ margin: "0 0 14px", fontFamily: "var(--font-main)", fontSize: 11, color: "#888", lineHeight: 1.5 }}>Colour season + body type analysis from your photos. Every wardrobe item scored against your results.</p>
               <div style={{ display: "flex", flexDirection: "column", marginBottom: 14 }}>
@@ -3545,14 +3545,14 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "0 16px" }}>
               <div style={{ flex: 1, height: 1, background: "#E0E0D8" }} />
-              <span style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "#bbb", textTransform: "lowercase" }}>or</span>
+              <span style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#bbb", textTransform: "lowercase" }}>or</span>
               <div style={{ flex: 1, height: 1, background: "#E0E0D8" }} />
             </div>
             <div style={{ display: "flex", flexDirection: "column", margin: "0 16px" }}>
               <button onClick={onSkipOnboarding} style={{ background: "transparent", color: "#888", fontFamily: "var(--font-main)", fontSize: 11, padding: "12px", border: "1px solid #D0D0C8", cursor: "pointer", borderRadius: 0, width: "100%" }}>
                 Skip — add items without analysis
               </button>
-              <span style={{ fontFamily: "var(--font-main)", fontSize: 9, color: "#bbb", textAlign: "center", marginTop: 6 }}>Items added without analysis won't be scored until you complete it.</span>
+              <span style={{ fontFamily: "var(--font-main)", fontSize: 11, color: "#bbb", textAlign: "center", marginTop: 6 }}>Items added without analysis won't be scored until you complete it.</span>
             </div>
           </div>
 
@@ -3588,7 +3588,7 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
             ))}
           </div>
           {isFull && (
-            <div style={{ marginTop: 10, paddingTop: 10, borderTop: "1px solid #E8E8E2", fontFamily: "'Space Mono', monospace", fontSize: 9, color: "#888", textAlign: "center" }}>
+            <div style={{ marginTop: 10, paddingTop: 10, borderTop: "1px solid #E8E8E2", fontFamily: "'Space Mono', monospace", fontSize: 11, color: "#888", textAlign: "center" }}>
               You've reached the 10 item limit for the beta.
             </div>
           )}
@@ -3811,7 +3811,7 @@ function ItemCard({ item, onRemove, userKibbeType, onCategoryChange, onRefresh, 
         <span>{itemName}</span>
       </div>
       {gtLabel && (
-        <div style={{ fontFamily: "var(--font-mono)", fontSize: 8, color: "#888", textTransform: "lowercase", marginTop: 2 }}>
+        <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#888", textTransform: "lowercase", marginTop: 2 }}>
           {gtLabel}
         </div>
       )}
@@ -4917,7 +4917,7 @@ function BottomNav({
             <i className={`ti ${i}`} />
             <div>{l}</div>
             {isLocked && soonBadge && (
-              <span style={{ position: "absolute", bottom: 2, left: "50%", transform: "translateX(-50%)", fontFamily: "var(--font-mono)", fontSize: 6, letterSpacing: "0.08em", textTransform: "uppercase", background: "#E8E8E2", color: "#aaa", padding: "1px 4px", borderRadius: 2 }}>{soonBadge}</span>
+              <span style={{ position: "absolute", bottom: 2, left: "50%", transform: "translateX(-50%)", fontFamily: "var(--font-mono)", fontSize: 10, letterSpacing: "0.08em", textTransform: "uppercase", background: "#E8E8E2", color: "#aaa", padding: "1px 4px", borderRadius: 2 }}>{soonBadge}</span>
             )}
           </button>
         );
@@ -5016,7 +5016,7 @@ function EmailCaptureSheet({ onClose }: { onClose: () => void }) {
             <div
               style={{
                 fontFamily: "Space Mono",
-                fontSize: 8,
+                fontSize: 11,
                 color: "#C8E600",
                 marginTop: 10,
                 letterSpacing: "0.12em",
@@ -5031,7 +5031,7 @@ function EmailCaptureSheet({ onClose }: { onClose: () => void }) {
             <div
               style={{
                 fontFamily: "Space Mono",
-                fontSize: 7,
+                fontSize: 10,
                 color: "#C8E600",
                 letterSpacing: "0.12em",
                 textTransform: "uppercase",
@@ -5097,7 +5097,7 @@ function EmailCaptureSheet({ onClose }: { onClose: () => void }) {
                 display: "block",
                 margin: "10px auto 0",
                 fontFamily: "Space Mono",
-                fontSize: 9,
+                fontSize: 11,
                 color: "#555",
                 letterSpacing: "0.08em",
                 textTransform: "uppercase",
