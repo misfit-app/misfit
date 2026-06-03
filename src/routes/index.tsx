@@ -765,6 +765,7 @@ function App() {
   const runMeaning = async () => {
     if (!colour || !kibbe || !finalColourFeatures || !finalKibbeFeatures) return;
     setMeaningLoading(true);
+    setMeaningError(null);
     try {
       let workingColour = colour;
       let workingKibbe = kibbe;
