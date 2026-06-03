@@ -436,7 +436,7 @@ function App() {
     if (screen === "06b" && (!colour || !selfie)) {
       console.warn("[nav] 06b missing colour/selfie — redirecting");
       if (colour && kibbe && analysisFlow === "both" && kibbe.confidence !== "unclear") goto("07");
-      else if (colour && kibbe) goto("08");
+      else if (colour && kibbe) goto("meaning");
       else goto("01");
     }
     if (screen === "06" && !colour) { console.warn("[nav] 06 missing colour"); goto("01"); }
