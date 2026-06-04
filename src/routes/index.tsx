@@ -3519,17 +3519,14 @@ function ItemDetailSheet({ item, userKibbeType, onClose, onDelete }: { item: War
         )}
         <div style={{ marginTop: 18, paddingTop: 14, borderTop: "1px solid #ececeb" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <span style={{ fontSize: 11, padding: "3px 8px", fontWeight: 700, background: item.paletteScore >= 75 ? "#f0f9d0" : "#eee", color: item.paletteScore >= 75 ? "#3a5500" : "#777" }}>
-              Palette {item.paletteScore}%
-            </span>
+            <PaletteScoreBadge score={item.paletteScore} colourHex={item.colourHex} />
           </div>
           {item.paletteNote && <div style={{ marginTop: 8, fontSize: 13, lineHeight: 1.5, color: "#333" }}>{item.paletteNote}</div>}
         </div>
         <div style={{ marginTop: 14, paddingTop: 14, borderTop: "1px solid #ececeb" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <span style={{ fontSize: 11, padding: "3px 8px", fontWeight: 700, ...kibbeBadgeStyle }}>
-              {sanitizeKibbeMatch(item.kibbeMatch)}
-            </span>
+            <KibbeFitBadge type={item.kibbeMatch} tone={tone} />
+            <span style={{ fontSize: 11, color: "#888", fontFamily: "var(--font-mono)", textTransform: "lowercase" }}>{sanitizeKibbeMatch(item.kibbeMatch)}</span>
           </div>
           {item.kibbeNote && <div style={{ marginTop: 8, fontSize: 13, lineHeight: 1.5, color: "#333" }}>{item.kibbeNote}</div>}
         </div>
