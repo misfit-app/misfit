@@ -3866,17 +3866,13 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
         />
       )}
 
-      {/* Floating Action Button */}
+      {/* Floating Action Button — always visible, always navigates to add screen */}
       <button
         onClick={(e) => {
           e.stopPropagation();
-          if (addDisabled) {
-            if (!isFull) setFabToast(true);
-            return;
-          }
           onAdd();
         }}
-        aria-label={isFull ? "Wardrobe full" : addDisabled ? "Locked until analysis" : "Add items"}
+        aria-label="Add items"
         style={{
           position: "fixed",
           bottom: 80,
@@ -3884,8 +3880,8 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
           width: 52,
           height: 52,
           borderRadius: "50%",
-          background: addDisabled ? "#D0D0C8" : "#C8E600",
-          color: addDisabled ? "#888" : "#0D0D0D",
+          background: "#C8E600",
+          color: "#0D0D0D",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
@@ -3895,7 +3891,7 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
           animation: pulseFab ? "fabPulse 1.4s ease-out 3" : undefined,
         }}
       >
-        <i className={`ti ${isFull ? "ti-lock" : "ti-plus"}`} style={{ fontSize: 22, color: addDisabled ? "#888" : "#0D0D0D" }} />
+        <i className="ti ti-plus" style={{ fontSize: 22, color: "#0D0D0D" }} />
       </button>
 
       {fabToast && (
