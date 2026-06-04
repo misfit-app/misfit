@@ -1028,7 +1028,7 @@ function App() {
       if (kibbeCorrected) setKibbe(workingKibbe);
 
       const m = await callClaude<StyleMeaning>({
-        system: `You are a personal stylist expert in colour theory and Kibbe body typing. The user has confirmed/corrected the underlying feature readings. FIRST, re-determine the final colour season and final Kibbe type using the CONFIRMED features (not the original AI guesses) — return them as finalSeason and finalType. THEN write a personalised style narrative grounded in those confirmed features.\n\nPALETTE ACCURACY: When returning palette hex codes, use these verified season palettes as reference. Never return warm or saturated colours for cool/muted seasons. Always return palette colours that accurately represent the season's temperature (cool vs warm) and saturation (muted vs bright).\n- True Summer (cool, muted): #8FA3B1 dusty blue-grey, #B8A9C9 soft mauve, #C4A4B0 dusty rose, #9AABB8 grey-blue, #B5C4CC pale steel blue, #A896A8 muted purple-grey\n- Soft Summer (cool, very muted): #A89BAE muted lavender, #B8A9A9 dusty pink, #9BA8A8 grey-sage, #C4B8C0 soft mauve, #8A9BAA blue-grey, #B0A8B8 dusty lilac\n- True Winter (cool, saturated): #1A1A2E deep navy, #C41E3A true red, #2E4057 slate blue, #8B0000 deep burgundy, #1C7C54 emerald, #CCCCCC cool grey\n- Bright Winter (cool, bright): #FF0066 hot pink, #0047AB cobalt, #FF3300 true red, #00CED1 bright teal, #FFD700 clear yellow, #FFFFFF pure white\n- Soft Autumn (warm, muted): #B87333 copper, #C4956A warm tan, #8B6914 golden brown, #A0785A warm terracotta, #6B4226 deep brown, #D4A76A camel\n- Warm Autumn (warm, rich): #8B4513 saddle brown, #CD853F peru, #556B2F dark olive, #8B7355 warm taupe, #A0522D sienna, #BDB76B dark khaki\n\nReturn ONLY valid JSON, no other text:\n{\n  "finalSeason": string,\n  "finalType": string,\n  "headline": string,\n  "palette": { "hero": [3 hex codes], "neutrals": [3 hex codes], "avoid": [2 hex codes] },\n  "silhouette": { "lines": string, "fabrics": string, "avoid": string },\n  "narrative": string,\n  "wearMore": [3 strings],\n  "avoid": [2 strings],\n  "kibbeDescription": string (MAX 2 short sentences, STRICTLY UNDER 30 WORDS TOTAL: what the type means + its key clothing principle),\n  "colourDescription": string (MAX 2 short sentences, STRICTLY UNDER 30 WORDS TOTAL: what the season means + its key palette characteristic),\n  "kibbeKeywords": [2 single-word tags],\n  "colourKeywords": [2 single-word tags]\n}`,
+        system: `You are a personal stylist expert in colour theory and Kibbe body typing. The user has confirmed/corrected the underlying feature readings. FIRST, re-determine the final colour season and final Kibbe type using the CONFIRMED features (not the original AI guesses) — return them as finalSeason and finalType. THEN write a personalised style narrative grounded in those confirmed features.\n\nTEXT IS A REFERENCE CARD, NOT AN ESSAY. Be ruthlessly concise. Plain language. No styling jargon. STRICT WORD LIMITS — count words and obey them.\n\nPALETTE ACCURACY: When returning palette hex codes, use these verified season palettes as reference. Never return warm or saturated colours for cool/muted seasons. Always return palette colours that accurately represent the season's temperature (cool vs warm) and saturation (muted vs bright).\n- True Summer (cool, muted): #8FA3B1 dusty blue-grey, #B8A9C9 soft mauve, #C4A4B0 dusty rose, #9AABB8 grey-blue, #B5C4CC pale steel blue, #A896A8 muted purple-grey\n- Soft Summer (cool, very muted): #A89BAE muted lavender, #B8A9A9 dusty pink, #9BA8A8 grey-sage, #C4B8C0 soft mauve, #8A9BAA blue-grey, #B0A8B8 dusty lilac\n- True Winter (cool, saturated): #1A1A2E deep navy, #C41E3A true red, #2E4057 slate blue, #8B0000 deep burgundy, #1C7C54 emerald, #CCCCCC cool grey\n- Bright Winter (cool, bright): #FF0066 hot pink, #0047AB cobalt, #FF3300 true red, #00CED1 bright teal, #FFD700 clear yellow, #FFFFFF pure white\n- Soft Autumn (warm, muted): #B87333 copper, #C4956A warm tan, #8B6914 golden brown, #A0785A warm terracotta, #6B4226 deep brown, #D4A76A camel\n- Warm Autumn (warm, rich): #8B4513 saddle brown, #CD853F peru, #556B2F dark olive, #8B7355 warm taupe, #A0522D sienna, #BDB76B dark khaki\n\nReturn ONLY valid JSON, no other text:\n{\n  "finalSeason": string,\n  "finalType": string,\n  "headline": string (ONE sentence, MAX 10 words, ends with a period. Example: "You are bold contrast dressed with ease."),\n  "palette": { "hero": [3 hex codes], "neutrals": [3 hex codes], "avoid": [2 hex codes] },\n  "silhouette": { "lines": string (MAX 4 words, e.g. "Relaxed, flowing, unconstructed."), "fabrics": string (MAX 4 words, e.g. "Linen, jersey, soft knits."), "avoid": string (MAX 4 words, e.g. "Stiff tailoring, rigid structure.") },\n  "narrative": string (MAX 2 sentences, MAX 30 words total, plain language, no styling jargon),\n  "wearMore": [EXACTLY 3 strings, each MAX 2 words, e.g. "Relaxed fits"],\n  "avoid": [EXACTLY 2 strings, each MAX 2 words, e.g. "Rigid structure"],\n  "kibbeDescription": string (MAX 2 short sentences, STRICTLY UNDER 30 WORDS TOTAL),\n  "colourDescription": string (MAX 2 short sentences, STRICTLY UNDER 30 WORDS TOTAL),\n  "kibbeKeywords": [2 single-word tags],\n  "colourKeywords": [2 single-word tags]\n}`,
         user: `Colour season: ${workingColour.season} (confidence: ${workingColour.confidence}). Confirmed features: skin undertone ${finalColourFeatures.skinUndertone}, eye colour ${finalColourFeatures.eyeColour}, hair colour ${finalColourFeatures.hairColour}. Kibbe type: ${workingKibbe.type} (confidence: ${workingKibbe.confidence}). Confirmed features: bone structure ${finalKibbeFeatures.boneStructure}, body flesh ${finalKibbeFeatures.bodyFlesh}, vertical line ${finalKibbeFeatures.verticalLine}.${drapingChoice ? ` User draping choice: ${drapingChoice}. AI draping read: ${aiDrapingChoice ?? "n/a"}. Draping agreement: ${aiDrapingChoice && aiDrapingChoice === drapingChoice ? "agree" : "disagree"}.` : ""} Generate style meaning based on these confirmed values.`,
       });
       const resolvedMeaning = {
@@ -1062,7 +1062,7 @@ function App() {
     setMeaningError(null);
     try {
       const m = await callClaude<StyleMeaning>({
-        system: `You are a personal stylist expert in colour theory and Kibbe body typing. Write a personalised style narrative grounded in the user's colour season and Kibbe type. Return ONLY valid JSON, no other text:\n{\n  "finalSeason": string,\n  "finalType": string,\n  "headline": string,\n  "palette": { "hero": [3 hex codes], "neutrals": [3 hex codes], "avoid": [2 hex codes] },\n  "silhouette": { "lines": string, "fabrics": string, "avoid": string },\n  "narrative": string,\n  "wearMore": [3 strings],\n  "avoid": [2 strings],\n  "kibbeDescription": string (MAX 2 short sentences, STRICTLY UNDER 30 WORDS TOTAL: what the type means + its key clothing principle),\n  "colourDescription": string (MAX 2 short sentences, STRICTLY UNDER 30 WORDS TOTAL: what the season means + its key palette characteristic),\n  "kibbeKeywords": [2 single-word tags],\n  "colourKeywords": [2 single-word tags]\n}`,
+        system: `You are a personal stylist expert in colour theory and Kibbe body typing. Write a personalised style narrative grounded in the user's colour season and Kibbe type.\n\nTEXT IS A REFERENCE CARD, NOT AN ESSAY. Be ruthlessly concise. Plain language. No styling jargon. STRICT WORD LIMITS — count words and obey them.\n\nReturn ONLY valid JSON, no other text:\n{\n  "finalSeason": string,\n  "finalType": string,\n  "headline": string (ONE sentence, MAX 10 words, ends with a period. Example: "You are bold contrast dressed with ease."),\n  "palette": { "hero": [3 hex codes], "neutrals": [3 hex codes], "avoid": [2 hex codes] },\n  "silhouette": { "lines": string (MAX 4 words, e.g. "Relaxed, flowing, unconstructed."), "fabrics": string (MAX 4 words, e.g. "Linen, jersey, soft knits."), "avoid": string (MAX 4 words, e.g. "Stiff tailoring, rigid structure.") },\n  "narrative": string (MAX 2 sentences, MAX 30 words total, plain language, no styling jargon),\n  "wearMore": [EXACTLY 3 strings, each MAX 2 words, e.g. "Relaxed fits"],\n  "avoid": [EXACTLY 2 strings, each MAX 2 words, e.g. "Rigid structure"],\n  "kibbeDescription": string (MAX 2 short sentences, STRICTLY UNDER 30 WORDS TOTAL),\n  "colourDescription": string (MAX 2 short sentences, STRICTLY UNDER 30 WORDS TOTAL),\n  "kibbeKeywords": [2 single-word tags],\n  "colourKeywords": [2 single-word tags]\n}`,
         user: `Colour season: ${c.season} (confidence: ${c.confidence}). Kibbe type: ${k.type} (confidence: ${k.confidence}). Generate style meaning.`,
       });
       setMeaning({
@@ -3611,40 +3611,70 @@ function Screen08({
 function Screen09({ meaning, kibbe, onContinue, hideCta = false }: { meaning: StyleMeaning; kibbe?: KibbeResult | null; onContinue: () => void; hideCta?: boolean }) {
   const typeName = kibbe?.type || meaning.finalType || "";
   const known = typeName ? (KIBBE_KNOWN[sanitizeKibbeMatch(typeName)] ?? []) : [];
-  const whatThisMeans = (meaning.narrative || meaning.kibbeDescription || meaning.headline || "").trim();
+
+  // Truncate narrative to max 2 sentences
+  const rawMeans = (meaning.narrative || meaning.kibbeDescription || meaning.headline || "").trim();
+  const sentenceMatches = rawMeans.match(/[^.!?]+[.!?]+/g);
+  const whatThisMeans = (sentenceMatches ? sentenceMatches.slice(0, 2).join(" ") : rawMeans).trim();
+
+  const headline = (typeName || meaning.headline || "").trim();
+  const headlineSize = headline.length > 22 ? 18 : 22;
+
+  const sil = meaning.silhouette || { lines: "", fabrics: "", avoid: "" };
+  const silRows: Array<[string, string]> = ([
+    ["Lines", sil.lines],
+    ["Fabrics", sil.fabrics],
+    ["Avoid", sil.avoid],
+  ] as Array<[string, string]>).filter(([, v]) => !!v);
 
   return (
     <div className="screen" style={{ padding: 0, background: "#fff" }}>
       <div style={{ background: "var(--color-dark)", color: "#fff", padding: "28px 20px 28px" }}>
         <div className="eyebrow">what does it mean</div>
-        <div className="serif-italic" style={{ fontSize: 28, lineHeight: 1.15, marginTop: 12, color: "#fff" }}>
-          {typeName || meaning.headline}
+        <div className="serif-italic" style={{ fontSize: headlineSize, lineHeight: 1.2, marginTop: 12, color: "#fff" }}>
+          {headline}
         </div>
         {typeName && kibbe?.confidence && (
           <div style={{ marginTop: 10 }}><ConfBadge c={kibbe.confidence} /></div>
         )}
       </div>
 
-      <div style={{ padding: "20px 22px 8px" }}>
-        <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#888", textTransform: "uppercase", letterSpacing: "0.1em" }}>What this means</div>
-        <div style={{ marginTop: 10, fontFamily: "var(--font-main)", fontSize: 13, color: "#0D0D0D", lineHeight: 1.6 }}>
-          {whatThisMeans}
+      {whatThisMeans && (
+        <div style={{ padding: "20px 22px 8px" }}>
+          <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#888", textTransform: "uppercase", letterSpacing: "0.1em" }}>What this means</div>
+          <div style={{ marginTop: 10, fontFamily: "var(--font-main)", fontSize: 13, color: "#0D0D0D", lineHeight: 1.5 }}>
+            {whatThisMeans}
+          </div>
         </div>
-      </div>
+      )}
+
+      {silRows.length > 0 && (
+        <>
+          <div style={{ height: 1, background: "#E8E8E2", margin: "16px 22px" }} />
+          <div style={{ padding: "0 22px", display: "flex", flexDirection: "column", gap: 6 }}>
+            {silRows.map(([label, value]) => (
+              <div key={label} style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
+                <span style={{ fontFamily: "var(--font-mono)", fontSize: 8, color: "#888", textTransform: "uppercase", letterSpacing: "0.1em", width: 56, flexShrink: 0 }}>{label}</span>
+                <span style={{ fontFamily: "var(--font-main)", fontSize: 12, color: "#0D0D0D" }}>{value}</span>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
 
       <div style={{ height: 1, background: "#E8E8E2", margin: "16px 22px" }} />
 
       <div style={{ padding: "0 22px" }}>
         <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#3A5200", textTransform: "uppercase", letterSpacing: "0.1em" }}>Wear more</div>
-        <div style={{ marginTop: 10, display: "flex", flexWrap: "wrap", gap: 6 }}>
-          {meaning.wearMore.map((w, i) => (
+        <div style={{ marginTop: 8, display: "flex", flexWrap: "wrap", gap: 6 }}>
+          {meaning.wearMore.slice(0, 3).map((w, i) => (
             <span key={i} style={{ background: "#F0F9D0", color: "#3A5200", fontFamily: "var(--font-main)", fontSize: 12, padding: "5px 10px", borderRadius: 999, lineHeight: 1.3 }}>{w}</span>
           ))}
         </div>
 
-        <div style={{ marginTop: 18, fontFamily: "var(--font-mono)", fontSize: 11, color: "#888", textTransform: "uppercase", letterSpacing: "0.1em" }}>Avoid</div>
-        <div style={{ marginTop: 10, display: "flex", flexWrap: "wrap", gap: 6 }}>
-          {meaning.avoid.map((w, i) => (
+        <div style={{ marginTop: 14, fontFamily: "var(--font-mono)", fontSize: 11, color: "#888", textTransform: "uppercase", letterSpacing: "0.1em" }}>Avoid</div>
+        <div style={{ marginTop: 8, display: "flex", flexWrap: "wrap", gap: 6 }}>
+          {meaning.avoid.slice(0, 2).map((w, i) => (
             <span key={i} style={{ background: "#F5F5F5", color: "#888", fontFamily: "var(--font-main)", fontSize: 12, padding: "5px 10px", borderRadius: 999, lineHeight: 1.3 }}>{w}</span>
           ))}
         </div>
@@ -3656,11 +3686,8 @@ function Screen09({ meaning, kibbe, onContinue, hideCta = false }: { meaning: St
           <div style={{ padding: "0 22px 16px" }}>
             <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#888", textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 10 }}>Known examples</div>
             <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
-              {known.slice(0, 4).map((n) => (
-                <div key={n} style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <span style={{ width: 4, height: 4, borderRadius: "50%", background: "#C8E600", flexShrink: 0 }} />
-                  <span style={{ fontFamily: "var(--font-main)", fontSize: 13, fontWeight: 500, fontStyle: "italic", color: "#0D0D0D" }}>{n}</span>
-                </div>
+              {known.slice(0, 3).map((n) => (
+                <div key={n} style={{ fontFamily: "var(--font-main)", fontSize: 13, fontStyle: "italic", color: "#0D0D0D" }}>{n}</div>
               ))}
             </div>
           </div>
