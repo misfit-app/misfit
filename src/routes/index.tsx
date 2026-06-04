@@ -1984,9 +1984,42 @@ function BlockUpload(props: {
     <div style={{ border: "1px solid #d8d8d0", padding: 16 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
         <div style={{ fontWeight: 700, fontSize: 15 }}>{props.title}</div>
-        <div className="toggle-row" style={{ width: 160 }}>
-          <button className={!props.known ? "active" : ""} onClick={() => props.setKnown(false)}>Analyse</button>
-          <button className={props.known ? "active" : ""} onClick={() => props.setKnown(true)}>I know it</button>
+        <div style={{ display: "flex", border: "1px solid #D8D8D0", overflow: "hidden", width: "fit-content" }}>
+          <button
+            onClick={() => props.setKnown(false)}
+            style={{
+              padding: "7px 10px",
+              fontFamily: "var(--font-main)",
+              fontSize: 10,
+              fontWeight: !props.known ? 700 : 400,
+              background: !props.known ? "#0D0D0D" : "#F5F5F0",
+              color: !props.known ? "#C8E600" : "#888",
+              border: "none",
+              borderRadius: 0,
+              cursor: "pointer",
+              whiteSpace: "nowrap",
+            }}
+          >
+            📷 Analyse from photo
+          </button>
+          <button
+            onClick={() => props.setKnown(true)}
+            style={{
+              padding: "7px 10px",
+              fontFamily: "var(--font-main)",
+              fontSize: 10,
+              fontWeight: props.known ? 700 : 400,
+              background: props.known ? "#0D0D0D" : "#F5F5F0",
+              color: props.known ? "#C8E600" : "#888",
+              border: "none",
+              borderLeft: "1px solid #D8D8D0",
+              borderRadius: 0,
+              cursor: "pointer",
+              whiteSpace: "nowrap",
+            }}
+          >
+            ✏️ I already know it
+          </button>
         </div>
       </div>
 
