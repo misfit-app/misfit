@@ -3841,6 +3841,51 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
           onDelete={onDelete ? () => onDelete(openItemLive.id) : undefined}
         />
       )}
+
+      {/* Floating Action Button */}
+      <button
+        onClick={(e) => {
+          e.stopPropagation();
+          if (addDisabled) {
+            if (!isFull) setFabToast(true);
+            return;
+          }
+          onAdd();
+        }}
+        aria-label={isFull ? "Wardrobe full" : addDisabled ? "Locked until analysis" : "Add items"}
+        style={{
+          position: "fixed",
+          bottom: 80,
+          right: 16,
+          width: 52,
+          height: 52,
+          borderRadius: "50%",
+          background: addDisabled ? "#D0D0C8" : "#C8E600",
+          color: addDisabled ? "#888" : "#0D0D0D",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          zIndex: 1000,
+          boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
+          padding: 0,
+          animation: pulseFab ? "fabPulse 1.4s ease-out 3" : undefined,
+        }}
+      >
+        <i className={`ti ${isFull ? "ti-lock" : "ti-plus"}`} style={{ fontSize: 22, color: addDisabled ? "#888" : "#0D0D0D" }} />
+      </button>
+
+      {fabToast && (
+        <div
+          role="status"
+          style={{ position: "fixed", right: 16, bottom: 140, zIndex: 1001, background: "#1A1A1A", color: "#F0F0EB", padding: 12, maxWidth: 280, fontFamily: "var(--font-main)", fontSize: 11, lineHeight: 1.4, boxShadow: "0 4px 12px rgba(0,0,0,0.3)" }}
+        >
+          <div style={{ marginBottom: 8 }}>Complete your analysis to score items — or add without scores.</div>
+          <div style={{ display: "flex", gap: 6 }}>
+            <button onClick={(e) => { e.stopPropagation(); setFabToast(false); onStartAnalysis?.(); }} style={{ flex: 1, background: "#C8E600", color: "#0D0D0D", padding: "6px 8px", fontWeight: 700, fontSize: 10, textTransform: "uppercase", letterSpacing: "0.06em" }}>Start analysis</button>
+            <button onClick={(e) => { e.stopPropagation(); setFabToast(false); onSkipOnboarding?.(); onAdd(); }} style={{ flex: 1, background: "transparent", color: "#F0F0EB", border: "1px solid #444", padding: "6px 8px", fontWeight: 700, fontSize: 10, textTransform: "uppercase", letterSpacing: "0.06em" }}>Add anyway</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
