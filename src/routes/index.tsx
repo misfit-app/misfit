@@ -1017,6 +1017,33 @@ function App() {
       }
       if (reanalysis.length) await Promise.all(reanalysis);
 
+      // API Call 2b — Final colour refinement using photo + confirmed features + draping signals
+      if (!colourKnown && drapingChoice) {
+        try {
+          const refined = await callClaude<{
+            finalSeason: string;
+            finalConfidence: Confidence;
+            alternateSeason: string | null;
+            signalSummary?: Record<string, string>;
+            reasoning?: string;
+          }>({
+            system: `You are a colour season analyst. You have four signals pointing to a colour season result. Weigh them and return the most accurate final season.\n\nSignal 1 — Photo analysis: [SEASON] ([CONFIDENCE])\nSignal 2 — User confirmed features: undertone=[UNDERTONE], eyes=[EYES], hair=[HAIR]\nSignal 3 — User draping choice: [USER_DRAPING_FAMILY] (user selected this season family fan as more flattering)\nSignal 4 — AI draping assessment: [AI_DRAPING_FAMILY] (AI assessed this season family fan as better for this person)\n\nIf all four signals agree → return CLEAR result, use the most specific season\nIf signals 1 and 2 agree but draping signals differ → return BORDERLINE with both families represented\nIf draping signals agree with each other but differ from photo analysis → weight draping 60% photo 40% (draping is more reliable when photo quality is uncertain)\nIf all signals disagree → return UNCLEAR\n\nReturn ONLY valid JSON:\n{\n  "finalSeason": string,\n  "finalConfidence": "clear" | "borderline" | "unclear",\n  "alternateSeason": string | null,\n  "signalSummary": {\n    "photoAnalysis": string,\n    "featuresConfirmed": string,\n    "userDraping": string,\n    "aiDraping": string,\n    "agreement": "full" | "partial" | "conflict"\n  },\n  "reasoning": string (2 sentences maximum)\n}`,
+            user: `Signal 1 — Photo analysis: ${workingColour.season} (${workingColour.confidence})\nSignal 2 — User confirmed features: undertone=${finalColourFeatures.skinUndertone}, eyes=${finalColourFeatures.eyeColour}, hair=${finalColourFeatures.hairColour}\nSignal 3 — User draping choice: ${drapingChoice}\nSignal 4 — AI draping assessment: ${aiDrapingChoice ?? "n/a"}`,
+          });
+          if (refined?.finalSeason) {
+            workingColour = {
+              ...workingColour,
+              season: refined.finalSeason,
+              confidence: refined.finalConfidence || workingColour.confidence,
+              alternateSeason: refined.alternateSeason ?? workingColour.alternateSeason,
+            };
+          }
+        } catch (e) {
+          console.warn("[Call 2b] draping refinement failed, falling back", e);
+        }
+      }
+
+
       if (colourCorrected) {
         setColour({
           ...workingColour,
