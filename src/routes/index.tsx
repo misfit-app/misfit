@@ -1225,7 +1225,7 @@ function App() {
       content = <ScreenMeaningLoading hasMeaning={!!meaning} loading={meaningLoading} error={meaningError} onRetry={retryMeaning} onSkip={() => { if (hasCompletedOnboarding) { setNavTab("results"); goto("results"); } else if (colour && kibbe) { goto("08"); } else { goto("01"); } }} onContinue={() => { if (hasCompletedOnboarding) { setNavTab("results"); goto("results"); } else if (colour && kibbe) { goto("08"); } else { goto("01"); } }} />;
       break;
     case "09":
-      content = meaning ? <Screen09 meaning={meaning} onContinue={() => goto("10")} /> : <ScreenMeaningLoading hasMeaning={!!meaning} loading={meaningLoading} error={meaningError} onRetry={retryMeaning} onSkip={() => goto(hasCompletedOnboarding ? "results" : "08")} onContinue={() => goto(hasCompletedOnboarding ? "results" : "08")} />;
+      content = meaning ? <Screen09 meaning={meaning} kibbe={kibbe} onContinue={() => goto("10")} /> : <ScreenMeaningLoading hasMeaning={!!meaning} loading={meaningLoading} error={meaningError} onRetry={retryMeaning} onSkip={() => goto(hasCompletedOnboarding ? "results" : "08")} onContinue={() => goto(hasCompletedOnboarding ? "results" : "08")} />;
       break;
     case "10": content = <Screen10 onContinue={() => { setHasCompletedOnboarding(true); setSkipMode(false); setShowAnalysisCompleteStrip(true); goto("11"); }} />; break;
     case "11":
@@ -2825,6 +2825,292 @@ function Screen06bDraping({
 }
 
 
+// ──────────────────────────────────────────────────────────────────────────
+// Kibbe Check My Reading — dress form silhouettes + celebrity references
+// ──────────────────────────────────────────────────────────────────────────
+type KibbeFeatureKey = "bone" | "flesh" | "line";
+type DressFormVariant =
+  | "bone-very-delicate" | "bone-delicate" | "bone-moderate" | "bone-broad" | "bone-very-broad"
+  | "flesh-very-lean" | "flesh-lean" | "flesh-soft" | "flesh-full" | "flesh-very-full"
+  | "line-very-petite" | "line-petite" | "line-below-avg" | "line-average" | "line-tall" | "line-very-tall";
+
+type KibbeOption = {
+  name: string;
+  celebs: string;
+  match: string[];
+  variant: DressFormVariant;
+};
+
+const BONE_OPTIONS: KibbeOption[] = [
+  { name: "Very delicate", celebs: "Twiggy / Winona Ryder",       match: ["very delicate", "very fine", "very narrow"], variant: "bone-very-delicate" },
+  { name: "Delicate",      celebs: "Audrey H. / Natalie P.",      match: ["delicate", "fine", "narrow"],               variant: "bone-delicate" },
+  { name: "Moderate",      celebs: "Grace Kelly / Taylor Swift",  match: ["moderate", "balanced", "medium", "classic"], variant: "bone-moderate" },
+  { name: "Broad",         celebs: "Cameron D. / Jennifer L.",    match: ["broad", "wide", "strong"],                  variant: "bone-broad" },
+  { name: "Very broad",    celebs: "Serena W. / Rebel Wilson",    match: ["very broad", "very wide"],                  variant: "bone-very-broad" },
+];
+const FLESH_OPTIONS: KibbeOption[] = [
+  { name: "Very lean",   celebs: "Kate Moss / Cate B.",        match: ["very angular", "very lean", "very straight"],  variant: "flesh-very-lean" },
+  { name: "Lean",        celebs: "Tilda S. / Gwyneth P.",      match: ["angular", "lean", "straight"],                  variant: "flesh-lean" },
+  { name: "Soft",        celebs: "Scarlett J. / Kate Winslet", match: ["soft", "balanced", "gentle curve", "moderate"], variant: "flesh-soft" },
+  { name: "Full curves", celebs: "Marilyn M. / Christina H.",  match: ["full curve", "full"],                           variant: "flesh-full" },
+  { name: "Very full",   celebs: "Nigella L. / Queen Latifah", match: ["very full", "lush"],                            variant: "flesh-very-full" },
+];
+const LINE_OPTIONS: KibbeOption[] = [
+  { name: "Very petite", celebs: "Audrey H. / under 158cm",  match: ["very petite", "very short", "under 158"],     variant: "line-very-petite" },
+  { name: "Petite",      celebs: "Eva Longoria / 158–163cm", match: ["petite", "short", "158", "160"],              variant: "line-petite" },
+  { name: "Below avg",   celebs: "Jennifer A. / 163–168cm",  match: ["below average", "below avg", "163", "165"],   variant: "line-below-avg" },
+  { name: "Average",     celebs: "Beyoncé / 168–173cm",      match: ["moderate", "average", "168", "170"],          variant: "line-average" },
+  { name: "Tall",        celebs: "Taylor Swift / 173–180cm", match: ["tall", "173", "175", "178"],                  variant: "line-tall" },
+  { name: "Very tall",   celebs: "Gisele B. / 180cm+",       match: ["very tall", "180"],                           variant: "line-very-tall" },
+];
+
+const KIBBE_OPTIONS: Record<KibbeFeatureKey, KibbeOption[]> = {
+  bone: BONE_OPTIONS,
+  flesh: FLESH_OPTIONS,
+  line: LINE_OPTIONS,
+};
+const KIBBE_LABEL: Record<KibbeFeatureKey, string> = {
+  bone: "Bone structure",
+  flesh: "Body flesh",
+  line: "Vertical line",
+};
+
+function matchKibbeOption(key: KibbeFeatureKey, value: string): KibbeOption {
+  const opts = KIBBE_OPTIONS[key];
+  const v = (value || "").toLowerCase();
+  let best: { opt: KibbeOption; len: number } | null = null;
+  for (const o of opts) {
+    for (const m of o.match) {
+      if (v.includes(m) && (!best || m.length > best.len)) best = { opt: o, len: m.length };
+    }
+  }
+  return best?.opt ?? opts[Math.floor(opts.length / 2)];
+}
+
+type DressFormState = "confirmed" | "default" | "current" | "selected";
+
+function dressColours(state: DressFormState): { body: string; stand: string; seam: string } {
+  switch (state) {
+    case "confirmed": return { body: "#0D0D0D", stand: "#D0D0C8", seam: "rgba(240,240,235,0.6)" };
+    case "current":   return { body: "#3A7D00", stand: "#D0D0C8", seam: "rgba(240,253,224,0.6)" };
+    case "selected":  return { body: "#C8E600", stand: "#D0D0C8", seam: "rgba(13,13,13,0.4)" };
+    default:          return { body: "#888",    stand: "#D0D0C8", seam: "rgba(245,245,245,0.5)" };
+  }
+}
+
+function ClassicTorso({ top, bottom, body, seam, sw }: { top: number; bottom: number; body: string; seam: string; sw: number }) {
+  const origTop = 2, origBottom = 82;
+  const k = (bottom - top) / (origBottom - origTop);
+  const y = (yOrig: number) => (top + (yOrig - origTop) * k).toFixed(2);
+  const path = `M11,${y(6)} C11,${y(4)} 33,${y(4)} 33,${y(6)} L36,${y(10)} C38,${y(13)} 38,${y(18)} 36,${y(20)} L33,${y(22)} C33,${y(28)} 32,${y(36)} 31,${y(44)} Q29,${y(52)} 29,${y(58)} C29,${y(62)} 27,${y(64)} 22,${y(64)} C17,${y(64)} 15,${y(62)} 15,${y(58)} Q15,${y(52)} 13,${y(44)} C12,${y(36)} 11,${y(28)} 11,${y(22)} L8,${y(20)} C6,${y(18)} 6,${y(13)} 8,${y(10)} Z`;
+  return (
+    <>
+      <path d={path} fill={body}/>
+      <rect x="18" y={y(2)} width="8" height={(5 * k).toFixed(2)} rx="1" fill={body}/>
+      <path d={`M14,${y(38)} Q22,${y(35)} 30,${y(38)}`} stroke={seam} strokeWidth={sw} strokeDasharray="2,2" fill="none"/>
+      <path d={`M14,${y(54)} Q22,${y(51)} 30,${y(54)}`} stroke={seam} strokeWidth={sw} strokeDasharray="2,2" fill="none"/>
+    </>
+  );
+}
+
+function lineVariants(body: string, stand: string, seam: string, sw: number): Record<string, { vb: string; paths: React.ReactNode }> {
+  const heights: Record<string, number> = {
+    "line-very-petite": 80,
+    "line-petite": 84,
+    "line-below-avg": 88,
+    "line-average": 92,
+    "line-tall": 96,
+    "line-very-tall": 104,
+  };
+  const out: Record<string, { vb: string; paths: React.ReactNode }> = {};
+  for (const [key, totalH] of Object.entries(heights)) {
+    const standY = totalH - 12;
+    const baseY = totalH - 6;
+    out[key] = {
+      vb: `0 0 44 ${totalH}`,
+      paths: (
+        <>
+          <rect x="19" y={standY} width="6" height="12" rx="1" fill={stand}/>
+          <rect x="13" y={baseY} width="18" height="5" rx="2" fill={stand}/>
+          <ClassicTorso top={2} bottom={standY - 2} body={body} seam={seam} sw={sw} />
+        </>
+      ),
+    };
+  }
+  return out;
+}
+
+function DressForm({ variant, state, height = 50 }: { variant: DressFormVariant; state: DressFormState; height?: number }) {
+  const { body, stand, seam } = dressColours(state);
+  const sw = 0.8;
+  const specs: Record<string, { vb: string; paths: React.ReactNode }> = {
+    "bone-very-delicate": { vb: "0 0 44 88", paths: <>
+      <rect x="19" y="76" width="6" height="12" rx="1" fill={stand}/>
+      <path d="M17,6 C17,4 27,4 27,6 L28,10 C29,11 29,15 28,17 L26,19 C26,25 26,35 25,45 Q24,55 24,61 C24,64 23,65 22,65 C21,65 20,64 20,61 Q20,55 19,45 C18,35 18,25 18,19 L16,17 C15,15 15,11 16,10 Z" fill={body}/>
+      <rect x="19" y="2" width="6" height="4" rx="1" fill={body}/>
+    </>},
+    "bone-delicate": { vb: "0 0 44 88", paths: <>
+      <rect x="19" y="76" width="6" height="12" rx="1" fill={stand}/>
+      <path d="M15,6 C15,4 29,4 29,6 L31,10 C32,12 32,16 31,18 L29,20 C29,26 28,36 27,46 Q26,54 26,60 C26,63 24,65 22,65 C20,65 18,63 18,60 Q18,54 17,46 C16,36 15,26 15,20 L13,18 C12,16 12,12 13,10 Z" fill={body}/>
+      <rect x="19" y="2" width="6" height="4" rx="1" fill={body}/>
+    </>},
+    "bone-moderate": { vb: "0 0 44 88", paths: <>
+      <rect x="19" y="76" width="6" height="12" rx="1" fill={stand}/>
+      <rect x="13" y="82" width="18" height="5" rx="2" fill={stand}/>
+      <path d="M11,6 C11,4 33,4 33,6 L36,10 C38,13 38,18 36,20 L33,22 C33,28 32,36 31,44 Q29,52 29,58 C29,62 27,64 22,64 C17,64 15,62 15,58 Q15,52 13,44 C12,36 11,28 11,22 L8,20 C6,18 6,13 8,10 Z" fill={body}/>
+      <rect x="18" y="2" width="8" height="5" rx="1" fill={body}/>
+      <path d="M14,38 Q22,35 30,38" stroke={seam} strokeWidth={sw} strokeDasharray="2,2" fill="none"/>
+      <path d="M14,54 Q22,51 30,54" stroke={seam} strokeWidth={sw} strokeDasharray="2,2" fill="none"/>
+    </>},
+    "bone-broad": { vb: "0 0 44 88", paths: <>
+      <rect x="17" y="76" width="10" height="12" rx="1" fill={stand}/>
+      <rect x="11" y="82" width="22" height="5" rx="2" fill={stand}/>
+      <path d="M7,6 C7,4 37,4 37,6 L40,11 C42,14 41,19 39,21 L36,23 C35,30 34,38 33,46 Q32,54 32,60 C32,63 28,65 22,65 C16,65 12,63 12,60 Q12,54 11,46 C10,38 9,30 8,23 L5,21 C3,19 2,14 4,11 Z" fill={body}/>
+      <rect x="17" y="2" width="10" height="5" rx="1" fill={body}/>
+    </>},
+    "bone-very-broad": { vb: "0 0 44 88", paths: <>
+      <rect x="17" y="76" width="10" height="12" rx="1" fill={stand}/>
+      <rect x="9" y="82" width="26" height="5" rx="2" fill={stand}/>
+      <path d="M4,6 C4,4 40,4 40,6 L44,12 C44,16 42,21 40,23 L37,25 C36,32 35,40 34,48 Q33,56 33,62 C33,65 28,67 22,67 C16,67 11,65 11,62 Q11,56 10,48 C9,40 8,32 7,25 L4,23 C2,21 0,16 0,12 Z" fill={body}/>
+      <rect x="17" y="2" width="10" height="5" rx="1" fill={body}/>
+    </>},
+    "flesh-very-lean": { vb: "0 0 44 88", paths: <>
+      <rect x="19" y="76" width="6" height="12" rx="1" fill={stand}/>
+      <path d="M15,6 C15,4 29,4 29,6 L31,10 C32,12 32,16 31,18 L29,20 L29,62 L25,63 L22,63 L19,63 L15,62 L15,20 L13,18 C12,16 12,12 13,10 Z" fill={body}/>
+      <rect x="19" y="2" width="6" height="4" rx="1" fill={body}/>
+    </>},
+    "flesh-lean": { vb: "0 0 44 88", paths: <>
+      <rect x="19" y="76" width="6" height="12" rx="1" fill={stand}/>
+      <path d="M13,6 C13,4 31,4 31,6 L34,10 C35,12 35,16 34,18 L31,20 C31,25 30,33 30,41 Q29,49 29,55 C29,59 26,61 22,61 C18,61 15,59 15,55 Q15,49 14,41 C14,33 13,25 13,20 L10,18 C9,16 9,12 10,10 Z" fill={body}/>
+      <rect x="18" y="2" width="8" height="5" rx="1" fill={body}/>
+    </>},
+    "flesh-soft": { vb: "0 0 44 88", paths: <>
+      <rect x="19" y="74" width="6" height="14" rx="1" fill={stand}/>
+      <rect x="12" y="82" width="20" height="5" rx="2" fill={stand}/>
+      <path d="M12,6 C12,4 32,4 32,6 L35,10 C36,13 36,18 34,20 L32,22 C31,28 30,33 29,38 Q27,42 22,43 Q17,42 15,38 C14,33 13,28 12,22 L10,20 C8,18 8,13 9,10 Z" fill={body}/>
+      <path d="M15,38 Q13,46 12,54 Q11,62 13,66 Q17,70 22,70 Q27,70 31,66 Q33,62 32,54 Q31,46 29,38 Q27,42 22,43 Q17,42 15,38 Z" fill={body}/>
+      <rect x="18" y="2" width="8" height="5" rx="1" fill={body}/>
+      <path d="M13,36 Q22,33 31,36" stroke={seam} strokeWidth={sw} strokeDasharray="2,2" fill="none"/>
+      <path d="M12,56 Q22,52 32,56" stroke={seam} strokeWidth={sw} strokeDasharray="2,2" fill="none"/>
+    </>},
+    "flesh-full": { vb: "0 0 44 88", paths: <>
+      <rect x="19" y="74" width="6" height="14" rx="1" fill={stand}/>
+      <rect x="12" y="82" width="20" height="5" rx="2" fill={stand}/>
+      <path d="M12,6 C12,4 32,4 32,6 L35,10 C36,13 36,18 34,20 L32,22 C30,26 29,30 28,35 Q25,40 22,41 Q19,40 16,35 C15,30 14,26 12,22 L10,20 C8,18 8,13 9,10 Z" fill={body}/>
+      <path d="M16,35 Q12,44 11,54 Q10,64 13,68 Q17,73 22,73 Q27,73 31,68 Q34,64 33,54 Q32,44 28,35 Q25,40 22,41 Q19,40 16,35Z" fill={body}/>
+      <rect x="18" y="2" width="8" height="5" rx="1" fill={body}/>
+    </>},
+    "flesh-very-full": { vb: "0 0 44 88", paths: <>
+      <rect x="19" y="72" width="6" height="16" rx="1" fill={stand}/>
+      <rect x="11" y="82" width="22" height="6" rx="2" fill={stand}/>
+      <path d="M13,6 C13,4 31,4 31,6 L34,10 C35,12 35,16 33,18 L31,20 C30,24 29,28 27,33 Q24,37 22,38 Q20,37 17,33 C15,28 14,24 13,20 L11,18 C9,16 9,12 10,10 Z" fill={body}/>
+      <path d="M17,33 Q13,42 12,52 Q11,62 14,67 Q18,73 22,73 Q26,73 30,67 Q33,62 32,52 Q31,42 27,33 Q24,37 22,38 Q20,37 17,33Z" fill={body}/>
+      <rect x="18" y="2" width="8" height="5" rx="1" fill={body}/>
+    </>},
+    ...lineVariants(body, stand, seam, sw),
+  };
+  const spec = specs[variant];
+  const [, , vbW, vbH] = spec.vb.split(/\s+/).map(Number);
+  const width = height * (vbW / vbH);
+  return (
+    <svg width={width} height={height} viewBox={spec.vb} style={{ display: "block", flexShrink: 0 }}>{spec.paths}</svg>
+  );
+}
+
+function KibbeReadingRow({
+  featureKey, value, aiValue, open, onToggleOpen, onPick,
+}: {
+  featureKey: KibbeFeatureKey;
+  value: string;
+  aiValue: string;
+  open: boolean;
+  onToggleOpen: () => void;
+  onPick: (v: string) => void;
+}) {
+  const options = KIBBE_OPTIONS[featureKey];
+  const current = matchKibbeOption(featureKey, value);
+  const aiOption = matchKibbeOption(featureKey, aiValue);
+  return (
+    <div style={{ background: "#F5F5F0", borderBottom: "1px solid #E8E8E2" }}>
+      <div style={{ padding: "10px 12px", display: "flex", alignItems: "center", gap: 12 }}>
+        <DressForm variant={current.variant} state="confirmed" height={50} />
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#888", textTransform: "uppercase", letterSpacing: "0.08em" }}>{KIBBE_LABEL[featureKey]}</div>
+          <div style={{ fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 13, color: "#0D0D0D", marginTop: 2 }}>{current.name}</div>
+          <div style={{ fontFamily: "var(--font-main)", fontStyle: "italic", fontSize: 11, color: "#aaa", marginTop: 2, lineHeight: 1.3 }}>{current.celebs}</div>
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 4, flexShrink: 0 }}>
+          <button
+            onClick={(e) => { e.stopPropagation(); onToggleOpen(); }}
+            style={{ fontFamily: "var(--font-main)", fontSize: 11, color: "#888", textDecoration: "underline", background: "transparent", padding: 0, border: "none", cursor: "pointer" }}
+          >
+            change
+          </button>
+          <div aria-hidden style={{ width: 20, height: 20, borderRadius: "50%", background: "#C8E600", display: "flex", alignItems: "center", justifyContent: "center", color: "#0D0D0D" }}>
+            <i className="ti ti-check" style={{ fontSize: 11 }} />
+          </div>
+        </div>
+      </div>
+      {open && (
+        <div style={{ background: "#F8F8F4", borderTop: "1px solid #F0F0EA", padding: "10px 11px 12px" }}>
+          <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#888", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 7 }}>
+            Select what feels closest to you:
+          </div>
+          <div style={{ display: "flex", flexDirection: "row", gap: 5 }}>
+            {options.map((o) => {
+              const isCurrent = o.variant === aiOption.variant;
+              const isSelected = o.variant === current.variant && o.variant !== aiOption.variant;
+              const state: DressFormState = isSelected ? "selected" : isCurrent ? "current" : "default";
+              const bg = isSelected ? "#0D0D0D" : isCurrent ? "#F0FDE0" : "#F8F8F4";
+              const border = isSelected ? "1px solid #C8E600" : isCurrent ? "1px solid #C8E600" : "1px solid #E0E0D8";
+              const nameColor = isSelected ? "#C8E600" : isCurrent ? "#3A5200" : "#0D0D0D";
+              const celebColor = isSelected ? "#555" : isCurrent ? "#888" : "#aaa";
+              return (
+                <button
+                  key={o.name}
+                  onClick={(e) => { e.stopPropagation(); onPick(o.name); }}
+                  style={{
+                    flex: 1,
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "center",
+                    gap: 4,
+                    padding: "8px 5px 7px",
+                    background: bg,
+                    border,
+                    cursor: "pointer",
+                    minWidth: 0,
+                  }}
+                >
+                  <DressForm variant={o.variant} state={state} height={36} />
+                  <div style={{ fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 11, color: nameColor, textAlign: "center", lineHeight: 1.2 }}>{o.name}</div>
+                  <div style={{ fontFamily: "var(--font-main)", fontStyle: "italic", fontSize: 10, color: celebColor, textAlign: "center", lineHeight: 1.2 }}>{o.celebs}</div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+const KIBBE_KNOWN: Record<string, string[]> = {
+  "Dramatic": ["Tilda Swinton", "Marlene Dietrich", "Iman", "Cate Blanchett"],
+  "Soft Dramatic": ["Joan Crawford", "Sophia Loren", "Demi Moore", "Andie MacDowell"],
+  "Flamboyant Natural": ["Cher", "Cameron Diaz", "Cindy Crawford", "Lauren Bacall"],
+  "Natural": ["Meryl Streep", "Jennifer Aniston", "Carolyn Bessette-Kennedy", "Michelle Obama"],
+  "Soft Natural": ["Kate Winslet", "Cameron Diaz", "Brigitte Bardot", "Drew Barrymore"],
+  "Dramatic Classic": ["Demi Moore", "Victoria Beckham", "Sigourney Weaver", "Michelle Pfeiffer"],
+  "Classic": ["Grace Kelly", "Gwyneth Paltrow", "Carolyn Bessette-Kennedy", "Naomi Watts"],
+  "Soft Classic": ["Cate Blanchett", "Gwyneth Paltrow", "Princess Diana", "Katharine Hepburn"],
+  "Theatrical Romantic": ["Elizabeth Taylor", "Halle Berry", "Rachel Weisz", "Monica Bellucci"],
+  "Romantic": ["Marilyn Monroe", "Scarlett Johansson", "Sophia Loren", "Christina Hendricks"],
+  "Flamboyant Gamine": ["Twiggy", "Jean Seberg", "Mia Farrow", "Winona Ryder"],
+  "Gamine": ["Audrey Hepburn", "Natalie Portman", "Keira Knightley", "Kristin Kreuk"],
+  "Soft Gamine": ["Zooey Deschanel", "Reese Witherspoon", "Dolly Parton", "Shirley Temple"],
+};
+
 function Screen07({
   kibbe, overrides, setOverrides, onContinue,
 }: {
@@ -2835,43 +3121,33 @@ function Screen07({
   setOverrides: React.Dispatch<React.SetStateAction<Record<string, string>>>;
   onContinue: () => void;
 }) {
-  const [openRow, setOpenRow] = useState<string | null>(null);
-  const rows = [
-    {
-      key: "bone",
-      label: "Bone structure",
-      value: overrides.bone ?? kibbe.features.boneStructure,
-      options: kibbe.features.boneStructureOptions ?? [],
-    },
-    {
-      key: "flesh",
-      label: "Body flesh",
-      value: overrides.flesh ?? kibbe.features.bodyFlesh,
-      options: kibbe.features.bodyFleshOptions ?? [],
-    },
-    {
-      key: "line",
-      label: "Vertical line",
-      value: overrides.line ?? kibbe.features.verticalLine,
-      options: kibbe.features.verticalLineOptions ?? [],
-    },
-  ];
+  const [openRow, setOpenRow] = useState<KibbeFeatureKey | null>(null);
+  const aiValues: Record<KibbeFeatureKey, string> = {
+    bone: kibbe.features.boneStructure,
+    flesh: kibbe.features.bodyFlesh,
+    line: kibbe.features.verticalLine,
+  };
+  const currentValues: Record<KibbeFeatureKey, string> = {
+    bone: overrides.bone ?? aiValues.bone,
+    flesh: overrides.flesh ?? aiValues.flesh,
+    line: overrides.line ?? aiValues.line,
+  };
+  const keys: KibbeFeatureKey[] = ["bone", "flesh", "line"];
   return (
     <div className="screen dark">
       <div className="eyebrow">kibbe · check my reading</div>
       <h1 className="h1">Does this look right?</h1>
       <div style={{ marginTop: 20 }}>
-        {rows.map((r) => (
-          <ConfirmedRow
-            key={r.key}
-            label={r.label}
-            value={r.value}
-            translation={lookupTranslation(TR_KIBBE, r.value)}
-            open={openRow === r.key}
-            onToggleOpen={() => setOpenRow((cur) => (cur === r.key ? null : r.key))}
-            options={r.options}
+        {keys.map((k) => (
+          <KibbeReadingRow
+            key={k}
+            featureKey={k}
+            value={currentValues[k]}
+            aiValue={aiValues[k]}
+            open={openRow === k}
+            onToggleOpen={() => setOpenRow((cur) => (cur === k ? null : k))}
             onPick={(v) => {
-              setOverrides((o) => ({ ...o, [r.key]: v }));
+              setOverrides((o) => ({ ...o, [k]: v }));
               setOpenRow(null);
             }}
           />
@@ -3235,7 +3511,20 @@ function Screen08({
           <div style={{ marginTop: 14, fontSize: 11, color: "#ddd", lineHeight: 1.5, overflow: "hidden" }}>
             {fallbackDesc(meaning?.kibbeDescription, kibbe.features.overallImpression, "kibbe")}
           </div>
-          {meaning?.kibbeKeywords && <KeywordPills items={meaning.kibbeKeywords} dark />}
+          {(() => {
+            const known = KIBBE_KNOWN[sanitizeKibbeMatch(kibbe.type)] ?? [];
+            if (!known.length) return null;
+            return (
+              <div style={{ marginTop: 16 }}>
+                <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "#aaa", textTransform: "uppercase", letterSpacing: "0.1em" }}>Known examples</div>
+                <div style={{ marginTop: 6, display: "flex", flexDirection: "column", gap: 1 }}>
+                  {known.slice(0, 4).map((n) => (
+                    <div key={n} style={{ fontFamily: "var(--font-main)", fontStyle: "italic", fontSize: 11, color: "#bbb", lineHeight: 1.8 }}>{n}</div>
+                  ))}
+                </div>
+              </div>
+            );
+          })()}
         </div>
         <div style={{ width: "50%", flexShrink: 0, flexGrow: 0, overflow: "hidden", background: "#fff", padding: 20, minHeight: "100%" }}>
           <div className="eyebrow light">Colour</div>
@@ -3319,43 +3608,65 @@ function Screen08({
   );
 }
 
-function Screen09({ meaning, onContinue, hideCta = false }: { meaning: StyleMeaning; onContinue: () => void; hideCta?: boolean }) {
-  const seasonPalette = paletteSectionsForSeason(meaning.finalSeason, meaning.palette);
+function Screen09({ meaning, kibbe, onContinue, hideCta = false }: { meaning: StyleMeaning; kibbe?: KibbeResult | null; onContinue: () => void; hideCta?: boolean }) {
+  const typeName = kibbe?.type || meaning.finalType || "";
+  const known = typeName ? (KIBBE_KNOWN[sanitizeKibbeMatch(typeName)] ?? []) : [];
+  const whatThisMeans = (meaning.narrative || meaning.kibbeDescription || meaning.headline || "").trim();
 
   return (
-    <div className="screen" style={{ padding: 0 }}>
-      <div style={{ background: "var(--color-dark)", color: "#fff", padding: "28px 20px 36px" }}>
-        <div className="eyebrow">your style story</div>
-        <div className="serif-italic" style={{ fontSize: 26, lineHeight: 1.25, marginTop: 14 }}>
-          “{meaning.headline}”
+    <div className="screen" style={{ padding: 0, background: "#fff" }}>
+      <div style={{ background: "var(--color-dark)", color: "#fff", padding: "28px 20px 28px" }}>
+        <div className="eyebrow">what does it mean</div>
+        <div className="serif-italic" style={{ fontSize: 28, lineHeight: 1.15, marginTop: 12, color: "#fff" }}>
+          {typeName || meaning.headline}
         </div>
-        {seasonPalette.hero.length > 0 && (
-          <div style={{ marginTop: 18, display: "flex", flexDirection: "column", gap: 8 }}>
-            <PaletteRow label="Hero" colours={seasonPalette.hero} size={20} gap={6} />
-            <PaletteRow label="Base" colours={seasonPalette.neutrals} size={20} gap={6} opacity={0.85} />
-          </div>
+        {typeName && kibbe?.confidence && (
+          <div style={{ marginTop: 10 }}><ConfBadge c={kibbe.confidence} /></div>
         )}
       </div>
-      <div style={{ padding: 22, flex: 1 }}>
-        <div className="eyebrow light">Wear more of</div>
-        <div style={{ marginTop: 12 }}>
+
+      <div style={{ padding: "20px 22px 8px" }}>
+        <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#888", textTransform: "uppercase", letterSpacing: "0.1em" }}>What this means</div>
+        <div style={{ marginTop: 10, fontFamily: "var(--font-main)", fontSize: 13, color: "#0D0D0D", lineHeight: 1.6 }}>
+          {whatThisMeans}
+        </div>
+      </div>
+
+      <div style={{ height: 1, background: "#E8E8E2", margin: "16px 22px" }} />
+
+      <div style={{ padding: "0 22px" }}>
+        <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#3A5200", textTransform: "uppercase", letterSpacing: "0.1em" }}>Wear more</div>
+        <div style={{ marginTop: 10, display: "flex", flexWrap: "wrap", gap: 6 }}>
           {meaning.wearMore.map((w, i) => (
-            <div key={i} style={{ display: "flex", gap: 12, alignItems: "flex-start", marginBottom: 12 }}>
-              <i className="ti ti-check" style={{ color: "#3a8a00", fontSize: 18, marginTop: 2 }} />
-              <div>{w}</div>
-            </div>
+            <span key={i} style={{ background: "#F0F9D0", color: "#3A5200", fontFamily: "var(--font-main)", fontSize: 12, padding: "5px 10px", borderRadius: 999, lineHeight: 1.3 }}>{w}</span>
           ))}
         </div>
-        <div className="eyebrow light" style={{ marginTop: 22 }}>Avoid</div>
-        <div style={{ marginTop: 12 }}>
+
+        <div style={{ marginTop: 18, fontFamily: "var(--font-mono)", fontSize: 11, color: "#888", textTransform: "uppercase", letterSpacing: "0.1em" }}>Avoid</div>
+        <div style={{ marginTop: 10, display: "flex", flexWrap: "wrap", gap: 6 }}>
           {meaning.avoid.map((w, i) => (
-            <div key={i} style={{ display: "flex", gap: 12, alignItems: "flex-start", marginBottom: 12 }}>
-              <i className="ti ti-minus" style={{ color: "#888", fontSize: 18, marginTop: 2 }} />
-              <div>{w}</div>
-            </div>
+            <span key={i} style={{ background: "#F5F5F5", color: "#888", fontFamily: "var(--font-main)", fontSize: 12, padding: "5px 10px", borderRadius: 999, lineHeight: 1.3 }}>{w}</span>
           ))}
         </div>
       </div>
+
+      {known.length > 0 && (
+        <>
+          <div style={{ height: 1, background: "#E8E8E2", margin: "20px 22px 16px" }} />
+          <div style={{ padding: "0 22px 16px" }}>
+            <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#888", textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 10 }}>Known examples</div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+              {known.slice(0, 4).map((n) => (
+                <div key={n} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <span style={{ width: 4, height: 4, borderRadius: "50%", background: "#C8E600", flexShrink: 0 }} />
+                  <span style={{ fontFamily: "var(--font-main)", fontSize: 13, fontWeight: 500, fontStyle: "italic", color: "#0D0D0D" }}>{n}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
+
       {!hideCta && (
         <div style={{ padding: 20 }}>
           <button className="btn btn-primary-light" onClick={onContinue}>Continue</button>
@@ -3364,6 +3675,7 @@ function Screen09({ meaning, onContinue, hideCta = false }: { meaning: StyleMean
     </div>
   );
 }
+
 
 let lastResultsTab: "results" | "meaning" = "results";
 
@@ -3435,7 +3747,7 @@ function ScreenResults({
         {tab === "results" ? (
           <Screen08 colour={colour} kibbe={kibbe} meaning={meaning} loading={meaningLoading} onContinue={() => {}} hideCta />
         ) : meaning ? (
-          <Screen09 meaning={meaning} onContinue={() => {}} hideCta />
+          <Screen09 meaning={meaning} kibbe={kibbe} onContinue={() => {}} hideCta />
         ) : (
           <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", color: "#888", fontSize: 13 }}>
             Generating…
