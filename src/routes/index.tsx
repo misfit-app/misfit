@@ -3601,7 +3601,7 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
   const searchRef = useRef<HTMLInputElement>(null);
   const [legendVisible, setLegendVisible] = useState(false);
   const [pulseFab, setPulseFab] = useState(false);
-  const [fabToast, setFabToast] = useState(false);
+  
   const filters = ["All", "Tops", "Bottoms", "Dresses", "One-piece", "Outerwear", "Shoes", "Accessories"];
   const FILTER_TO_CATEGORY: Record<string, string> = { Tops: "Top", Bottoms: "Bottom", Dresses: "Dress", "One-piece": "One-piece", Outerwear: "Outerwear", Shoes: "Shoes", Accessories: "Accessories" };
 
