@@ -2204,11 +2204,17 @@ function ItemReviewScreen({
                   <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#555", marginTop: 2 }}>{displayGarmentType(it)}</div>
                 )}
                 <div style={{ display: "flex", gap: 4, marginTop: 6, flexWrap: "wrap" }}>
-                  <span style={{ fontSize: 10, padding: "2px 6px", fontWeight: 700, background: paletteBg, color: paletteFg }}>
+                  <span style={{ fontSize: 10, padding: "2px 6px", fontWeight: 700, background: paletteBg, color: paletteFg, display: "inline-flex", alignItems: "center", gap: 5 }}>
+                    {!isScoring && (
+                      <span style={{ width: 7, height: 7, borderRadius: "50%", background: it.colourHex || "#666", display: "inline-block", flexShrink: 0 }} />
+                    )}
                     {isScoring ? "Scoring…" : `${it.paletteScore}%`}
                   </span>
-                  <span style={{ fontSize: 10, padding: "2px 6px", fontWeight: 700, background: kibbeBg, color: kibbeFg }}>
-                    {isScoring ? "…" : sanitizeKibbeMatch(it.kibbeMatch)}
+                  <span style={{ fontSize: 10, padding: "2px 6px", fontWeight: 700, background: kibbeBg, color: kibbeFg, display: "inline-flex", alignItems: "center", gap: 5 }}>
+                    {!isScoring && (
+                      <span style={{ color: kibbeFg, display: "inline-flex" }}><KibbeSilhouette type={it.kibbeMatch} /></span>
+                    )}
+                    {isScoring ? "…" : kibbeAbbr(it.kibbeMatch)}
                   </span>
                 </div>
               </div>
