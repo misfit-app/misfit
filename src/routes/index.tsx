@@ -3611,40 +3611,70 @@ function Screen08({
 function Screen09({ meaning, kibbe, onContinue, hideCta = false }: { meaning: StyleMeaning; kibbe?: KibbeResult | null; onContinue: () => void; hideCta?: boolean }) {
   const typeName = kibbe?.type || meaning.finalType || "";
   const known = typeName ? (KIBBE_KNOWN[sanitizeKibbeMatch(typeName)] ?? []) : [];
-  const whatThisMeans = (meaning.narrative || meaning.kibbeDescription || meaning.headline || "").trim();
+
+  // Truncate narrative to max 2 sentences
+  const rawMeans = (meaning.narrative || meaning.kibbeDescription || meaning.headline || "").trim();
+  const sentenceMatches = rawMeans.match(/[^.!?]+[.!?]+/g);
+  const whatThisMeans = (sentenceMatches ? sentenceMatches.slice(0, 2).join(" ") : rawMeans).trim();
+
+  const headline = (typeName || meaning.headline || "").trim();
+  const headlineSize = headline.length > 22 ? 18 : 22;
+
+  const sil = meaning.silhouette || { lines: "", fabrics: "", avoid: "" };
+  const silRows: Array<[string, string]> = ([
+    ["Lines", sil.lines],
+    ["Fabrics", sil.fabrics],
+    ["Avoid", sil.avoid],
+  ] as Array<[string, string]>).filter(([, v]) => !!v);
 
   return (
     <div className="screen" style={{ padding: 0, background: "#fff" }}>
       <div style={{ background: "var(--color-dark)", color: "#fff", padding: "28px 20px 28px" }}>
         <div className="eyebrow">what does it mean</div>
-        <div className="serif-italic" style={{ fontSize: 28, lineHeight: 1.15, marginTop: 12, color: "#fff" }}>
-          {typeName || meaning.headline}
+        <div className="serif-italic" style={{ fontSize: headlineSize, lineHeight: 1.2, marginTop: 12, color: "#fff" }}>
+          {headline}
         </div>
         {typeName && kibbe?.confidence && (
           <div style={{ marginTop: 10 }}><ConfBadge c={kibbe.confidence} /></div>
         )}
       </div>
 
-      <div style={{ padding: "20px 22px 8px" }}>
-        <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#888", textTransform: "uppercase", letterSpacing: "0.1em" }}>What this means</div>
-        <div style={{ marginTop: 10, fontFamily: "var(--font-main)", fontSize: 13, color: "#0D0D0D", lineHeight: 1.6 }}>
-          {whatThisMeans}
+      {whatThisMeans && (
+        <div style={{ padding: "20px 22px 8px" }}>
+          <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#888", textTransform: "uppercase", letterSpacing: "0.1em" }}>What this means</div>
+          <div style={{ marginTop: 10, fontFamily: "var(--font-main)", fontSize: 13, color: "#0D0D0D", lineHeight: 1.5 }}>
+            {whatThisMeans}
+          </div>
         </div>
-      </div>
+      )}
+
+      {silRows.length > 0 && (
+        <>
+          <div style={{ height: 1, background: "#E8E8E2", margin: "16px 22px" }} />
+          <div style={{ padding: "0 22px", display: "flex", flexDirection: "column", gap: 6 }}>
+            {silRows.map(([label, value]) => (
+              <div key={label} style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
+                <span style={{ fontFamily: "var(--font-mono)", fontSize: 8, color: "#888", textTransform: "uppercase", letterSpacing: "0.1em", width: 56, flexShrink: 0 }}>{label}</span>
+                <span style={{ fontFamily: "var(--font-main)", fontSize: 12, color: "#0D0D0D" }}>{value}</span>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
 
       <div style={{ height: 1, background: "#E8E8E2", margin: "16px 22px" }} />
 
       <div style={{ padding: "0 22px" }}>
         <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#3A5200", textTransform: "uppercase", letterSpacing: "0.1em" }}>Wear more</div>
-        <div style={{ marginTop: 10, display: "flex", flexWrap: "wrap", gap: 6 }}>
-          {meaning.wearMore.map((w, i) => (
+        <div style={{ marginTop: 8, display: "flex", flexWrap: "wrap", gap: 6 }}>
+          {meaning.wearMore.slice(0, 3).map((w, i) => (
             <span key={i} style={{ background: "#F0F9D0", color: "#3A5200", fontFamily: "var(--font-main)", fontSize: 12, padding: "5px 10px", borderRadius: 999, lineHeight: 1.3 }}>{w}</span>
           ))}
         </div>
 
-        <div style={{ marginTop: 18, fontFamily: "var(--font-mono)", fontSize: 11, color: "#888", textTransform: "uppercase", letterSpacing: "0.1em" }}>Avoid</div>
-        <div style={{ marginTop: 10, display: "flex", flexWrap: "wrap", gap: 6 }}>
-          {meaning.avoid.map((w, i) => (
+        <div style={{ marginTop: 14, fontFamily: "var(--font-mono)", fontSize: 11, color: "#888", textTransform: "uppercase", letterSpacing: "0.1em" }}>Avoid</div>
+        <div style={{ marginTop: 8, display: "flex", flexWrap: "wrap", gap: 6 }}>
+          {meaning.avoid.slice(0, 2).map((w, i) => (
             <span key={i} style={{ background: "#F5F5F5", color: "#888", fontFamily: "var(--font-main)", fontSize: 12, padding: "5px 10px", borderRadius: 999, lineHeight: 1.3 }}>{w}</span>
           ))}
         </div>
@@ -3656,11 +3686,8 @@ function Screen09({ meaning, kibbe, onContinue, hideCta = false }: { meaning: St
           <div style={{ padding: "0 22px 16px" }}>
             <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#888", textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 10 }}>Known examples</div>
             <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
-              {known.slice(0, 4).map((n) => (
-                <div key={n} style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <span style={{ width: 4, height: 4, borderRadius: "50%", background: "#C8E600", flexShrink: 0 }} />
-                  <span style={{ fontFamily: "var(--font-main)", fontSize: 13, fontWeight: 500, fontStyle: "italic", color: "#0D0D0D" }}>{n}</span>
-                </div>
+              {known.slice(0, 3).map((n) => (
+                <div key={n} style={{ fontFamily: "var(--font-main)", fontSize: 13, fontStyle: "italic", color: "#0D0D0D" }}>{n}</div>
               ))}
             </div>
           </div>
