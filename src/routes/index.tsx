@@ -2418,10 +2418,78 @@ function lookupSwatch(table: Array<[string, string]>, value: string, fallback?: 
   return fallback;
 }
 
+function ConfirmedRow({
+  label, value, translation, swatch, open, onToggleOpen, options, onPick,
+}: {
+  label: string;
+  value: string;
+  translation?: string;
+  swatch?: string;
+  open: boolean;
+  onToggleOpen: () => void;
+  options?: string[];
+  onPick?: (v: string) => void;
+}) {
+  return (
+    <div style={{ background: "#F5F5F0", marginBottom: 10, borderLeft: "3px solid var(--color-primary)" }}>
+      <div style={{ padding: "12px 14px", display: "flex", alignItems: "flex-start", gap: 10 }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#888", textTransform: "uppercase", letterSpacing: "0.08em" }}>{label}</div>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 4 }}>
+            {swatch && <span style={{ width: 12, height: 12, borderRadius: "50%", background: swatch, border: "1px solid rgba(0,0,0,0.12)", flexShrink: 0 }} />}
+            <div style={{ fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 14, color: "#0D0D0D" }}>{value}</div>
+          </div>
+          {translation && (
+            <div style={{ fontFamily: "var(--font-main)", fontStyle: "italic", fontSize: 11, color: "#aaa", marginTop: 2, lineHeight: 1.4 }}>{translation}</div>
+          )}
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
+          <button
+            onClick={(e) => { e.stopPropagation(); onToggleOpen(); }}
+            style={{ fontFamily: "var(--font-main)", fontSize: 11, color: "#888", textDecoration: "underline", background: "transparent", padding: 0 }}
+          >
+            change
+          </button>
+          <div
+            aria-hidden
+            style={{ width: 22, height: 22, borderRadius: "50%", background: "var(--color-primary)", display: "flex", alignItems: "center", justifyContent: "center", color: "#0D0D0D", flexShrink: 0 }}
+          >
+            <i className="ti ti-check" style={{ fontSize: 11 }} />
+          </div>
+        </div>
+      </div>
+      {open && options && options.length > 0 && (
+        <div style={{ background: "#F0F0EA", padding: "8px 13px", borderTop: "1px solid #E5E5DC" }}>
+          <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#888", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 5 }}>Select correct:</div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
+            {options.map((o) => {
+              const selected = o === value;
+              return (
+                <button
+                  key={o}
+                  onClick={(e) => { e.stopPropagation(); onPick?.(o); }}
+                  style={{
+                    padding: "4px 9px",
+                    background: selected ? "#0D0D0D" : "#fff",
+                    border: `1px solid ${selected ? "#0D0D0D" : "#E0E0D8"}`,
+                    color: selected ? "#C8E600" : "#0D0D0D",
+                    fontFamily: "var(--font-main)",
+                    fontSize: 11,
+                  }}
+                >
+                  {o}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Screen06({
   colour,
-  confirmed,
-  setConfirmed,
   overrides,
   setOverrides,
   onContinue,
@@ -2433,7 +2501,7 @@ function Screen06({
   setOverrides: React.Dispatch<React.SetStateAction<Record<string, string>>>;
   onContinue: () => void;
 }) {
-  const [editing, setEditing] = useState<string | null>(null);
+  const [openRow, setOpenRow] = useState<string | null>(null);
   const skinValue = overrides.skin ?? colour.features.skinUndertone;
   const eyeValue = overrides.eye ?? colour.features.eyeColour;
   const hairValue = overrides.hair ?? colour.features.hairColour;
@@ -2442,7 +2510,7 @@ function Screen06({
       key: "skin",
       label: "Skin undertone",
       value: skinValue,
-      desc: "Warm / cool / neutral cast",
+      translation: lookupTranslation(TR_SKIN, skinValue),
       swatch: lookupSwatch(SKIN_SWATCHES, skinValue, colour.featureSwatches?.skinUndertone),
       options: colour.features.skinUndertoneOptions ?? [],
     },
@@ -2450,6 +2518,7 @@ function Screen06({
       key: "eye",
       label: "Eye colour",
       value: eyeValue,
+      translation: lookupTranslation(TR_EYE, eyeValue),
       swatch: lookupSwatch(EYE_SWATCHES, eyeValue, colour.featureSwatches?.eyeColour ?? colour.palette[0]),
       options: colour.features.eyeColourOptions ?? [],
     },
@@ -2457,47 +2526,37 @@ function Screen06({
       key: "hair",
       label: "Natural hair",
       value: hairValue,
+      translation: lookupTranslation(TR_HAIR, hairValue),
       swatch: lookupSwatch(HAIR_SWATCHES, hairValue, colour.featureSwatches?.hairColour ?? colour.palette[2]),
       options: colour.features.hairColourOptions ?? [],
     },
   ];
-  const allOk = rows.every((r) => confirmed[r.key]);
 
   return (
     <div className="screen dark">
       <div className="eyebrow">colour · check my reading</div>
-      <h1 className="h1">Does this look right? Tap to correct.</h1>
+      <h1 className="h1">Does this look right?</h1>
       <div style={{ marginTop: 20 }}>
         {rows.map((r) => (
-          <CheckRow
+          <ConfirmedRow
             key={r.key}
             label={r.label}
             value={r.value}
+            translation={r.translation}
             swatch={r.swatch}
-            desc={r.desc}
-            confirmed={!!confirmed[r.key]}
-            editing={editing === r.key}
-            onEdit={() => setEditing(editing === r.key ? null : r.key)}
-            onToggle={() => setConfirmed((c) => ({ ...c, [r.key]: !c[r.key] }))}
-            options={editing === r.key ? r.options : undefined}
+            open={openRow === r.key}
+            onToggleOpen={() => setOpenRow((cur) => (cur === r.key ? null : r.key))}
+            options={r.options}
             onPick={(v) => {
               setOverrides((o) => ({ ...o, [r.key]: v }));
-              setEditing(null);
-              setConfirmed((c) => ({ ...c, [r.key]: true }));
+              setOpenRow(null);
             }}
           />
         ))}
       </div>
       <div style={{ marginTop: "auto" }}>
-        <div style={{ fontSize: 12, color: "var(--color-grey)", textAlign: "center", padding: "12px 0" }}>
-          {editing ? "Re-analysing with your correction…" : "Tap any row to correct it."}
-        </div>
-        <button
-          className={`btn ${allOk ? "btn-primary-dark" : "btn-disabled"}`}
-          disabled={!allOk}
-          onClick={onContinue}
-        >
-          Confirm all to continue
+        <button className="btn btn-primary-dark" onClick={onContinue}>
+          Looks right — continue →
         </button>
       </div>
     </div>
