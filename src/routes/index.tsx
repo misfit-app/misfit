@@ -246,6 +246,166 @@ function kibbeMatchTone(userType: string | undefined, itemMatch: string): "match
   return "conflict";
 }
 
+// Translations used by Screen 06/07 confirmation rows
+const TR_SKIN: Record<string, string> = {
+  "warm": "golden, peachy cast",
+  "neutral-warm": "leans warm, not fully",
+  "neutral warm": "leans warm, not fully",
+  "neutral-cool": "leans cool, not fully",
+  "neutral cool": "leans cool, not fully",
+  "neutral": "no clear cast",
+  "cool": "pink, blue cast",
+  "olive": "yellow-green cast",
+};
+const TR_EYE: Record<string, string> = {
+  "blue-grey": "cool, soft blue",
+  "blue grey": "cool, soft blue",
+  "grey-green": "cool with green fleck",
+  "grey green": "cool with green fleck",
+  "hazel": "warm mix of green-brown",
+  "light brown": "warm, medium depth",
+  "medium brown": "warm mid-tone",
+  "dark brown": "deep, rich brown",
+  "black-brown": "near-black depth",
+  "black brown": "near-black depth",
+  "blue": "clear blue iris",
+  "grey": "no colour, neutral",
+  "gray": "no colour, neutral",
+};
+const TR_HAIR: Record<string, string> = {
+  "light blonde": "cool or warm pale",
+  "dark blonde": "warm golden tone",
+  "light brown": "warm mid tone",
+  "medium brown": "classic warm brown",
+  "dark brown": "deep warm-cool",
+  "black": "high depth, cool",
+  "red": "warm, vivid tone",
+  "auburn": "warm red-brown",
+};
+const TR_KIBBE: Record<string, string> = {
+  "moderate balanced": "even, neither extreme",
+  "delicate fine": "small, narrow frame",
+  "broad strong": "wide, substantial frame",
+  "soft with gentle": "rounded, soft tissue",
+  "angular and minimal": "lean, little softness",
+  "lush and rounded": "full, very soft flesh",
+  "petite compact": "short, compact frame",
+  "moderate vertical": "average height range",
+  "elongated vertical": "long, tall frame",
+};
+function lookupTranslation(table: Record<string, string>, v: string): string | undefined {
+  const lc = (v || "").toLowerCase();
+  let best: string | undefined;
+  let bestLen = 0;
+  for (const k of Object.keys(table)) {
+    const k2 = k.toLowerCase();
+    if (lc.includes(k2) && k2.length > bestLen) {
+      best = table[k];
+      bestLen = k2.length;
+    }
+  }
+  return best;
+}
+
+// Kibbe type → abbreviation map for badges
+const KIBBE_ABBR: Record<string, string> = {
+  "Dramatic": "DR",
+  "Soft Dramatic": "SD",
+  "Flamboyant Natural": "FN",
+  "Natural": "N",
+  "Soft Natural": "SN",
+  "Dramatic Classic": "DC",
+  "Classic": "C",
+  "Soft Classic": "SC",
+  "Theatrical Romantic": "TR",
+  "Romantic": "R",
+  "Flamboyant Gamine": "FG",
+  "Gamine": "G",
+  "Soft Gamine": "SG",
+};
+// Kibbe type → silhouette family
+const KIBBE_FAMILY: Record<string, "romantic" | "dramatic" | "natural" | "classic" | "gamine"> = {
+  "Romantic": "romantic",
+  "Theatrical Romantic": "romantic",
+  "Soft Gamine": "romantic",
+  "Dramatic": "dramatic",
+  "Soft Dramatic": "dramatic",
+  "Natural": "natural",
+  "Soft Natural": "natural",
+  "Flamboyant Natural": "natural",
+  "Classic": "classic",
+  "Soft Classic": "classic",
+  "Dramatic Classic": "classic",
+  "Gamine": "gamine",
+  "Flamboyant Gamine": "gamine",
+};
+function KibbeSilhouette({ type, width = 10, height = 14 }: { type?: string; width?: number; height?: number }) {
+  const fam = (type && KIBBE_FAMILY[sanitizeKibbeMatch(type)]) || "classic";
+  return (
+    <svg width={width} height={height} viewBox="0 0 20 28" style={{ display: "inline-block", verticalAlign: "middle", flexShrink: 0 }} aria-hidden>
+      {fam === "romantic" && (
+        <>
+          <path d="M6,2 C6,1 14,1 14,2 L16,4 C17,5 17,7 16,8 L14,9 C14,11 13,13 12,15 Q10,16 10,16 Q10,16 8,15 C7,13 6,11 6,9 L4,8 C3,7 3,5 4,4 Z" fill="currentColor" />
+          <path d="M8,15 Q6,18 6,21 Q6,24 8,25 Q10,26 10,26 Q10,26 12,25 Q14,24 14,21 Q14,18 12,15 Q10,16 10,16 Q10,16 8,15Z" fill="currentColor" />
+        </>
+      )}
+      {fam === "dramatic" && (
+        <path d="M5,2 C5,1 15,1 15,2 L17,4 C18,5 17,7 16,8 L14,9 L14,20 L12,21 L10,21 L8,21 L6,20 L6,9 L4,8 C3,7 2,5 3,4 Z" fill="currentColor" />
+      )}
+      {fam === "natural" && (
+        <path d="M4,2 C4,1 16,1 16,2 L18,4 C19,5 19,7 18,8 L16,9 C16,13 15,17 15,20 Q13,22 10,22 Q7,22 5,20 C5,17 4,13 4,9 L2,8 C1,7 1,5 2,4 Z" fill="currentColor" />
+      )}
+      {fam === "classic" && (
+        <path d="M5,2 C5,1 15,1 15,2 L17,4 C18,5 18,7 17,8 L15,9 C15,12 14,16 13,19 Q11,21 10,21 Q9,21 7,19 C6,16 5,12 5,9 L3,8 C2,7 2,5 3,4 Z" fill="currentColor" />
+      )}
+      {fam === "gamine" && (
+        <path d="M6,2 C6,1 14,1 14,2 L16,4 C16,5 16,7 15,8 L13,9 L13,19 L11,20 L10,20 L9,20 L7,19 L7,9 L5,8 C4,7 4,5 4,4 Z" fill="currentColor" />
+      )}
+    </svg>
+  );
+}
+function kibbeAbbr(type?: string): string {
+  if (!type) return "—";
+  const s = sanitizeKibbeMatch(type);
+  return KIBBE_ABBR[s] || s.slice(0, 2).toUpperCase();
+}
+
+// Score → palette badge palette (light theme — for wardrobe cards)
+function paletteBadgeColours(score: number): { bg: string; fg: string } {
+  if (score >= 75) return { bg: "#F0F9D0", fg: "#3A5200" };
+  if (score >= 40) return { bg: "#FFF3C0", fg: "#7A5500" };
+  return { bg: "#F5F5F5", fg: "#888" };
+}
+function kibbeBadgeColours(tone: "match" | "adjacent" | "conflict"): { bg: string; fg: string } {
+  if (tone === "match") return { bg: "#F0F9D0", fg: "#3A5200" };
+  if (tone === "adjacent") return { bg: "#FFF3C0", fg: "#7A5500" };
+  return { bg: "#F5F5F5", fg: "#888" };
+}
+function PaletteScoreBadge({ score, colourHex, scoring }: { score: number; colourHex?: string; scoring?: boolean }) {
+  if (scoring) {
+    return <span style={{ fontSize: 10, padding: "2px 6px", background: "#eee", color: "#888", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 5 }}>Scoring…</span>;
+  }
+  const { bg, fg } = paletteBadgeColours(score);
+  return (
+    <span style={{ fontSize: 10, padding: "2px 6px", background: bg, color: fg, fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 5 }}>
+      <span style={{ width: 7, height: 7, borderRadius: "50%", background: colourHex || "#ccc", border: "1px solid rgba(0,0,0,0.12)", flexShrink: 0, display: "inline-block" }} />
+      {score}%
+    </span>
+  );
+}
+function KibbeFitBadge({ type, tone, scoring }: { type: string; tone: "match" | "adjacent" | "conflict"; scoring?: boolean }) {
+  if (scoring) {
+    return <span style={{ fontSize: 10, padding: "2px 6px", background: "#eee", color: "#888", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 5 }}>…</span>;
+  }
+  const { bg, fg } = kibbeBadgeColours(tone);
+  return (
+    <span style={{ fontSize: 10, padding: "2px 6px", background: bg, color: fg, fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 5 }}>
+      <span style={{ color: fg, display: "inline-flex" }}><KibbeSilhouette type={type} /></span>
+      {kibbeAbbr(type)}
+    </span>
+  );
+}
+
 const STRICT_SCORING_PROMPT = `You are a strict and honest colour season and Kibbe analyst. Score each wardrobe item critically against the user's specific season, and identify which Kibbe type the item itself naturally represents. Do not default to high scores — most wardrobes contain items that don't work well. Use this scoring guide:
 
 Palette score (against the user's season):
@@ -433,6 +593,8 @@ function App() {
   // Confirmation states for screens 06/07
   const [colourConfirmed, setColourConfirmed] = useState<Record<string, boolean>>({});
   const [kibbeConfirmed, setKibbeConfirmed] = useState<Record<string, boolean>>({});
+  const [hasSeenBadgeLegend, setHasSeenBadgeLegend] = useState(false);
+  const [hasSeenFabPulse, setHasSeenFabPulse] = useState(false);
   // Per-row overrides chosen by the user
   const [colourOverrides, setColourOverrides] = useState<Record<string, string>>({});
   const [kibbeOverrides, setKibbeOverrides] = useState<Record<string, string>>({});
@@ -1094,7 +1256,7 @@ function App() {
           />
         );
       } else {
-        content = <ScreenWardrobe items={wardrobe} onAdd={() => goto("12")} userKibbeType={kibbe?.type} onUpdate={patchItemById} onDelete={(id) => setWardrobe((arr) => arr.filter((it) => it.id !== id))} hasCompletedOnboarding={hasCompletedOnboarding} skipMode={skipMode} onStartAnalysis={() => goto("01b")} onSkipOnboarding={() => { setSkipMode(true); }} completionStripText={showAnalysisCompleteStrip && colour && kibbe ? `${colour.season} · ${kibbe.type} — analysis complete` : null} />;
+        content = <ScreenWardrobe items={wardrobe} onAdd={() => goto("12")} userKibbeType={kibbe?.type} onUpdate={patchItemById} onDelete={(id) => setWardrobe((arr) => arr.filter((it) => it.id !== id))} hasCompletedOnboarding={hasCompletedOnboarding} skipMode={skipMode} onStartAnalysis={() => goto("01b")} onSkipOnboarding={() => { setSkipMode(true); }} completionStripText={showAnalysisCompleteStrip && colour && kibbe ? `${colour.season} · ${kibbe.type} — analysis complete` : null} hasSeenBadgeLegend={hasSeenBadgeLegend} onDismissBadgeLegend={() => setHasSeenBadgeLegend(true)} hasSeenFabPulse={hasSeenFabPulse} onSeenFabPulse={() => setHasSeenFabPulse(true)} />;
       }
       break;
     }
@@ -2042,11 +2204,17 @@ function ItemReviewScreen({
                   <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#555", marginTop: 2 }}>{displayGarmentType(it)}</div>
                 )}
                 <div style={{ display: "flex", gap: 4, marginTop: 6, flexWrap: "wrap" }}>
-                  <span style={{ fontSize: 10, padding: "2px 6px", fontWeight: 700, background: paletteBg, color: paletteFg }}>
+                  <span style={{ fontSize: 10, padding: "2px 6px", fontWeight: 700, background: paletteBg, color: paletteFg, display: "inline-flex", alignItems: "center", gap: 5 }}>
+                    {!isScoring && (
+                      <span style={{ width: 7, height: 7, borderRadius: "50%", background: it.colourHex || "#666", display: "inline-block", flexShrink: 0 }} />
+                    )}
                     {isScoring ? "Scoring…" : `${it.paletteScore}%`}
                   </span>
-                  <span style={{ fontSize: 10, padding: "2px 6px", fontWeight: 700, background: kibbeBg, color: kibbeFg }}>
-                    {isScoring ? "…" : sanitizeKibbeMatch(it.kibbeMatch)}
+                  <span style={{ fontSize: 10, padding: "2px 6px", fontWeight: 700, background: kibbeBg, color: kibbeFg, display: "inline-flex", alignItems: "center", gap: 5 }}>
+                    {!isScoring && (
+                      <span style={{ color: kibbeFg, display: "inline-flex" }}><KibbeSilhouette type={it.kibbeMatch} /></span>
+                    )}
+                    {isScoring ? "…" : kibbeAbbr(it.kibbeMatch)}
                   </span>
                 </div>
               </div>
@@ -2250,10 +2418,78 @@ function lookupSwatch(table: Array<[string, string]>, value: string, fallback?: 
   return fallback;
 }
 
+function ConfirmedRow({
+  label, value, translation, swatch, open, onToggleOpen, options, onPick,
+}: {
+  label: string;
+  value: string;
+  translation?: string;
+  swatch?: string;
+  open: boolean;
+  onToggleOpen: () => void;
+  options?: string[];
+  onPick?: (v: string) => void;
+}) {
+  return (
+    <div style={{ background: "#F5F5F0", marginBottom: 10, borderLeft: "3px solid var(--color-primary)" }}>
+      <div style={{ padding: "12px 14px", display: "flex", alignItems: "flex-start", gap: 10 }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#888", textTransform: "uppercase", letterSpacing: "0.08em" }}>{label}</div>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 4 }}>
+            {swatch && <span style={{ width: 12, height: 12, borderRadius: "50%", background: swatch, border: "1px solid rgba(0,0,0,0.12)", flexShrink: 0 }} />}
+            <div style={{ fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 14, color: "#0D0D0D" }}>{value}</div>
+          </div>
+          {translation && (
+            <div style={{ fontFamily: "var(--font-main)", fontStyle: "italic", fontSize: 11, color: "#aaa", marginTop: 2, lineHeight: 1.4 }}>{translation}</div>
+          )}
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
+          <button
+            onClick={(e) => { e.stopPropagation(); onToggleOpen(); }}
+            style={{ fontFamily: "var(--font-main)", fontSize: 11, color: "#888", textDecoration: "underline", background: "transparent", padding: 0 }}
+          >
+            change
+          </button>
+          <div
+            aria-hidden
+            style={{ width: 22, height: 22, borderRadius: "50%", background: "var(--color-primary)", display: "flex", alignItems: "center", justifyContent: "center", color: "#0D0D0D", flexShrink: 0 }}
+          >
+            <i className="ti ti-check" style={{ fontSize: 11 }} />
+          </div>
+        </div>
+      </div>
+      {open && options && options.length > 0 && (
+        <div style={{ background: "#F0F0EA", padding: "8px 13px", borderTop: "1px solid #E5E5DC" }}>
+          <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#888", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 5 }}>Select correct:</div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
+            {options.map((o) => {
+              const selected = o === value;
+              return (
+                <button
+                  key={o}
+                  onClick={(e) => { e.stopPropagation(); onPick?.(o); }}
+                  style={{
+                    padding: "4px 9px",
+                    background: selected ? "#0D0D0D" : "#fff",
+                    border: `1px solid ${selected ? "#0D0D0D" : "#E0E0D8"}`,
+                    color: selected ? "#C8E600" : "#0D0D0D",
+                    fontFamily: "var(--font-main)",
+                    fontSize: 11,
+                  }}
+                >
+                  {o}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Screen06({
   colour,
-  confirmed,
-  setConfirmed,
   overrides,
   setOverrides,
   onContinue,
@@ -2265,7 +2501,7 @@ function Screen06({
   setOverrides: React.Dispatch<React.SetStateAction<Record<string, string>>>;
   onContinue: () => void;
 }) {
-  const [editing, setEditing] = useState<string | null>(null);
+  const [openRow, setOpenRow] = useState<string | null>(null);
   const skinValue = overrides.skin ?? colour.features.skinUndertone;
   const eyeValue = overrides.eye ?? colour.features.eyeColour;
   const hairValue = overrides.hair ?? colour.features.hairColour;
@@ -2274,7 +2510,7 @@ function Screen06({
       key: "skin",
       label: "Skin undertone",
       value: skinValue,
-      desc: "Warm / cool / neutral cast",
+      translation: lookupTranslation(TR_SKIN, skinValue),
       swatch: lookupSwatch(SKIN_SWATCHES, skinValue, colour.featureSwatches?.skinUndertone),
       options: colour.features.skinUndertoneOptions ?? [],
     },
@@ -2282,6 +2518,7 @@ function Screen06({
       key: "eye",
       label: "Eye colour",
       value: eyeValue,
+      translation: lookupTranslation(TR_EYE, eyeValue),
       swatch: lookupSwatch(EYE_SWATCHES, eyeValue, colour.featureSwatches?.eyeColour ?? colour.palette[0]),
       options: colour.features.eyeColourOptions ?? [],
     },
@@ -2289,47 +2526,37 @@ function Screen06({
       key: "hair",
       label: "Natural hair",
       value: hairValue,
+      translation: lookupTranslation(TR_HAIR, hairValue),
       swatch: lookupSwatch(HAIR_SWATCHES, hairValue, colour.featureSwatches?.hairColour ?? colour.palette[2]),
       options: colour.features.hairColourOptions ?? [],
     },
   ];
-  const allOk = rows.every((r) => confirmed[r.key]);
 
   return (
     <div className="screen dark">
       <div className="eyebrow">colour · check my reading</div>
-      <h1 className="h1">Does this look right? Tap to correct.</h1>
+      <h1 className="h1">Does this look right?</h1>
       <div style={{ marginTop: 20 }}>
         {rows.map((r) => (
-          <CheckRow
+          <ConfirmedRow
             key={r.key}
             label={r.label}
             value={r.value}
+            translation={r.translation}
             swatch={r.swatch}
-            desc={r.desc}
-            confirmed={!!confirmed[r.key]}
-            editing={editing === r.key}
-            onEdit={() => setEditing(editing === r.key ? null : r.key)}
-            onToggle={() => setConfirmed((c) => ({ ...c, [r.key]: !c[r.key] }))}
-            options={editing === r.key ? r.options : undefined}
+            open={openRow === r.key}
+            onToggleOpen={() => setOpenRow((cur) => (cur === r.key ? null : r.key))}
+            options={r.options}
             onPick={(v) => {
               setOverrides((o) => ({ ...o, [r.key]: v }));
-              setEditing(null);
-              setConfirmed((c) => ({ ...c, [r.key]: true }));
+              setOpenRow(null);
             }}
           />
         ))}
       </div>
       <div style={{ marginTop: "auto" }}>
-        <div style={{ fontSize: 12, color: "var(--color-grey)", textAlign: "center", padding: "12px 0" }}>
-          {editing ? "Re-analysing with your correction…" : "Tap any row to correct it."}
-        </div>
-        <button
-          className={`btn ${allOk ? "btn-primary-dark" : "btn-disabled"}`}
-          disabled={!allOk}
-          onClick={onContinue}
-        >
-          Confirm all to continue
+        <button className="btn btn-primary-dark" onClick={onContinue}>
+          Looks right — continue →
         </button>
       </div>
     </div>
@@ -2599,7 +2826,7 @@ function Screen06bDraping({
 
 
 function Screen07({
-  kibbe, confirmed, setConfirmed, overrides, setOverrides, onContinue,
+  kibbe, overrides, setOverrides, onContinue,
 }: {
   kibbe: KibbeResult;
   confirmed: Record<string, boolean>;
@@ -2608,89 +2835,51 @@ function Screen07({
   setOverrides: React.Dispatch<React.SetStateAction<Record<string, string>>>;
   onContinue: () => void;
 }) {
-  const [editing, setEditing] = useState<string | null>(null);
-  const descriptorFor = (text: string, kind: "bone" | "flesh" | "line"): string | undefined => {
-    const v = text.toLowerCase();
-    if (kind === "bone") {
-      if (/delicate|petite|narrow|small/.test(v)) return "delicate";
-      if (/broad|wide|large|bold/.test(v)) return "broad";
-      return "moderate";
-    }
-    if (kind === "flesh") {
-      if (/soft|fleshy|lush|curv/.test(v)) return "soft";
-      if (/angular|lean|taut|sharp|sinewy/.test(v)) return "angular";
-      return "balanced";
-    }
-    if (/long|elongat|tall|vertical/.test(v)) return "elongated";
-    if (/short|petite|compact|broken/.test(v)) return "compact";
-    return "moderate height";
-  };
-  const buildDescriptors = (opts: string[], kind: "bone" | "flesh" | "line") => {
-    const m: Record<string, string> = {};
-    for (const o of opts) {
-      const d = descriptorFor(o, kind);
-      if (d) m[o] = d;
-    }
-    return m;
-  };
+  const [openRow, setOpenRow] = useState<string | null>(null);
   const rows = [
     {
       key: "bone",
       label: "Bone structure",
       value: overrides.bone ?? kibbe.features.boneStructure,
       options: kibbe.features.boneStructureOptions ?? [],
-      kind: "bone" as const,
     },
     {
       key: "flesh",
       label: "Body flesh",
       value: overrides.flesh ?? kibbe.features.bodyFlesh,
       options: kibbe.features.bodyFleshOptions ?? [],
-      kind: "flesh" as const,
     },
     {
       key: "line",
       label: "Vertical line",
       value: overrides.line ?? kibbe.features.verticalLine,
       options: kibbe.features.verticalLineOptions ?? [],
-      kind: "line" as const,
     },
   ];
-  const allOk = rows.every((r) => confirmed[r.key]);
   return (
     <div className="screen dark">
       <div className="eyebrow">kibbe · check my reading</div>
-      <h1 className="h1">Does this look right? Tap to correct.</h1>
+      <h1 className="h1">Does this look right?</h1>
       <div style={{ marginTop: 20 }}>
         {rows.map((r) => (
-          <CheckRow
+          <ConfirmedRow
             key={r.key}
             label={r.label}
             value={r.value}
-            confirmed={!!confirmed[r.key]}
-            editing={editing === r.key}
-            onEdit={() => setEditing(editing === r.key ? null : r.key)}
-            onToggle={() => setConfirmed((c) => ({ ...c, [r.key]: !c[r.key] }))}
-            options={editing === r.key ? r.options : undefined}
-            optionDescriptors={editing === r.key ? buildDescriptors(r.options, r.kind) : undefined}
+            translation={lookupTranslation(TR_KIBBE, r.value)}
+            open={openRow === r.key}
+            onToggleOpen={() => setOpenRow((cur) => (cur === r.key ? null : r.key))}
+            options={r.options}
             onPick={(v) => {
               setOverrides((o) => ({ ...o, [r.key]: v }));
-              setEditing(null);
-              setConfirmed((c) => ({ ...c, [r.key]: true }));
+              setOpenRow(null);
             }}
           />
         ))}
       </div>
       <div style={{ marginTop: "auto" }}>
-        <div style={{ fontSize: 12, color: "var(--color-grey)", textAlign: "center", padding: "12px 0" }}>
-          {editing ? "Re-analysing with your correction…" : "Tap any row to correct it."}
-        </div>
-        <button
-          className={`btn ${allOk ? "btn-primary-dark" : "btn-disabled"}`}
-          disabled={!allOk}
-          onClick={onContinue}
-        >
-          Confirm & find my type
+        <button className="btn btn-primary-dark" onClick={onContinue}>
+          Looks right — continue →
         </button>
       </div>
     </div>
@@ -3351,17 +3540,14 @@ function ItemDetailSheet({ item, userKibbeType, onClose, onDelete }: { item: War
         )}
         <div style={{ marginTop: 18, paddingTop: 14, borderTop: "1px solid #ececeb" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <span style={{ fontSize: 11, padding: "3px 8px", fontWeight: 700, background: item.paletteScore >= 75 ? "#f0f9d0" : "#eee", color: item.paletteScore >= 75 ? "#3a5500" : "#777" }}>
-              Palette {item.paletteScore}%
-            </span>
+            <PaletteScoreBadge score={item.paletteScore} colourHex={item.colourHex} />
           </div>
           {item.paletteNote && <div style={{ marginTop: 8, fontSize: 13, lineHeight: 1.5, color: "#333" }}>{item.paletteNote}</div>}
         </div>
         <div style={{ marginTop: 14, paddingTop: 14, borderTop: "1px solid #ececeb" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <span style={{ fontSize: 11, padding: "3px 8px", fontWeight: 700, ...kibbeBadgeStyle }}>
-              {sanitizeKibbeMatch(item.kibbeMatch)}
-            </span>
+            <KibbeFitBadge type={item.kibbeMatch} tone={tone} />
+            <span style={{ fontSize: 11, color: "#888", fontFamily: "var(--font-mono)", textTransform: "lowercase" }}>{sanitizeKibbeMatch(item.kibbeMatch)}</span>
           </div>
           {item.kibbeNote && <div style={{ marginTop: 8, fontSize: 13, lineHeight: 1.5, color: "#333" }}>{item.kibbeNote}</div>}
         </div>
@@ -3404,7 +3590,7 @@ function ItemDetailSheet({ item, userKibbeType, onClose, onDelete }: { item: War
   );
 }
 
-function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCompletedOnboarding, skipMode, onStartAnalysis, onSkipOnboarding, completionStripText }: { items: WardrobeItem[]; onAdd: () => void; userKibbeType?: string; onUpdate?: (id: string, patch: Partial<WardrobeItem>) => void; onDelete?: (id: string) => void; hasCompletedOnboarding?: boolean; skipMode?: boolean; onStartAnalysis?: () => void; onSkipOnboarding?: () => void; completionStripText?: string | null }) {
+function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCompletedOnboarding, skipMode, onStartAnalysis, onSkipOnboarding, completionStripText, hasSeenBadgeLegend, onDismissBadgeLegend, hasSeenFabPulse, onSeenFabPulse }: { items: WardrobeItem[]; onAdd: () => void; userKibbeType?: string; onUpdate?: (id: string, patch: Partial<WardrobeItem>) => void; onDelete?: (id: string) => void; hasCompletedOnboarding?: boolean; skipMode?: boolean; onStartAnalysis?: () => void; onSkipOnboarding?: () => void; completionStripText?: string | null; hasSeenBadgeLegend?: boolean; onDismissBadgeLegend?: () => void; hasSeenFabPulse?: boolean; onSeenFabPulse?: () => void }) {
   const [openItem, setOpenItem] = useState<WardrobeItem | null>(null);
   const openItemLive = openItem ? items.find((i) => i.id === openItem.id) || null : null;
   const [filter, setFilter] = useState("All");
@@ -3413,8 +3599,36 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
   const [editMode, setEditMode] = useState(false);
   const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  const [legendVisible, setLegendVisible] = useState(false);
+  const [pulseFab, setPulseFab] = useState(false);
+  const [fabToast, setFabToast] = useState(false);
   const filters = ["All", "Tops", "Bottoms", "Dresses", "One-piece", "Outerwear", "Shoes", "Accessories"];
   const FILTER_TO_CATEGORY: Record<string, string> = { Tops: "Top", Bottoms: "Bottom", Dresses: "Dress", "One-piece": "One-piece", Outerwear: "Outerwear", Shoes: "Shoes", Accessories: "Accessories" };
+
+  // One-time legend strip
+  useEffect(() => {
+    if (!hasSeenBadgeLegend && items.length > 0) {
+      setLegendVisible(true);
+      const t = setTimeout(() => { setLegendVisible(false); onDismissBadgeLegend?.(); }, 5000);
+      return () => clearTimeout(t);
+    }
+  }, [hasSeenBadgeLegend, items.length, onDismissBadgeLegend]);
+
+  // FAB one-time pulse after analysis completes
+  useEffect(() => {
+    if (!hasSeenFabPulse && hasCompletedOnboarding) {
+      setPulseFab(true);
+      const t = setTimeout(() => { setPulseFab(false); onSeenFabPulse?.(); }, 3 * 1400);
+      return () => clearTimeout(t);
+    }
+  }, [hasSeenFabPulse, hasCompletedOnboarding, onSeenFabPulse]);
+
+  // FAB toast auto-dismiss
+  useEffect(() => {
+    if (!fabToast) return;
+    const t = setTimeout(() => setFabToast(false), 4000);
+    return () => clearTimeout(t);
+  }, [fabToast]);
 
   const startLongPress = () => {
     if (!onDelete || editMode) return;
@@ -3465,14 +3679,9 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
               Done
             </button>
           ) : (
-            <>
-              <button onClick={() => searchEnabled && setSearchOpen((v) => !v)} disabled={!searchEnabled} aria-label="Search" style={{ opacity: searchEnabled ? 1 : 0.35, cursor: searchEnabled ? "pointer" : "not-allowed" }}>
-                <i className="ti ti-search" style={{ fontSize: 22 }} />
-              </button>
-              <button onClick={onAdd} disabled={addDisabled} style={{ opacity: addDisabled ? 0.35 : 1, cursor: addDisabled ? "not-allowed" : "pointer" }} aria-label={isFull ? "Wardrobe full" : !canAddItems ? "Locked until analysis" : "Add items"}>
-                <i className={`ti ${isFull || !canAddItems ? "ti-lock" : "ti-plus"}`} style={{ fontSize: 22, color: addDisabled ? "#888" : undefined }} />
-              </button>
-            </>
+            <button onClick={() => searchEnabled && setSearchOpen((v) => !v)} disabled={!searchEnabled} aria-label="Search" style={{ opacity: searchEnabled ? 1 : 0.35, cursor: searchEnabled ? "pointer" : "not-allowed" }}>
+              <i className="ti ti-search" style={{ fontSize: 22 }} />
+            </button>
           )}
         </div>
       </div>
@@ -3587,6 +3796,21 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
               </button>
             ))}
           </div>
+          {legendVisible && (
+            <div
+              onClick={() => { setLegendVisible(false); onDismissBadgeLegend?.(); }}
+              style={{ marginTop: 8, marginLeft: -20, marginRight: -20, height: 24, padding: "0 10px", background: "#F0F0EA", display: "flex", alignItems: "center", gap: 16, fontFamily: "var(--font-main)", fontSize: 11, color: "#888", cursor: "pointer" }}
+            >
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+                <span style={{ width: 7, height: 7, borderRadius: "50%", background: "#C19A6B", display: "inline-block" }} />
+                = colour match
+              </span>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+                <span style={{ color: "#3A5200", display: "inline-flex" }}><KibbeSilhouette type={userKibbeType || "Classic"} width={9} height={12} /></span>
+                = body type fit
+              </span>
+            </div>
+          )}
           {isFull && (
             <div style={{ marginTop: 10, paddingTop: 10, borderTop: "1px solid #E8E8E2", fontFamily: "'Space Mono', monospace", fontSize: 11, color: "#888", textAlign: "center" }}>
               You've reached the 10 item limit for the beta.
@@ -3640,6 +3864,51 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
           onClose={() => setOpenItem(null)}
           onDelete={onDelete ? () => onDelete(openItemLive.id) : undefined}
         />
+      )}
+
+      {/* Floating Action Button */}
+      <button
+        onClick={(e) => {
+          e.stopPropagation();
+          if (addDisabled) {
+            if (!isFull) setFabToast(true);
+            return;
+          }
+          onAdd();
+        }}
+        aria-label={isFull ? "Wardrobe full" : addDisabled ? "Locked until analysis" : "Add items"}
+        style={{
+          position: "fixed",
+          bottom: 80,
+          right: 16,
+          width: 52,
+          height: 52,
+          borderRadius: "50%",
+          background: addDisabled ? "#D0D0C8" : "#C8E600",
+          color: addDisabled ? "#888" : "#0D0D0D",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          zIndex: 1000,
+          boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
+          padding: 0,
+          animation: pulseFab ? "fabPulse 1.4s ease-out 3" : undefined,
+        }}
+      >
+        <i className={`ti ${isFull ? "ti-lock" : "ti-plus"}`} style={{ fontSize: 22, color: addDisabled ? "#888" : "#0D0D0D" }} />
+      </button>
+
+      {fabToast && (
+        <div
+          role="status"
+          style={{ position: "fixed", right: 16, bottom: 140, zIndex: 1001, background: "#1A1A1A", color: "#F0F0EB", padding: 12, maxWidth: 280, fontFamily: "var(--font-main)", fontSize: 11, lineHeight: 1.4, boxShadow: "0 4px 12px rgba(0,0,0,0.3)" }}
+        >
+          <div style={{ marginBottom: 8 }}>Complete your analysis to score items — or add without scores.</div>
+          <div style={{ display: "flex", gap: 6 }}>
+            <button onClick={(e) => { e.stopPropagation(); setFabToast(false); onStartAnalysis?.(); }} style={{ flex: 1, background: "#C8E600", color: "#0D0D0D", padding: "6px 8px", fontWeight: 700, fontSize: 10, textTransform: "uppercase", letterSpacing: "0.06em" }}>Start analysis</button>
+            <button onClick={(e) => { e.stopPropagation(); setFabToast(false); onSkipOnboarding?.(); onAdd(); }} style={{ flex: 1, background: "transparent", color: "#F0F0EB", border: "1px solid #444", padding: "6px 8px", fontWeight: 700, fontSize: 10, textTransform: "uppercase", letterSpacing: "0.06em" }}>Add anyway</button>
+          </div>
+        </div>
       )}
     </div>
   );
@@ -3841,18 +4110,8 @@ function ItemCard({ item, onRemove, userKibbeType, onCategoryChange, onRefresh, 
             </select>
           </span>
         ) : null}
-        <span style={{
-          fontSize: 10,
-          padding: "2px 6px",
-          background: item.paletteScore >= 75 ? "#f0f9d0" : "#eee",
-          color: item.paletteScore >= 75 ? "#3a5500" : "#777",
-          fontWeight: 700,
-        }}>
-          {item.paletteScore}%
-        </span>
-        <span style={{ fontSize: 10, padding: "2px 6px", fontWeight: 700, ...kibbeBadgeStyle }}>
-          {sanitizeKibbeMatch(item.kibbeMatch)}
-        </span>
+        <PaletteScoreBadge score={item.paletteScore} colourHex={item.colourHex} />
+        <KibbeFitBadge type={item.kibbeMatch} tone={tone} />
       </div>
     </div>
   );

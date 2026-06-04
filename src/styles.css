@@ -305,3 +305,9 @@ textarea {
   0%, 100% { opacity: 1; transform: scale(1); }
   50% { opacity: 0.5; transform: scale(1.15); }
 }
+
+@keyframes fabPulse {
+  0% { box-shadow: 0 0 0 0 rgba(200, 230, 0, 0.5); }
+  70% { box-shadow: 0 0 0 14px rgba(200, 230, 0, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(200, 230, 0, 0); }
+}
