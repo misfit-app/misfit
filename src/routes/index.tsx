@@ -3601,7 +3601,7 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
   const searchRef = useRef<HTMLInputElement>(null);
   const [legendVisible, setLegendVisible] = useState(false);
   const [pulseFab, setPulseFab] = useState(false);
-  const [fabToast, setFabToast] = useState(false);
+  
   const filters = ["All", "Tops", "Bottoms", "Dresses", "One-piece", "Outerwear", "Shoes", "Accessories"];
   const FILTER_TO_CATEGORY: Record<string, string> = { Tops: "Top", Bottoms: "Bottom", Dresses: "Dress", "One-piece": "One-piece", Outerwear: "Outerwear", Shoes: "Shoes", Accessories: "Accessories" };
 
@@ -3623,12 +3623,6 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
     }
   }, [hasSeenFabPulse, hasCompletedOnboarding, onSeenFabPulse]);
 
-  // FAB toast auto-dismiss
-  useEffect(() => {
-    if (!fabToast) return;
-    const t = setTimeout(() => setFabToast(false), 4000);
-    return () => clearTimeout(t);
-  }, [fabToast]);
 
   const startLongPress = () => {
     if (!onDelete || editMode) return;
@@ -3679,9 +3673,33 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
               Done
             </button>
           ) : (
-            <button onClick={() => searchEnabled && setSearchOpen((v) => !v)} disabled={!searchEnabled} aria-label="Search" style={{ opacity: searchEnabled ? 1 : 0.35, cursor: searchEnabled ? "pointer" : "not-allowed" }}>
-              <i className="ti ti-search" style={{ fontSize: 22 }} />
-            </button>
+            <>
+              <button onClick={() => searchEnabled && setSearchOpen((v) => !v)} disabled={!searchEnabled} aria-label="Search" style={{ opacity: searchEnabled ? 1 : 0.35, cursor: searchEnabled ? "pointer" : "not-allowed" }}>
+                <i className="ti ti-search" style={{ fontSize: 22 }} />
+              </button>
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onAdd();
+                }}
+                aria-label="Add items"
+                style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: "50%",
+                  background: "#C8E600",
+                  color: "#0D0D0D",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  boxShadow: "0 2px 8px rgba(0,0,0,0.12)",
+                  padding: 0,
+                  animation: pulseFab ? "fabPulse 1.4s ease-out 3" : undefined,
+                }}
+              >
+                <i className="ti ti-plus" style={{ fontSize: 20, color: "#0D0D0D" }} />
+              </button>
+            </>
           )}
         </div>
       </div>
@@ -3866,46 +3884,6 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
         />
       )}
 
-      {/* Floating Action Button — always visible, always navigates to add screen */}
-      <button
-        onClick={(e) => {
-          e.stopPropagation();
-          onAdd();
-        }}
-        aria-label="Add items"
-        style={{
-          position: "fixed",
-          bottom: 80,
-          right: 16,
-          width: 52,
-          height: 52,
-          borderRadius: "50%",
-          background: "#C8E600",
-          color: "#0D0D0D",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          zIndex: 1000,
-          boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
-          padding: 0,
-          animation: pulseFab ? "fabPulse 1.4s ease-out 3" : undefined,
-        }}
-      >
-        <i className="ti ti-plus" style={{ fontSize: 22, color: "#0D0D0D" }} />
-      </button>
-
-      {fabToast && (
-        <div
-          role="status"
-          style={{ position: "fixed", right: 16, bottom: 140, zIndex: 1001, background: "#1A1A1A", color: "#F0F0EB", padding: 12, maxWidth: 280, fontFamily: "var(--font-main)", fontSize: 11, lineHeight: 1.4, boxShadow: "0 4px 12px rgba(0,0,0,0.3)" }}
-        >
-          <div style={{ marginBottom: 8 }}>Complete your analysis to score items — or add without scores.</div>
-          <div style={{ display: "flex", gap: 6 }}>
-            <button onClick={(e) => { e.stopPropagation(); setFabToast(false); onStartAnalysis?.(); }} style={{ flex: 1, background: "#C8E600", color: "#0D0D0D", padding: "6px 8px", fontWeight: 700, fontSize: 10, textTransform: "uppercase", letterSpacing: "0.06em" }}>Start analysis</button>
-            <button onClick={(e) => { e.stopPropagation(); setFabToast(false); onSkipOnboarding?.(); onAdd(); }} style={{ flex: 1, background: "transparent", color: "#F0F0EB", border: "1px solid #444", padding: "6px 8px", fontWeight: 700, fontSize: 10, textTransform: "uppercase", letterSpacing: "0.06em" }}>Add anyway</button>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
