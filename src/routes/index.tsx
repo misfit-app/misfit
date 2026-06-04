@@ -593,6 +593,8 @@ function App() {
   // Confirmation states for screens 06/07
   const [colourConfirmed, setColourConfirmed] = useState<Record<string, boolean>>({});
   const [kibbeConfirmed, setKibbeConfirmed] = useState<Record<string, boolean>>({});
+  const [hasSeenBadgeLegend, setHasSeenBadgeLegend] = useState(false);
+  const [hasSeenFabPulse, setHasSeenFabPulse] = useState(false);
   // Per-row overrides chosen by the user
   const [colourOverrides, setColourOverrides] = useState<Record<string, string>>({});
   const [kibbeOverrides, setKibbeOverrides] = useState<Record<string, string>>({});
