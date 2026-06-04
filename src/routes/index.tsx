@@ -3608,43 +3608,65 @@ function Screen08({
   );
 }
 
-function Screen09({ meaning, onContinue, hideCta = false }: { meaning: StyleMeaning; onContinue: () => void; hideCta?: boolean }) {
-  const seasonPalette = paletteSectionsForSeason(meaning.finalSeason, meaning.palette);
+function Screen09({ meaning, kibbe, onContinue, hideCta = false }: { meaning: StyleMeaning; kibbe?: KibbeResult | null; onContinue: () => void; hideCta?: boolean }) {
+  const typeName = kibbe?.type || meaning.finalType || "";
+  const known = typeName ? (KIBBE_KNOWN[sanitizeKibbeMatch(typeName)] ?? []) : [];
+  const whatThisMeans = (meaning.narrative || meaning.kibbeDescription || meaning.headline || "").trim();
 
   return (
-    <div className="screen" style={{ padding: 0 }}>
-      <div style={{ background: "var(--color-dark)", color: "#fff", padding: "28px 20px 36px" }}>
-        <div className="eyebrow">your style story</div>
-        <div className="serif-italic" style={{ fontSize: 26, lineHeight: 1.25, marginTop: 14 }}>
-          “{meaning.headline}”
+    <div className="screen" style={{ padding: 0, background: "#fff" }}>
+      <div style={{ background: "var(--color-dark)", color: "#fff", padding: "28px 20px 28px" }}>
+        <div className="eyebrow">what does it mean</div>
+        <div className="serif-italic" style={{ fontSize: 28, lineHeight: 1.15, marginTop: 12, color: "#fff" }}>
+          {typeName || meaning.headline}
         </div>
-        {seasonPalette.hero.length > 0 && (
-          <div style={{ marginTop: 18, display: "flex", flexDirection: "column", gap: 8 }}>
-            <PaletteRow label="Hero" colours={seasonPalette.hero} size={20} gap={6} />
-            <PaletteRow label="Base" colours={seasonPalette.neutrals} size={20} gap={6} opacity={0.85} />
-          </div>
+        {typeName && kibbe?.confidence && (
+          <div style={{ marginTop: 10 }}><ConfBadge c={kibbe.confidence} /></div>
         )}
       </div>
-      <div style={{ padding: 22, flex: 1 }}>
-        <div className="eyebrow light">Wear more of</div>
-        <div style={{ marginTop: 12 }}>
+
+      <div style={{ padding: "20px 22px 8px" }}>
+        <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#888", textTransform: "uppercase", letterSpacing: "0.1em" }}>What this means</div>
+        <div style={{ marginTop: 10, fontFamily: "var(--font-main)", fontSize: 13, color: "#0D0D0D", lineHeight: 1.6 }}>
+          {whatThisMeans}
+        </div>
+      </div>
+
+      <div style={{ height: 1, background: "#E8E8E2", margin: "16px 22px" }} />
+
+      <div style={{ padding: "0 22px" }}>
+        <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#3A5200", textTransform: "uppercase", letterSpacing: "0.1em" }}>Wear more</div>
+        <div style={{ marginTop: 10, display: "flex", flexWrap: "wrap", gap: 6 }}>
           {meaning.wearMore.map((w, i) => (
-            <div key={i} style={{ display: "flex", gap: 12, alignItems: "flex-start", marginBottom: 12 }}>
-              <i className="ti ti-check" style={{ color: "#3a8a00", fontSize: 18, marginTop: 2 }} />
-              <div>{w}</div>
-            </div>
+            <span key={i} style={{ background: "#F0F9D0", color: "#3A5200", fontFamily: "var(--font-main)", fontSize: 12, padding: "5px 10px", borderRadius: 999, lineHeight: 1.3 }}>{w}</span>
           ))}
         </div>
-        <div className="eyebrow light" style={{ marginTop: 22 }}>Avoid</div>
-        <div style={{ marginTop: 12 }}>
+
+        <div style={{ marginTop: 18, fontFamily: "var(--font-mono)", fontSize: 11, color: "#888", textTransform: "uppercase", letterSpacing: "0.1em" }}>Avoid</div>
+        <div style={{ marginTop: 10, display: "flex", flexWrap: "wrap", gap: 6 }}>
           {meaning.avoid.map((w, i) => (
-            <div key={i} style={{ display: "flex", gap: 12, alignItems: "flex-start", marginBottom: 12 }}>
-              <i className="ti ti-minus" style={{ color: "#888", fontSize: 18, marginTop: 2 }} />
-              <div>{w}</div>
-            </div>
+            <span key={i} style={{ background: "#F5F5F5", color: "#888", fontFamily: "var(--font-main)", fontSize: 12, padding: "5px 10px", borderRadius: 999, lineHeight: 1.3 }}>{w}</span>
           ))}
         </div>
       </div>
+
+      {known.length > 0 && (
+        <>
+          <div style={{ height: 1, background: "#E8E8E2", margin: "20px 22px 16px" }} />
+          <div style={{ padding: "0 22px 16px" }}>
+            <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#888", textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 10 }}>Known examples</div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+              {known.slice(0, 4).map((n) => (
+                <div key={n} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <span style={{ width: 4, height: 4, borderRadius: "50%", background: "#C8E600", flexShrink: 0 }} />
+                  <span style={{ fontFamily: "var(--font-main)", fontSize: 13, fontWeight: 500, fontStyle: "italic", color: "#0D0D0D" }}>{n}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
+
       {!hideCta && (
         <div style={{ padding: 20 }}>
           <button className="btn btn-primary-light" onClick={onContinue}>Continue</button>
@@ -3653,6 +3675,7 @@ function Screen09({ meaning, onContinue, hideCta = false }: { meaning: StyleMean
     </div>
   );
 }
+
 
 let lastResultsTab: "results" | "meaning" = "results";
 
