@@ -2018,7 +2018,7 @@ function BlockUpload(props: {
               whiteSpace: "nowrap",
             }}
           >
-            ✏️ I already know it
+            I know it
           </button>
         </div>
       </div>
