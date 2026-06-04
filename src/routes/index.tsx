@@ -1225,7 +1225,7 @@ function App() {
       content = <ScreenMeaningLoading hasMeaning={!!meaning} loading={meaningLoading} error={meaningError} onRetry={retryMeaning} onSkip={() => { if (hasCompletedOnboarding) { setNavTab("results"); goto("results"); } else if (colour && kibbe) { goto("08"); } else { goto("01"); } }} onContinue={() => { if (hasCompletedOnboarding) { setNavTab("results"); goto("results"); } else if (colour && kibbe) { goto("08"); } else { goto("01"); } }} />;
       break;
     case "09":
-      content = meaning ? <Screen09 meaning={meaning} onContinue={() => goto("10")} /> : <ScreenMeaningLoading hasMeaning={!!meaning} loading={meaningLoading} error={meaningError} onRetry={retryMeaning} onSkip={() => goto(hasCompletedOnboarding ? "results" : "08")} onContinue={() => goto(hasCompletedOnboarding ? "results" : "08")} />;
+      content = meaning ? <Screen09 meaning={meaning} kibbe={kibbe} onContinue={() => goto("10")} /> : <ScreenMeaningLoading hasMeaning={!!meaning} loading={meaningLoading} error={meaningError} onRetry={retryMeaning} onSkip={() => goto(hasCompletedOnboarding ? "results" : "08")} onContinue={() => goto(hasCompletedOnboarding ? "results" : "08")} />;
       break;
     case "10": content = <Screen10 onContinue={() => { setHasCompletedOnboarding(true); setSkipMode(false); setShowAnalysisCompleteStrip(true); goto("11"); }} />; break;
     case "11":
