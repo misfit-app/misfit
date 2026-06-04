@@ -4089,18 +4089,8 @@ function ItemCard({ item, onRemove, userKibbeType, onCategoryChange, onRefresh, 
             </select>
           </span>
         ) : null}
-        <span style={{
-          fontSize: 10,
-          padding: "2px 6px",
-          background: item.paletteScore >= 75 ? "#f0f9d0" : "#eee",
-          color: item.paletteScore >= 75 ? "#3a5500" : "#777",
-          fontWeight: 700,
-        }}>
-          {item.paletteScore}%
-        </span>
-        <span style={{ fontSize: 10, padding: "2px 6px", fontWeight: 700, ...kibbeBadgeStyle }}>
-          {sanitizeKibbeMatch(item.kibbeMatch)}
-        </span>
+        <PaletteScoreBadge score={item.paletteScore} colourHex={item.colourHex} />
+        <KibbeFitBadge type={item.kibbeMatch} tone={tone} />
       </div>
     </div>
   );
