@@ -3623,12 +3623,6 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
     }
   }, [hasSeenFabPulse, hasCompletedOnboarding, onSeenFabPulse]);
 
-  // FAB toast auto-dismiss
-  useEffect(() => {
-    if (!fabToast) return;
-    const t = setTimeout(() => setFabToast(false), 4000);
-    return () => clearTimeout(t);
-  }, [fabToast]);
 
   const startLongPress = () => {
     if (!onDelete || editMode) return;
