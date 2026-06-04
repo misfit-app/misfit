@@ -3511,7 +3511,20 @@ function Screen08({
           <div style={{ marginTop: 14, fontSize: 11, color: "#ddd", lineHeight: 1.5, overflow: "hidden" }}>
             {fallbackDesc(meaning?.kibbeDescription, kibbe.features.overallImpression, "kibbe")}
           </div>
-          {meaning?.kibbeKeywords && <KeywordPills items={meaning.kibbeKeywords} dark />}
+          {(() => {
+            const known = KIBBE_KNOWN[sanitizeKibbeMatch(kibbe.type)] ?? [];
+            if (!known.length) return null;
+            return (
+              <div style={{ marginTop: 16 }}>
+                <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "#aaa", textTransform: "uppercase", letterSpacing: "0.1em" }}>Known examples</div>
+                <div style={{ marginTop: 6, display: "flex", flexDirection: "column", gap: 1 }}>
+                  {known.slice(0, 4).map((n) => (
+                    <div key={n} style={{ fontFamily: "var(--font-main)", fontStyle: "italic", fontSize: 11, color: "#bbb", lineHeight: 1.8 }}>{n}</div>
+                  ))}
+                </div>
+              </div>
+            );
+          })()}
         </div>
         <div style={{ width: "50%", flexShrink: 0, flexGrow: 0, overflow: "hidden", background: "#fff", padding: 20, minHeight: "100%" }}>
           <div className="eyebrow light">Colour</div>
