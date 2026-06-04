@@ -3627,14 +3627,9 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
               Done
             </button>
           ) : (
-            <>
-              <button onClick={() => searchEnabled && setSearchOpen((v) => !v)} disabled={!searchEnabled} aria-label="Search" style={{ opacity: searchEnabled ? 1 : 0.35, cursor: searchEnabled ? "pointer" : "not-allowed" }}>
-                <i className="ti ti-search" style={{ fontSize: 22 }} />
-              </button>
-              <button onClick={onAdd} disabled={addDisabled} style={{ opacity: addDisabled ? 0.35 : 1, cursor: addDisabled ? "not-allowed" : "pointer" }} aria-label={isFull ? "Wardrobe full" : !canAddItems ? "Locked until analysis" : "Add items"}>
-                <i className={`ti ${isFull || !canAddItems ? "ti-lock" : "ti-plus"}`} style={{ fontSize: 22, color: addDisabled ? "#888" : undefined }} />
-              </button>
-            </>
+            <button onClick={() => searchEnabled && setSearchOpen((v) => !v)} disabled={!searchEnabled} aria-label="Search" style={{ opacity: searchEnabled ? 1 : 0.35, cursor: searchEnabled ? "pointer" : "not-allowed" }}>
+              <i className="ti ti-search" style={{ fontSize: 22 }} />
+            </button>
           )}
         </div>
       </div>
