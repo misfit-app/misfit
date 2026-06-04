@@ -3673,31 +3673,33 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
               Done
             </button>
           ) : (
-            <button onClick={() => searchEnabled && setSearchOpen((v) => !v)} disabled={!searchEnabled} aria-label="Search" style={{ opacity: searchEnabled ? 1 : 0.35, cursor: searchEnabled ? "pointer" : "not-allowed" }}>
-              <i className="ti ti-search" style={{ fontSize: 22 }} />
-            </button>
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                onAdd();
-              }}
-              aria-label="Add items"
-              style={{
-                width: 40,
-                height: 40,
-                borderRadius: "50%",
-                background: "#C8E600",
-                color: "#0D0D0D",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                boxShadow: "0 2px 8px rgba(0,0,0,0.12)",
-                padding: 0,
-                animation: pulseFab ? "fabPulse 1.4s ease-out 3" : undefined,
-              }}
-            >
-              <i className="ti ti-plus" style={{ fontSize: 20, color: "#0D0D0D" }} />
-            </button>
+            <>
+              <button onClick={() => searchEnabled && setSearchOpen((v) => !v)} disabled={!searchEnabled} aria-label="Search" style={{ opacity: searchEnabled ? 1 : 0.35, cursor: searchEnabled ? "pointer" : "not-allowed" }}>
+                <i className="ti ti-search" style={{ fontSize: 22 }} />
+              </button>
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onAdd();
+                }}
+                aria-label="Add items"
+                style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: "50%",
+                  background: "#C8E600",
+                  color: "#0D0D0D",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  boxShadow: "0 2px 8px rgba(0,0,0,0.12)",
+                  padding: 0,
+                  animation: pulseFab ? "fabPulse 1.4s ease-out 3" : undefined,
+                }}
+              >
+                <i className="ti ti-plus" style={{ fontSize: 20, color: "#0D0D0D" }} />
+              </button>
+            </>
           )}
         </div>
       </div>
