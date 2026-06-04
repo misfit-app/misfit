@@ -480,47 +480,65 @@ async function callClaude<T>(payload: {
   return JSON.parse(text) as T;
 }
 
-function fileToBase64(file: File): Promise<{ data: string; mime: string; url: string }> {
+function readFileDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(reader.error);
-    reader.onload = () => {
-      const result = reader.result as string;
-      const data = result.split(",")[1] || "";
-      resolve({ data, mime: file.type || "image/jpeg", url: result });
-    };
+    reader.onload = () => resolve(reader.result as string);
     reader.readAsDataURL(file);
   });
 }
 
-// For flat-lay: keep full resolution, but cap longest side at 2000px so we
-// don't hit API payload limits. Uses bicubic-quality canvas downscale.
-async function fileToBase64Flatlay(
+// Compress on the client before any API call: cap width at maxWidth, encode
+// as JPEG at the given quality. Never upscales. Falls back to the original
+// data URL if a canvas isn't available (SSR) or the image is already small.
+async function compressImage(
   file: File,
+  maxWidth = 1024,
+  quality = 0.85,
 ): Promise<{ data: string; mime: string; url: string }> {
-  const original = await fileToBase64(file);
-  if (typeof window === "undefined") return original;
+  const originalUrl = await readFileDataUrl(file);
+  const passthrough = () => ({
+    data: originalUrl.split(",")[1] || "",
+    mime: file.type || "image/jpeg",
+    url: originalUrl,
+  });
+  if (typeof window === "undefined" || typeof document === "undefined") {
+    return passthrough();
+  }
   const img = await new Promise<HTMLImageElement>((resolve, reject) => {
     const i = new Image();
     i.onload = () => resolve(i);
     i.onerror = () => reject(new Error("Could not load image"));
-    i.src = original.url;
+    i.src = originalUrl;
   });
-  const longest = Math.max(img.naturalWidth, img.naturalHeight);
-  if (longest <= 2000) return original;
-  const scale = 2000 / longest;
-  const w = Math.round(img.naturalWidth * scale);
-  const h = Math.round(img.naturalHeight * scale);
+  let width = img.naturalWidth;
+  let height = img.naturalHeight;
+  if (width > maxWidth) {
+    height = Math.round((height * maxWidth) / width);
+    width = maxWidth;
+  }
   const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
+  canvas.width = width;
+  canvas.height = height;
   const ctx = canvas.getContext("2d");
-  if (!ctx) return original;
+  if (!ctx) return passthrough();
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(img, 0, 0, w, h);
-  const url = canvas.toDataURL("image/jpeg", 0.95);
+  ctx.drawImage(img, 0, 0, width, height);
+  const url = canvas.toDataURL("image/jpeg", quality);
   return { data: url.split(",")[1] || "", mime: "image/jpeg", url };
+}
+
+// All upload entry points (selfie, full body, flat-lay, single item, photo
+// of yourself) route through these helpers. Both compress to keep payloads
+// small and uploads reliable.
+function fileToBase64(file: File) {
+  return compressImage(file, 1024, 0.85);
+}
+
+function fileToBase64Flatlay(file: File) {
+  return compressImage(file, 1024, 0.85);
 }
 
 // ──────────────────────────────────────────────────────────────────────────
