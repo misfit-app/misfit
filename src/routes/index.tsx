@@ -3216,6 +3216,14 @@ function paletteForSeason(name: string | null | undefined, fallback: string[] = 
   return fallback;
 }
 
+function lightestHex(hexes: string[]): string {
+  const sum = (hex: string) => {
+    const n = parseInt(hex.slice(1), 16);
+    return ((n >> 16) & 255) + ((n >> 8) & 255) + (n & 255);
+  };
+  return hexes.reduce((a, b) => (sum(a) > sum(b) ? a : b));
+}
+
 function abbrSeason(name: string): string {
   if (!name) return "";
   return name
