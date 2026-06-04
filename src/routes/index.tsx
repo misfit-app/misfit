@@ -246,6 +246,166 @@ function kibbeMatchTone(userType: string | undefined, itemMatch: string): "match
   return "conflict";
 }
 
+// Translations used by Screen 06/07 confirmation rows
+const TR_SKIN: Record<string, string> = {
+  "warm": "golden, peachy cast",
+  "neutral-warm": "leans warm, not fully",
+  "neutral warm": "leans warm, not fully",
+  "neutral-cool": "leans cool, not fully",
+  "neutral cool": "leans cool, not fully",
+  "neutral": "no clear cast",
+  "cool": "pink, blue cast",
+  "olive": "yellow-green cast",
+};
+const TR_EYE: Record<string, string> = {
+  "blue-grey": "cool, soft blue",
+  "blue grey": "cool, soft blue",
+  "grey-green": "cool with green fleck",
+  "grey green": "cool with green fleck",
+  "hazel": "warm mix of green-brown",
+  "light brown": "warm, medium depth",
+  "medium brown": "warm mid-tone",
+  "dark brown": "deep, rich brown",
+  "black-brown": "near-black depth",
+  "black brown": "near-black depth",
+  "blue": "clear blue iris",
+  "grey": "no colour, neutral",
+  "gray": "no colour, neutral",
+};
+const TR_HAIR: Record<string, string> = {
+  "light blonde": "cool or warm pale",
+  "dark blonde": "warm golden tone",
+  "light brown": "warm mid tone",
+  "medium brown": "classic warm brown",
+  "dark brown": "deep warm-cool",
+  "black": "high depth, cool",
+  "red": "warm, vivid tone",
+  "auburn": "warm red-brown",
+};
+const TR_KIBBE: Record<string, string> = {
+  "moderate balanced": "even, neither extreme",
+  "delicate fine": "small, narrow frame",
+  "broad strong": "wide, substantial frame",
+  "soft with gentle": "rounded, soft tissue",
+  "angular and minimal": "lean, little softness",
+  "lush and rounded": "full, very soft flesh",
+  "petite compact": "short, compact frame",
+  "moderate vertical": "average height range",
+  "elongated vertical": "long, tall frame",
+};
+function lookupTranslation(table: Record<string, string>, v: string): string | undefined {
+  const lc = (v || "").toLowerCase();
+  let best: string | undefined;
+  let bestLen = 0;
+  for (const k of Object.keys(table)) {
+    const k2 = k.toLowerCase();
+    if (lc.includes(k2) && k2.length > bestLen) {
+      best = table[k];
+      bestLen = k2.length;
+    }
+  }
+  return best;
+}
+
+// Kibbe type → abbreviation map for badges
+const KIBBE_ABBR: Record<string, string> = {
+  "Dramatic": "DR",
+  "Soft Dramatic": "SD",
+  "Flamboyant Natural": "FN",
+  "Natural": "N",
+  "Soft Natural": "SN",
+  "Dramatic Classic": "DC",
+  "Classic": "C",
+  "Soft Classic": "SC",
+  "Theatrical Romantic": "TR",
+  "Romantic": "R",
+  "Flamboyant Gamine": "FG",
+  "Gamine": "G",
+  "Soft Gamine": "SG",
+};
+// Kibbe type → silhouette family
+const KIBBE_FAMILY: Record<string, "romantic" | "dramatic" | "natural" | "classic" | "gamine"> = {
+  "Romantic": "romantic",
+  "Theatrical Romantic": "romantic",
+  "Soft Gamine": "romantic",
+  "Dramatic": "dramatic",
+  "Soft Dramatic": "dramatic",
+  "Natural": "natural",
+  "Soft Natural": "natural",
+  "Flamboyant Natural": "natural",
+  "Classic": "classic",
+  "Soft Classic": "classic",
+  "Dramatic Classic": "classic",
+  "Gamine": "gamine",
+  "Flamboyant Gamine": "gamine",
+};
+function KibbeSilhouette({ type, width = 10, height = 14 }: { type?: string; width?: number; height?: number }) {
+  const fam = (type && KIBBE_FAMILY[sanitizeKibbeMatch(type)]) || "classic";
+  return (
+    <svg width={width} height={height} viewBox="0 0 20 28" style={{ display: "inline-block", verticalAlign: "middle", flexShrink: 0 }} aria-hidden>
+      {fam === "romantic" && (
+        <>
+          <path d="M6,2 C6,1 14,1 14,2 L16,4 C17,5 17,7 16,8 L14,9 C14,11 13,13 12,15 Q10,16 10,16 Q10,16 8,15 C7,13 6,11 6,9 L4,8 C3,7 3,5 4,4 Z" fill="currentColor" />
+          <path d="M8,15 Q6,18 6,21 Q6,24 8,25 Q10,26 10,26 Q10,26 12,25 Q14,24 14,21 Q14,18 12,15 Q10,16 10,16 Q10,16 8,15Z" fill="currentColor" />
+        </>
+      )}
+      {fam === "dramatic" && (
+        <path d="M5,2 C5,1 15,1 15,2 L17,4 C18,5 17,7 16,8 L14,9 L14,20 L12,21 L10,21 L8,21 L6,20 L6,9 L4,8 C3,7 2,5 3,4 Z" fill="currentColor" />
+      )}
+      {fam === "natural" && (
+        <path d="M4,2 C4,1 16,1 16,2 L18,4 C19,5 19,7 18,8 L16,9 C16,13 15,17 15,20 Q13,22 10,22 Q7,22 5,20 C5,17 4,13 4,9 L2,8 C1,7 1,5 2,4 Z" fill="currentColor" />
+      )}
+      {fam === "classic" && (
+        <path d="M5,2 C5,1 15,1 15,2 L17,4 C18,5 18,7 17,8 L15,9 C15,12 14,16 13,19 Q11,21 10,21 Q9,21 7,19 C6,16 5,12 5,9 L3,8 C2,7 2,5 3,4 Z" fill="currentColor" />
+      )}
+      {fam === "gamine" && (
+        <path d="M6,2 C6,1 14,1 14,2 L16,4 C16,5 16,7 15,8 L13,9 L13,19 L11,20 L10,20 L9,20 L7,19 L7,9 L5,8 C4,7 4,5 4,4 Z" fill="currentColor" />
+      )}
+    </svg>
+  );
+}
+function kibbeAbbr(type?: string): string {
+  if (!type) return "—";
+  const s = sanitizeKibbeMatch(type);
+  return KIBBE_ABBR[s] || s.slice(0, 2).toUpperCase();
+}
+
+// Score → palette badge palette (light theme — for wardrobe cards)
+function paletteBadgeColours(score: number): { bg: string; fg: string } {
+  if (score >= 75) return { bg: "#F0F9D0", fg: "#3A5200" };
+  if (score >= 40) return { bg: "#FFF3C0", fg: "#7A5500" };
+  return { bg: "#F5F5F5", fg: "#888" };
+}
+function kibbeBadgeColours(tone: "match" | "adjacent" | "conflict"): { bg: string; fg: string } {
+  if (tone === "match") return { bg: "#F0F9D0", fg: "#3A5200" };
+  if (tone === "adjacent") return { bg: "#FFF3C0", fg: "#7A5500" };
+  return { bg: "#F5F5F5", fg: "#888" };
+}
+function PaletteScoreBadge({ score, colourHex, scoring }: { score: number; colourHex?: string; scoring?: boolean }) {
+  if (scoring) {
+    return <span style={{ fontSize: 10, padding: "2px 6px", background: "#eee", color: "#888", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 5 }}>Scoring…</span>;
+  }
+  const { bg, fg } = paletteBadgeColours(score);
+  return (
+    <span style={{ fontSize: 10, padding: "2px 6px", background: bg, color: fg, fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 5 }}>
+      <span style={{ width: 7, height: 7, borderRadius: "50%", background: colourHex || "#ccc", border: "1px solid rgba(0,0,0,0.12)", flexShrink: 0, display: "inline-block" }} />
+      {score}%
+    </span>
+  );
+}
+function KibbeFitBadge({ type, tone, scoring }: { type: string; tone: "match" | "adjacent" | "conflict"; scoring?: boolean }) {
+  if (scoring) {
+    return <span style={{ fontSize: 10, padding: "2px 6px", background: "#eee", color: "#888", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 5 }}>…</span>;
+  }
+  const { bg, fg } = kibbeBadgeColours(tone);
+  return (
+    <span style={{ fontSize: 10, padding: "2px 6px", background: bg, color: fg, fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 5 }}>
+      <span style={{ color: fg, display: "inline-flex" }}><KibbeSilhouette type={type} /></span>
+      {kibbeAbbr(type)}
+    </span>
+  );
+}
+
 const STRICT_SCORING_PROMPT = `You are a strict and honest colour season and Kibbe analyst. Score each wardrobe item critically against the user's specific season, and identify which Kibbe type the item itself naturally represents. Do not default to high scores — most wardrobes contain items that don't work well. Use this scoring guide:
 
 Palette score (against the user's season):
