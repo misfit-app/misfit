@@ -3575,8 +3575,36 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
   const [editMode, setEditMode] = useState(false);
   const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  const [legendVisible, setLegendVisible] = useState(false);
+  const [pulseFab, setPulseFab] = useState(false);
+  const [fabToast, setFabToast] = useState(false);
   const filters = ["All", "Tops", "Bottoms", "Dresses", "One-piece", "Outerwear", "Shoes", "Accessories"];
   const FILTER_TO_CATEGORY: Record<string, string> = { Tops: "Top", Bottoms: "Bottom", Dresses: "Dress", "One-piece": "One-piece", Outerwear: "Outerwear", Shoes: "Shoes", Accessories: "Accessories" };
+
+  // One-time legend strip
+  useEffect(() => {
+    if (!hasSeenBadgeLegend && items.length > 0) {
+      setLegendVisible(true);
+      const t = setTimeout(() => { setLegendVisible(false); onDismissBadgeLegend?.(); }, 5000);
+      return () => clearTimeout(t);
+    }
+  }, [hasSeenBadgeLegend, items.length, onDismissBadgeLegend]);
+
+  // FAB one-time pulse after analysis completes
+  useEffect(() => {
+    if (!hasSeenFabPulse && hasCompletedOnboarding) {
+      setPulseFab(true);
+      const t = setTimeout(() => { setPulseFab(false); onSeenFabPulse?.(); }, 3 * 1400);
+      return () => clearTimeout(t);
+    }
+  }, [hasSeenFabPulse, hasCompletedOnboarding, onSeenFabPulse]);
+
+  // FAB toast auto-dismiss
+  useEffect(() => {
+    if (!fabToast) return;
+    const t = setTimeout(() => setFabToast(false), 4000);
+    return () => clearTimeout(t);
+  }, [fabToast]);
 
   const startLongPress = () => {
     if (!onDelete || editMode) return;
