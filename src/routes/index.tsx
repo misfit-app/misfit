@@ -3216,6 +3216,14 @@ function paletteForSeason(name: string | null | undefined, fallback: string[] = 
   return fallback;
 }
 
+function lightestHex(hexes: string[]): string {
+  const sum = (hex: string) => {
+    const n = parseInt(hex.slice(1), 16);
+    return ((n >> 16) & 255) + ((n >> 8) & 255) + (n & 255);
+  };
+  return hexes.reduce((a, b) => (sum(a) > sum(b) ? a : b));
+}
+
 function abbrSeason(name: string): string {
   if (!name) return "";
   return name
@@ -3638,6 +3646,41 @@ function Screen09({ meaning, kibbe, onContinue, hideCta = false }: { meaning: St
           <div style={{ marginTop: 10 }}><ConfBadge c={kibbe.confidence} /></div>
         )}
       </div>
+
+      {(() => {
+        const palette = paletteForSeason(meaning.finalSeason, []);
+        const seasonName = normaliseSeason(meaning.finalSeason || "");
+        if (!palette.length) return null;
+        const lightest = lightestHex(palette);
+        const n = parseInt(lightest.slice(1), 16);
+        const r = (n >> 16) & 255;
+        const g = (n >> 8) & 255;
+        const b = n & 255;
+        return (
+          <div style={{ padding: "12px 14px 12px", borderBottom: "0.5px solid #E8E8E2" }}>
+            <div style={{ fontFamily: "var(--font-mono)", fontSize: 8, color: "#888", textTransform: "uppercase", letterSpacing: "0.08em" }}>Your colours</div>
+            <div style={{ marginTop: 10, display: "flex", gap: 8, alignItems: "center" }}>
+              {palette.slice(0, 6).map((c, i) => (
+                <span key={i} style={{ width: 28, height: 28, borderRadius: "50%", background: c, display: "inline-block" }} />
+              ))}
+            </div>
+            {seasonName && (
+              <div style={{ marginTop: 10 }}>
+                <span style={{
+                  fontFamily: "var(--font-main)",
+                  fontSize: 10,
+                  fontWeight: 700,
+                  color: "#0D0D0D",
+                  background: `rgba(${r}, ${g}, ${b}, 0.2)`,
+                  padding: "3px 8px",
+                  display: "inline-block",
+                  borderRadius: 2,
+                }}>{seasonName}</span>
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       {whatThisMeans && (
         <div style={{ padding: "20px 22px 8px" }}>
