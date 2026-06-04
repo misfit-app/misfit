@@ -2842,26 +2842,26 @@ type KibbeOption = {
 };
 
 const BONE_OPTIONS: KibbeOption[] = [
-  { name: "Very delicate", celebs: "Twiggy / Winona Ryder",       match: ["very delicate", "very fine", "very narrow"], variant: "bone-very-delicate" },
-  { name: "Delicate",      celebs: "Audrey H. / Natalie P.",      match: ["delicate", "fine", "narrow"],               variant: "bone-delicate" },
-  { name: "Moderate",      celebs: "Grace Kelly / Taylor Swift",  match: ["moderate", "balanced", "medium", "classic"], variant: "bone-moderate" },
-  { name: "Broad",         celebs: "Cameron D. / Jennifer L.",    match: ["broad", "wide", "strong"],                  variant: "bone-broad" },
-  { name: "Very broad",    celebs: "Serena W. / Rebel Wilson",    match: ["very broad", "very wide"],                  variant: "bone-very-broad" },
+  { name: "Very delicate", celebs: "Twiggy",            match: ["very delicate", "very fine", "very narrow"], variant: "bone-very-delicate" },
+  { name: "Delicate",      celebs: "Audrey Hepburn",    match: ["delicate", "fine", "narrow"],               variant: "bone-delicate" },
+  { name: "Moderate",      celebs: "Grace Kelly",       match: ["moderate", "balanced", "medium", "classic"], variant: "bone-moderate" },
+  { name: "Broad",         celebs: "Cameron Diaz",      match: ["broad", "wide", "strong"],                  variant: "bone-broad" },
+  { name: "Very broad",    celebs: "Oprah Winfrey",     match: ["very broad", "very wide"],                  variant: "bone-very-broad" },
 ];
 const FLESH_OPTIONS: KibbeOption[] = [
-  { name: "Very lean",   celebs: "Kate Moss / Cate B.",        match: ["very angular", "very lean", "very straight"],  variant: "flesh-very-lean" },
-  { name: "Lean",        celebs: "Tilda S. / Gwyneth P.",      match: ["angular", "lean", "straight"],                  variant: "flesh-lean" },
-  { name: "Soft",        celebs: "Scarlett J. / Kate Winslet", match: ["soft", "balanced", "gentle curve", "moderate"], variant: "flesh-soft" },
-  { name: "Full curves", celebs: "Marilyn M. / Christina H.",  match: ["full curve", "full"],                           variant: "flesh-full" },
-  { name: "Very full",   celebs: "Nigella L. / Queen Latifah", match: ["very full", "lush"],                            variant: "flesh-very-full" },
+  { name: "Very lean",   celebs: "Kate Moss",         match: ["very angular", "very lean", "very straight"],  variant: "flesh-very-lean" },
+  { name: "Lean",        celebs: "Gwyneth Paltrow",   match: ["angular", "lean", "straight"],                  variant: "flesh-lean" },
+  { name: "Soft",        celebs: "Halle Berry",       match: ["soft", "balanced", "gentle curve", "moderate"], variant: "flesh-soft" },
+  { name: "Full curves", celebs: "Marilyn Monroe",    match: ["full curve", "full"],                           variant: "flesh-full" },
+  { name: "Very full",   celebs: "Queen Latifah",     match: ["very full", "lush"],                            variant: "flesh-very-full" },
 ];
 const LINE_OPTIONS: KibbeOption[] = [
-  { name: "Very petite", celebs: "Audrey H. / under 158cm",  match: ["very petite", "very short", "under 158"],     variant: "line-very-petite" },
-  { name: "Petite",      celebs: "Eva Longoria / 158–163cm", match: ["petite", "short", "158", "160"],              variant: "line-petite" },
-  { name: "Below avg",   celebs: "Jennifer A. / 163–168cm",  match: ["below average", "below avg", "163", "165"],   variant: "line-below-avg" },
-  { name: "Average",     celebs: "Beyoncé / 168–173cm",      match: ["moderate", "average", "168", "170"],          variant: "line-average" },
-  { name: "Tall",        celebs: "Taylor Swift / 173–180cm", match: ["tall", "173", "175", "178"],                  variant: "line-tall" },
-  { name: "Very tall",   celebs: "Gisele B. / 180cm+",       match: ["very tall", "180"],                           variant: "line-very-tall" },
+  { name: "Very petite", celebs: "Dolly Parton",      match: ["very petite", "very short", "under 158"],     variant: "line-very-petite" },
+  { name: "Petite",      celebs: "Salma Hayek",       match: ["petite", "short", "158", "160"],              variant: "line-petite" },
+  { name: "Below avg",   celebs: "Reese Witherspoon", match: ["below average", "below avg", "163", "165"],   variant: "line-below-avg" },
+  { name: "Average",     celebs: "Beyoncé",           match: ["moderate", "average", "168", "170"],          variant: "line-average" },
+  { name: "Tall",        celebs: "Taylor Swift",      match: ["tall", "173", "175", "178"],                  variant: "line-tall" },
+  { name: "Very tall",   celebs: "Gisele Bündchen",   match: ["very tall", "180"],                           variant: "line-very-tall" },
 ];
 
 const KIBBE_OPTIONS: Record<KibbeFeatureKey, KibbeOption[]> = {
@@ -3039,7 +3039,7 @@ function KibbeReadingRow({
           <div style={{ fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 13, color: "#0D0D0D", marginTop: 2 }}>{current.name}</div>
           <div style={{ fontFamily: "var(--font-main)", fontStyle: "italic", fontSize: 11, color: "#aaa", marginTop: 2, lineHeight: 1.3 }}>{current.celebs}</div>
         </div>
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 4, flexShrink: 0 }}>
+        <div style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: 8, flexShrink: 0 }}>
           <button
             onClick={(e) => { e.stopPropagation(); onToggleOpen(); }}
             style={{ fontFamily: "var(--font-main)", fontSize: 11, color: "#888", textDecoration: "underline", background: "transparent", padding: 0, border: "none", cursor: "pointer" }}
