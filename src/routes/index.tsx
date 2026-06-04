@@ -2000,7 +2000,7 @@ function BlockUpload(props: {
               whiteSpace: "nowrap",
             }}
           >
-            📷 Analyse from photo
+            Analyse from photo
           </button>
           <button
             onClick={() => props.setKnown(true)}
@@ -2018,7 +2018,7 @@ function BlockUpload(props: {
               whiteSpace: "nowrap",
             }}
           >
-            ✏️ I already know it
+            I know it
           </button>
         </div>
       </div>
