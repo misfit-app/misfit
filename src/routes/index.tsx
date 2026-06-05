@@ -3717,7 +3717,7 @@ function Screen08({
       return (
         <>
           <div className="eyebrow light">Colour</div>
-          <div className="serif-italic" style={{ fontSize: 26, lineHeight: 1.1, marginTop: 10 }}>{primarySeason || colour.season}</div>
+          <div className="serif-italic" style={{ fontSize: 26, lineHeight: 1.1, marginTop: 10 }}>Unclear</div>
           <div style={{ marginTop: 12 }}><ConfBadge c={colour.confidence} /></div>
           <div style={{ marginTop: 14, fontSize: 11, color: "#555", lineHeight: 1.5 }}>
             {fallbackDesc(meaning?.colourDescription, colour.features.skinUndertone, "colour")}
@@ -3725,20 +3725,37 @@ function Screen08({
         </>
       );
     }
-    const famA = getSeasonFamily(primarySeason || colour.season);
-    let display = famA;
-    let descFamily = famA;
-    if (colour.confidence === "borderline" && colour.alternateSeason) {
-      const famB = getSeasonFamily(alternateSeason || colour.alternateSeason);
-      display = famA === famB ? famA : `${famA} or ${famB}`;
-      descFamily = famA;
-    }
+    const seasonA = primarySeason || colour.season;
+    const seasonB = alternateSeason || colour.alternateSeason || "";
+    const isBorderline = colour.confidence === "borderline" && !!seasonB && normaliseSeason(seasonB) !== normaliseSeason(seasonA);
+    const descFamily = getSeasonFamily(seasonA);
     const desc = SEASON_FAMILY_DESC[descFamily];
+    const paletteA = paletteForSeason(seasonA, colour.palette, "screen08-a");
+    const paletteB = isBorderline ? paletteForSeason(seasonB, [], "screen08-b") : [];
     return (
       <>
         <div className="eyebrow light">Colour</div>
-        <div className="serif-italic" style={{ fontSize: 32, lineHeight: 1.1, marginTop: 10 }}>{display}</div>
+        {isBorderline ? (
+          <div style={{ marginTop: 10 }}>
+            <div className="serif-italic" style={{ fontSize: 22, lineHeight: 1.15 }}>{seasonA}</div>
+            <div style={{ fontFamily: "var(--font-main)", fontSize: 11, color: "#888", margin: "2px 0" }}>or</div>
+            <div className="serif-italic" style={{ fontSize: 22, lineHeight: 1.15 }}>{seasonB}</div>
+          </div>
+        ) : (
+          <div className="serif-italic" style={{ fontSize: 28, lineHeight: 1.1, marginTop: 10 }}>{seasonA}</div>
+        )}
         <div style={{ marginTop: 12 }}><ConfBadge c={colour.confidence} /></div>
+        {isBorderline && paletteA.length > 0 && paletteB.length > 0 && (
+          <div style={{ marginTop: 14, display: "flex", alignItems: "center", gap: 6 }}>
+            {paletteA.slice(0, 3).map((c, i) => (
+              <span key={`a-${i}`} style={{ width: 16, height: 16, borderRadius: "50%", background: c, display: "inline-block" }} />
+            ))}
+            <span style={{ width: 1, height: 18, background: "#E8E8E2", margin: "0 4px" }} />
+            {paletteB.slice(0, 3).map((c, i) => (
+              <span key={`b-${i}`} style={{ width: 16, height: 16, borderRadius: "50%", background: c, display: "inline-block" }} />
+            ))}
+          </div>
+        )}
         {desc && (
           <div style={{ marginTop: 14, fontSize: 12, color: "#555", lineHeight: 1.5 }}>{desc}</div>
         )}
