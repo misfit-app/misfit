@@ -568,6 +568,8 @@ function App() {
 
   // Results
   const [colour, setColour] = useState<ColourResult | null>(null);
+  const [colourAnalysisComplete, setColourAnalysisComplete] = useState(false);
+  const colourAnalysisInFlightRef = useRef(false);
   const [kibbe, setKibbe] = useState<KibbeResult | null>(null);
   const [meaning, setMeaning] = useState<StyleMeaning | null>(null);
 
@@ -756,6 +758,22 @@ function App() {
   };
 
   const fireAnalysis = async () => {
+    if (typeof window !== "undefined") {
+      // eslint-disable-next-line no-console
+      console.log("[colour-call] API Call 2 triggered. colourAnalysisComplete:", colourAnalysisComplete, "inFlight:", colourAnalysisInFlightRef.current);
+    }
+    if (colourAnalysisInFlightRef.current) {
+      // eslint-disable-next-line no-console
+      console.log("[colour] Skipping duplicate API Call 2 — already in flight");
+      return;
+    }
+    if (colourAnalysisComplete) {
+      // eslint-disable-next-line no-console
+      console.log("[colour] Skipping duplicate API Call 2 — already complete");
+      goto("05");
+      return;
+    }
+    colourAnalysisInFlightRef.current = true;
     goto("05");
     try {
       const tasks: Promise<unknown>[] = [];
@@ -812,22 +830,28 @@ function App() {
         // eslint-disable-next-line no-console
         console.log("[colour-parse] season:", c?.season, "confidence:", c?.confidence, "alternateSeason:", c?.alternateSeason);
       }
-      const resolvedColour = {
+      const resolvedColour: ColourResult = {
         ...c,
         season: normaliseSeason(c.season) || c.season,
-        alternateSeason: c.alternateSeason ? (normaliseSeason(c.alternateSeason) || c.alternateSeason) : null,
+        // Preserve previous alternateSeason if the new response returns null
+        alternateSeason: c.alternateSeason
+          ? (normaliseSeason(c.alternateSeason) || c.alternateSeason)
+          : (colour?.alternateSeason ?? null),
         palette: paletteForSeason(c.season, c.palette, "analysis-result"),
       };
       setColour(resolvedColour);
       setKibbe(k);
+      setColourAnalysisComplete(true);
       if (fullbody && !kibbeKnown) void startOutfitDetection(fullbody);
       routeAfterAnalysis(resolvedColour, k);
     } catch (e) {
       const msg = (e as Error).message || "Unknown error";
       toast(msg.slice(0, 100), {
-        action: { label: "Retry", onClick: () => fireAnalysis() },
+        action: { label: "Retry", onClick: () => { setColourAnalysisComplete(false); fireAnalysis(); } },
       });
       goto("04a");
+    } finally {
+      colourAnalysisInFlightRef.current = false;
     }
   };
 
@@ -1194,9 +1218,9 @@ function App() {
           setColourKnown={(v) => { setColourKnown(v); updateUploadVariant(v, kibbeKnown, goto); }}
           setKibbeKnown={(v) => { setKibbeKnown(v); updateUploadVariant(colourKnown, v, goto); }}
           selfie={selfie}
-          setSelfie={setSelfie}
+          setSelfie={(v) => { setSelfie(v); setColourAnalysisComplete(false); }}
           fullbody={fullbody}
-          setFullbody={setFullbody}
+          setFullbody={(v) => { setFullbody(v); setColourAnalysisComplete(false); }}
           height={height}
           setHeight={setHeight}
           heightUnit={heightUnit}
