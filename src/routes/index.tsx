@@ -722,8 +722,10 @@ function App() {
           : "noneAnalysed";
 
   const routeAfterAnalysis = (c: ColourResult, k: KibbeResult) => {
-    // Returning users (retakes): always re-build meaning and land on the results tab.
-    if (hasCompletedOnboarding) {
+    // Returning users without a retake intent: re-build meaning and land on results.
+    // Retakes (isRetake) fall through to the normal flow so the check-my-reading
+    // screens are shown again with the fresh AI reading.
+    if (hasCompletedOnboarding && !isRetake) {
       void runMeaningWith(c, k);
       return goto("meaning");
     }
