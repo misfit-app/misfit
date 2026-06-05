@@ -3805,8 +3805,8 @@ function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { mea
   // Build the header content based on per-side confidence
   const kibbeUnclear = kibbe?.confidence === "unclear";
   const colourUnclear = colour?.confidence === "unclear";
-  const kibbeBorderline = kibbe?.confidence === "borderline" && !!kibbe.alternateType;
-  const colourBorderline = colour?.confidence === "borderline" && !!colour.alternateSeason;
+  const kibbeBorderline = kibbe?.confidence === "borderline" && !!kibbe.alternateType && kibbe.alternateType !== kibbe?.type;
+  const colourBorderline = colour?.confidence === "borderline" && !!colour.alternateSeason && normaliseSeason(colour.alternateSeason) !== normaliseSeason(colour?.season);
 
   const kibbeSubtype = kibbe?.type || "";
   const colourSubtype = normaliseSeason(meaning.finalSeason || colour?.season || "") || colour?.season || "";
