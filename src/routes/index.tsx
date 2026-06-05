@@ -3650,10 +3650,23 @@ function Screen08({
 
   const bothUnclear = colour.confidence === "unclear" && kibbe.confidence === "unclear";
 
-  const renderLock = (dark: boolean) => (
-    <div style={{ marginTop: 14, display: "flex", alignItems: "center", gap: 6 }}>
-      <i className="ti ti-lock" style={{ fontSize: 11, color: dark ? "#C8E600" : "#888" }} />
-      <span style={{ fontFamily: "var(--font-mono)", fontSize: 8, color: dark ? "#C8E600" : "#888", letterSpacing: "0.06em" }}>tap to reveal</span>
+  const KIBBE_FAMILY_DESC: Record<string, string> = {
+    Dramatic: "Bold, angular, high-contrast. A long vertical line and sharp features that command attention.",
+    Natural: "Relaxed, organic, unconstructed. An athletic ease that looks best when clothes move with the body — never against it.",
+    Classic: "Balanced, symmetrical, polished. Neither extreme in any direction — a refined harmony of proportion.",
+    Gamine: "Compact, high-contrast, playful. A small frame that carries a striking mix of sharp and soft.",
+    Romantic: "Soft, curved, lush. Round features and a delicate frame that shines in flowing, body-skimming shapes.",
+  };
+  const SEASON_FAMILY_DESC: Record<string, string> = {
+    Spring: "Warm, light, clear. Golden undertones and fresh brightness — colours that feel alive and luminous.",
+    Summer: "Cool, soft, muted. Blue-pink undertones and a delicate, blended palette — quiet elegance over contrast.",
+    Autumn: "Warm, deep, muted. Golden-earthy undertones and rich complexity — colours that feel grounded and abundant.",
+    Winter: "Cool, deep, clear. Blue undertones and high contrast — a striking palette that makes an impact.",
+  };
+
+  const renderTeaser = (dark: boolean) => (
+    <div style={{ marginTop: "auto", paddingTop: 18, fontFamily: "var(--font-mono)", fontSize: 9, color: dark ? "#444" : "#aaa", letterSpacing: "0.04em" }}>
+      {dark ? "→ your exact subtype" : "→ your full palette"}
     </div>
   );
 
@@ -3671,23 +3684,24 @@ function Screen08({
         </>
       );
     }
-    let display = getKibbeFamily(kibbe.type);
+    const famA = getKibbeFamily(kibbe.type);
+    let display = famA;
+    let descFamily = famA;
     if (kibbe.confidence === "borderline" && kibbe.alternateType) {
-      const a = getKibbeFamily(kibbe.type);
-      const b = getKibbeFamily(kibbe.alternateType);
-      display = a === b ? a : `${a} or ${b}`;
+      const famB = getKibbeFamily(kibbe.alternateType);
+      display = famA === famB ? famA : `${famA} or ${famB}`;
+      descFamily = famA;
     }
+    const desc = KIBBE_FAMILY_DESC[descFamily];
     return (
       <>
         <div className="eyebrow">Kibbe</div>
         <div className="serif-italic" style={{ fontSize: 32, lineHeight: 1.1, marginTop: 10 }}>{display}</div>
         <div style={{ marginTop: 12 }}><ConfBadge c={kibbe.confidence} /></div>
-        {kibbe.confidence === "borderline" && kibbe.alternateType && (
-          <div style={{ marginTop: 12, fontSize: 11, color: "#bbb", lineHeight: 1.5 }}>
-            Your proportions sit between {kibbe.type} and {kibbe.alternateType} — both silhouettes work for you.
-          </div>
+        {desc && (
+          <div style={{ marginTop: 14, fontSize: 12, color: "#cfcfc8", lineHeight: 1.5 }}>{desc}</div>
         )}
-        {renderLock(true)}
+        {renderTeaser(true)}
       </>
     );
   };
@@ -3706,23 +3720,24 @@ function Screen08({
         </>
       );
     }
-    let display = getSeasonFamily(primarySeason || colour.season);
+    const famA = getSeasonFamily(primarySeason || colour.season);
+    let display = famA;
+    let descFamily = famA;
     if (colour.confidence === "borderline" && colour.alternateSeason) {
-      const a = getSeasonFamily(primarySeason || colour.season);
-      const b = getSeasonFamily(alternateSeason || colour.alternateSeason);
-      display = a === b ? a : `${a} or ${b}`;
+      const famB = getSeasonFamily(alternateSeason || colour.alternateSeason);
+      display = famA === famB ? famA : `${famA} or ${famB}`;
+      descFamily = famA;
     }
+    const desc = SEASON_FAMILY_DESC[descFamily];
     return (
       <>
         <div className="eyebrow light">Colour</div>
         <div className="serif-italic" style={{ fontSize: 32, lineHeight: 1.1, marginTop: 10 }}>{display}</div>
         <div style={{ marginTop: 12 }}><ConfBadge c={colour.confidence} /></div>
-        {colour.confidence === "borderline" && colour.alternateSeason && (
-          <div style={{ marginTop: 12, fontSize: 11, color: "#555", lineHeight: 1.5 }}>
-            Your features sit between {primarySeason || colour.season} and {alternateSeason || colour.alternateSeason}. Both palettes apply.
-          </div>
+        {desc && (
+          <div style={{ marginTop: 14, fontSize: 12, color: "#555", lineHeight: 1.5 }}>{desc}</div>
         )}
-        {renderLock(false)}
+        {renderTeaser(false)}
       </>
     );
   };
