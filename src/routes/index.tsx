@@ -568,6 +568,8 @@ function App() {
 
   // Results
   const [colour, setColour] = useState<ColourResult | null>(null);
+  const [colourAnalysisComplete, setColourAnalysisComplete] = useState(false);
+  const colourAnalysisInFlightRef = useRef(false);
   const [kibbe, setKibbe] = useState<KibbeResult | null>(null);
   const [meaning, setMeaning] = useState<StyleMeaning | null>(null);
 
