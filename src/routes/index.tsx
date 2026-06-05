@@ -3650,6 +3650,11 @@ function Screen08({
 
   const bothUnclear = colour.confidence === "unclear" && kibbe.confidence === "unclear";
 
+  if (typeof window !== "undefined") {
+    // eslint-disable-next-line no-console
+    console.log("[Screen08] confidence", { colourConfidence: colour.confidence, kibbeConfidence: kibbe.confidence });
+  }
+
   const KIBBE_FAMILY_DESC: Record<string, string> = {
     Dramatic: "Bold, angular, high-contrast. A long vertical line and sharp features that command attention.",
     Natural: "Relaxed, organic, unconstructed. An athletic ease that looks best when clothes move with the body — never against it.",
@@ -3802,11 +3807,9 @@ function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { mea
     ["Avoid", sil.avoid],
   ] as Array<[string, string]>).filter(([, v]) => !!v);
 
-  // Build the header content based on per-side confidence
-  const kibbeUnclear = kibbe?.confidence === "unclear";
-  const colourUnclear = colour?.confidence === "unclear";
-  const kibbeBorderline = kibbe?.confidence === "borderline" && !!kibbe.alternateType && kibbe.alternateType !== kibbe?.type;
-  const colourBorderline = colour?.confidence === "borderline" && !!colour.alternateSeason && normaliseSeason(colour.alternateSeason) !== normaliseSeason(colour?.season);
+  // Read confidence directly from API state (single source of truth, same as Screen 08)
+  const kibbeState: "clear" | "borderline" | "unclear" = (kibbe?.confidence as "clear" | "borderline" | "unclear") || "clear";
+  const colourState: "clear" | "borderline" | "unclear" = (colour?.confidence as "clear" | "borderline" | "unclear") || "clear";
 
   const kibbeSubtype = kibbe?.type || "";
   const colourSubtype = normaliseSeason(meaning.finalSeason || colour?.season || "") || colour?.season || "";
@@ -3814,22 +3817,24 @@ function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { mea
   const colourAltName = colour?.alternateSeason ? (normaliseSeason(colour.alternateSeason) || colour.alternateSeason) : "";
   const kibbeAltName = kibbe?.alternateType || "";
 
-  const kibbeState: "clear" | "borderline" | "unclear" = kibbeUnclear ? "unclear" : kibbeBorderline ? "borderline" : "clear";
-  const colourState: "clear" | "borderline" | "unclear" = colourUnclear ? "unclear" : colourBorderline ? "borderline" : "clear";
-
   const kibbeFamA = getKibbeFamily(kibbeSubtype);
   const kibbeFamB = kibbeAltName ? getKibbeFamily(kibbeAltName) : "";
   const cap = (s: string) => s ? s.charAt(0).toUpperCase() + s.slice(1) : "";
   const kibbeDisplay = kibbeState === "unclear"
     ? "—"
-    : kibbeState === "borderline"
+    : kibbeState === "borderline" && kibbeAltName && kibbeAltName !== kibbeSubtype
       ? (kibbeFamA && kibbeFamB && kibbeFamA === kibbeFamB ? cap(kibbeFamA) : `${cap(kibbeFamA)} or ${cap(kibbeFamB)}`)
       : kibbeSubtype;
   const colourDisplay = colourState === "unclear"
     ? "—"
-    : colourState === "borderline"
+    : colourState === "borderline" && colourAltName && normaliseSeason(colourAltName) !== normaliseSeason(colourSubtype)
       ? `${colourSubtype} or ${colourAltName}`
       : colourSubtype;
+
+  if (typeof window !== "undefined") {
+    // eslint-disable-next-line no-console
+    console.log("[Screen09] confidence", { colourConfidence: colour?.confidence, kibbeConfidence: kibbe?.confidence });
+  }
 
   const colourBorderHex = colourState === "clear" ? "#C8E600" : colourState === "borderline" ? "#FFC107" : "#888";
   const colourLabelColor = colourBorderHex;
