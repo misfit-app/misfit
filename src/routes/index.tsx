@@ -3767,7 +3767,7 @@ function Screen08({
   );
 }
 
-function Screen09({ meaning, kibbe, onContinue, hideCta = false }: { meaning: StyleMeaning; kibbe?: KibbeResult | null; onContinue: () => void; hideCta?: boolean }) {
+function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { meaning: StyleMeaning; kibbe?: KibbeResult | null; colour?: ColourResult | null; onContinue: () => void; hideCta?: boolean }) {
   const typeName = kibbe?.type || meaning.finalType || "";
   const known = typeName ? (KIBBE_KNOWN[sanitizeKibbeMatch(typeName)] ?? []) : [];
 
