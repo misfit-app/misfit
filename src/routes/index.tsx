@@ -4686,9 +4686,12 @@ async function renderProductImage(
     const imageBase64 = await toPngBase64(sourceImage);
     if (!imageBase64) throw new Error("empty png");
 
+    const prompt = buildProductPrompt(item);
+    console.log('[img-gen] Prompt:', prompt);
+
     const body = JSON.stringify({
       imageBase64,
-      prompt: buildProductPrompt(item),
+      prompt,
       itemName: `${item.colour} ${item.category}`,
     });
 
