@@ -4732,6 +4732,7 @@ async function renderProductImage(
 
     throw new Error("no dataUrl returned");
   } catch (e) {
+    console.log('[img-gen] FALLBACK triggered for item:', item.id, 'reason:', (e as Error)?.message || 'unknown');
     console.warn("[renderProductImage] showing placeholder fallback", e);
     onUpdate({ rendering: false, imageFailed: true, thumb: "" });
   } finally {
