@@ -3675,12 +3675,17 @@ function Screen08({
       />
     );
   }
-  const primarySeason = normaliseSeason(meaning?.finalSeason || colour.season);
+  // Read colour result directly from `colour` state (set by Call 2 / Call 2b).
+  // Do NOT fall through to meaning.finalSeason — Call 3 can return a different
+  // season and would silently overwrite the authoritative Call 2 result.
+  const primarySeason = normaliseSeason(colour.season);
   const alternateSeason = normaliseSeason(colour.alternateSeason);
 
   const bothUnclear = colour.confidence === "unclear" && kibbe.confidence === "unclear";
 
   if (typeof window !== "undefined") {
+    // eslint-disable-next-line no-console
+    console.log("[Screen08-render] confirmedSeason:", primarySeason, "alternateSeason:", alternateSeason, "confidence:", colour.confidence, "meaning.finalSeason:", meaning?.finalSeason);
     // eslint-disable-next-line no-console
     console.log("[Screen08] confidence", { colourConfidence: colour.confidence, kibbeConfidence: kibbe.confidence });
   }
