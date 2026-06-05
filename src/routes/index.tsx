@@ -1078,7 +1078,7 @@ function App() {
 
       const m = await callClaude<StyleMeaning>({
         system: `You are a personal stylist expert in colour theory and Kibbe body typing. The user has confirmed/corrected the underlying feature readings. FIRST, re-determine the final colour season and final Kibbe type using the CONFIRMED features (not the original AI guesses) — return them as finalSeason and finalType. THEN write a personalised style narrative grounded in those confirmed features.\n\nTEXT IS A REFERENCE CARD, NOT AN ESSAY. Be ruthlessly concise. Plain language. No styling jargon. STRICT WORD LIMITS — count words and obey them.\n\nPALETTE ACCURACY: When returning palette hex codes, use these verified season palettes as reference. Never return warm or saturated colours for cool/muted seasons. Always return palette colours that accurately represent the season's temperature (cool vs warm) and saturation (muted vs bright).\n- True Summer (cool, muted): #8FA3B1 dusty blue-grey, #B8A9C9 soft mauve, #C4A4B0 dusty rose, #9AABB8 grey-blue, #B5C4CC pale steel blue, #A896A8 muted purple-grey\n- Soft Summer (cool, very muted): #A89BAE muted lavender, #B8A9A9 dusty pink, #9BA8A8 grey-sage, #C4B8C0 soft mauve, #8A9BAA blue-grey, #B0A8B8 dusty lilac\n- True Winter (cool, saturated): #1A1A2E deep navy, #C41E3A true red, #2E4057 slate blue, #8B0000 deep burgundy, #1C7C54 emerald, #CCCCCC cool grey\n- Bright Winter (cool, bright): #FF0066 hot pink, #0047AB cobalt, #FF3300 true red, #00CED1 bright teal, #FFD700 clear yellow, #FFFFFF pure white\n- Soft Autumn (warm, muted): #B87333 copper, #C4956A warm tan, #8B6914 golden brown, #A0785A warm terracotta, #6B4226 deep brown, #D4A76A camel\n- Warm Autumn (warm, rich): #8B4513 saddle brown, #CD853F peru, #556B2F dark olive, #8B7355 warm taupe, #A0522D sienna, #BDB76B dark khaki\n\nReturn ONLY valid JSON, no other text:\n{\n  "finalSeason": string,\n  "finalType": string,\n  "headline": string (ONE sentence, MAX 10 words, ends with a period. Example: "You are bold contrast dressed with ease."),\n  "palette": { "hero": [3 hex codes], "neutrals": [3 hex codes], "avoid": [2 hex codes] },\n  "silhouette": { "lines": string (MAX 4 words, e.g. "Relaxed, flowing, unconstructed."), "fabrics": string (MAX 4 words, e.g. "Linen, jersey, soft knits."), "avoid": string (MAX 4 words, e.g. "Stiff tailoring, rigid structure.") },\n  "narrative": string (MAX 2 sentences, MAX 30 words total, plain language, no styling jargon),\n  "wearMore": [EXACTLY 3 strings, each MAX 2 words, e.g. "Relaxed fits"],\n  "avoid": [EXACTLY 2 strings, each MAX 2 words, e.g. "Rigid structure"],\n  "kibbeDescription": string (MAX 2 short sentences, STRICTLY UNDER 30 WORDS TOTAL),\n  "colourDescription": string (MAX 2 short sentences, STRICTLY UNDER 30 WORDS TOTAL),\n  "kibbeKeywords": [2 single-word tags],\n  "colourKeywords": [2 single-word tags]\n}`,
-        user: `Colour season: ${workingColour.season} (confidence: ${workingColour.confidence}). Confirmed features: skin undertone ${finalColourFeatures.skinUndertone}, eye colour ${finalColourFeatures.eyeColour}, hair colour ${finalColourFeatures.hairColour}. Kibbe type: ${workingKibbe.type} (confidence: ${workingKibbe.confidence}). Confirmed features: bone structure ${finalKibbeFeatures.boneStructure}, body flesh ${finalKibbeFeatures.bodyFlesh}, vertical line ${finalKibbeFeatures.verticalLine}.${drapingChoice ? ` User draping choice: ${drapingChoice}. AI draping read: ${aiDrapingChoice ?? "n/a"}. Draping agreement: ${aiDrapingChoice && aiDrapingChoice === drapingChoice ? "agree" : "disagree"}.` : ""} Generate style meaning based on these confirmed values.`,
+        user: `${workingColour.confidence === "borderline" && workingColour.alternateSeason ? `User colour season: BORDERLINE between ${workingColour.season} and ${workingColour.alternateSeason}. Generate style meaning that works for both seasons — focus on what they share (their common temperature, value or chroma quality) rather than what separates them.` : `Colour season: ${workingColour.season} (confidence: ${workingColour.confidence}).`} Confirmed features: skin undertone ${finalColourFeatures.skinUndertone}, eye colour ${finalColourFeatures.eyeColour}, hair colour ${finalColourFeatures.hairColour}. Kibbe type: ${workingKibbe.type}${workingKibbe.confidence === "borderline" && workingKibbe.alternateType ? ` (BORDERLINE with ${workingKibbe.alternateType})` : ` (confidence: ${workingKibbe.confidence})`}. Confirmed features: bone structure ${finalKibbeFeatures.boneStructure}, body flesh ${finalKibbeFeatures.bodyFlesh}, vertical line ${finalKibbeFeatures.verticalLine}.${drapingChoice ? ` User draping choice: ${drapingChoice}. AI draping read: ${aiDrapingChoice ?? "n/a"}. Draping agreement: ${aiDrapingChoice && aiDrapingChoice === drapingChoice ? "agree" : "disagree"}.` : ""} Generate style meaning based on these confirmed values.`,
       });
       const resolvedMeaning = {
         ...m,
@@ -1112,7 +1112,7 @@ function App() {
     try {
       const m = await callClaude<StyleMeaning>({
         system: `You are a personal stylist expert in colour theory and Kibbe body typing. Write a personalised style narrative grounded in the user's colour season and Kibbe type.\n\nTEXT IS A REFERENCE CARD, NOT AN ESSAY. Be ruthlessly concise. Plain language. No styling jargon. STRICT WORD LIMITS — count words and obey them.\n\nReturn ONLY valid JSON, no other text:\n{\n  "finalSeason": string,\n  "finalType": string,\n  "headline": string (ONE sentence, MAX 10 words, ends with a period. Example: "You are bold contrast dressed with ease."),\n  "palette": { "hero": [3 hex codes], "neutrals": [3 hex codes], "avoid": [2 hex codes] },\n  "silhouette": { "lines": string (MAX 4 words, e.g. "Relaxed, flowing, unconstructed."), "fabrics": string (MAX 4 words, e.g. "Linen, jersey, soft knits."), "avoid": string (MAX 4 words, e.g. "Stiff tailoring, rigid structure.") },\n  "narrative": string (MAX 2 sentences, MAX 30 words total, plain language, no styling jargon),\n  "wearMore": [EXACTLY 3 strings, each MAX 2 words, e.g. "Relaxed fits"],\n  "avoid": [EXACTLY 2 strings, each MAX 2 words, e.g. "Rigid structure"],\n  "kibbeDescription": string (MAX 2 short sentences, STRICTLY UNDER 30 WORDS TOTAL),\n  "colourDescription": string (MAX 2 short sentences, STRICTLY UNDER 30 WORDS TOTAL),\n  "kibbeKeywords": [2 single-word tags],\n  "colourKeywords": [2 single-word tags]\n}`,
-        user: `Colour season: ${c.season} (confidence: ${c.confidence}). Kibbe type: ${k.type} (confidence: ${k.confidence}). Generate style meaning.`,
+        user: `${c.confidence === "borderline" && c.alternateSeason ? `User colour season: BORDERLINE between ${c.season} and ${c.alternateSeason}. Generate style meaning that works for both seasons — focus on what they share (their common temperature, value or chroma quality) rather than what separates them.` : `Colour season: ${c.season} (confidence: ${c.confidence}).`} Kibbe type: ${k.type}${k.confidence === "borderline" && k.alternateType ? ` (BORDERLINE with ${k.alternateType})` : ` (confidence: ${k.confidence})`}. Generate style meaning.`,
       });
       setMeaning({
         ...m,
@@ -3717,7 +3717,7 @@ function Screen08({
       return (
         <>
           <div className="eyebrow light">Colour</div>
-          <div className="serif-italic" style={{ fontSize: 26, lineHeight: 1.1, marginTop: 10 }}>{primarySeason || colour.season}</div>
+          <div className="serif-italic" style={{ fontSize: 26, lineHeight: 1.1, marginTop: 10 }}>Unclear</div>
           <div style={{ marginTop: 12 }}><ConfBadge c={colour.confidence} /></div>
           <div style={{ marginTop: 14, fontSize: 11, color: "#555", lineHeight: 1.5 }}>
             {fallbackDesc(meaning?.colourDescription, colour.features.skinUndertone, "colour")}
@@ -3725,20 +3725,37 @@ function Screen08({
         </>
       );
     }
-    const famA = getSeasonFamily(primarySeason || colour.season);
-    let display = famA;
-    let descFamily = famA;
-    if (colour.confidence === "borderline" && colour.alternateSeason) {
-      const famB = getSeasonFamily(alternateSeason || colour.alternateSeason);
-      display = famA === famB ? famA : `${famA} or ${famB}`;
-      descFamily = famA;
-    }
+    const seasonA = primarySeason || colour.season;
+    const seasonB = alternateSeason || colour.alternateSeason || "";
+    const isBorderline = colour.confidence === "borderline" && !!seasonB && normaliseSeason(seasonB) !== normaliseSeason(seasonA);
+    const descFamily = getSeasonFamily(seasonA);
     const desc = SEASON_FAMILY_DESC[descFamily];
+    const paletteA = paletteForSeason(seasonA, colour.palette, "screen08-a");
+    const paletteB = isBorderline ? paletteForSeason(seasonB, [], "screen08-b") : [];
     return (
       <>
         <div className="eyebrow light">Colour</div>
-        <div className="serif-italic" style={{ fontSize: 32, lineHeight: 1.1, marginTop: 10 }}>{display}</div>
+        {isBorderline ? (
+          <div style={{ marginTop: 10 }}>
+            <div className="serif-italic" style={{ fontSize: 22, lineHeight: 1.15 }}>{seasonA}</div>
+            <div style={{ fontFamily: "var(--font-main)", fontSize: 11, color: "#888", margin: "2px 0" }}>or</div>
+            <div className="serif-italic" style={{ fontSize: 22, lineHeight: 1.15 }}>{seasonB}</div>
+          </div>
+        ) : (
+          <div className="serif-italic" style={{ fontSize: 28, lineHeight: 1.1, marginTop: 10 }}>{seasonA}</div>
+        )}
         <div style={{ marginTop: 12 }}><ConfBadge c={colour.confidence} /></div>
+        {isBorderline && paletteA.length > 0 && paletteB.length > 0 && (
+          <div style={{ marginTop: 14, display: "flex", alignItems: "center", gap: 6 }}>
+            {paletteA.slice(0, 3).map((c, i) => (
+              <span key={`a-${i}`} style={{ width: 16, height: 16, borderRadius: "50%", background: c, display: "inline-block" }} />
+            ))}
+            <span style={{ width: 1, height: 18, background: "#E8E8E2", margin: "0 4px" }} />
+            {paletteB.slice(0, 3).map((c, i) => (
+              <span key={`b-${i}`} style={{ width: 16, height: 16, borderRadius: "50%", background: c, display: "inline-block" }} />
+            ))}
+          </div>
+        )}
         {desc && (
           <div style={{ marginTop: 14, fontSize: 12, color: "#555", lineHeight: 1.5 }}>{desc}</div>
         )}
@@ -3790,7 +3807,10 @@ function Screen08({
 
 function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { meaning: StyleMeaning; kibbe?: KibbeResult | null; colour?: ColourResult | null; onContinue: () => void; hideCta?: boolean }) {
   const typeName = kibbe?.type || meaning.finalType || "";
-  const known = typeName ? (KIBBE_KNOWN[sanitizeKibbeMatch(typeName)] ?? []) : [];
+  const primaryKnown = typeName ? (KIBBE_KNOWN[sanitizeKibbeMatch(typeName)] ?? []) : [];
+  const altTypeName = kibbe?.confidence === "borderline" ? (kibbe?.alternateType || "") : "";
+  const altKnown = altTypeName ? (KIBBE_KNOWN[sanitizeKibbeMatch(altTypeName)] ?? []) : [];
+  const known = Array.from(new Set([...primaryKnown, ...altKnown]));
 
   // Truncate narrative to max 2 sentences
   const rawMeans = (meaning.narrative || meaning.kibbeDescription || meaning.headline || "").trim();
@@ -3877,19 +3897,43 @@ function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { mea
 
 
       {(() => {
-        const palette = paletteForSeason(meaning.finalSeason, []);
-        const seasonName = normaliseSeason(meaning.finalSeason || "");
-        if (!palette.length) return null;
-        const lightest = lightestHex(palette);
-        const n = parseInt(lightest.slice(1), 16);
-        const r = (n >> 16) & 255;
-        const g = (n >> 8) & 255;
-        const b = n & 255;
+        const isColourBorderline = colourState === "borderline" && !!colourAltName && normaliseSeason(colourAltName) !== normaliseSeason(colourSubtype);
+        const paletteA = paletteForSeason(meaning.finalSeason || colourSubtype, []);
+        const paletteB = isColourBorderline ? paletteForSeason(colourAltName, []) : [];
+
+        if (isColourBorderline) {
+          return (
+            <>
+              <div style={{ padding: "16px 22px 6px" }}>
+                <div style={{ fontFamily: "var(--font-main)", fontSize: 12, color: "#888", lineHeight: 1.5 }}>
+                  Your colouring sits at the boundary between these two. Both palettes work for you — try both and see which feels more alive.
+                </div>
+              </div>
+              <div style={{ padding: "8px 14px 12px", borderBottom: "0.5px solid #E8E8E2" }}>
+                <div style={{ fontFamily: "var(--font-mono)", fontSize: 8, color: "#888", textTransform: "uppercase", letterSpacing: "0.08em" }}>Your colours</div>
+                {[{ name: colourSubtype, p: paletteA }, { name: colourAltName, p: paletteB }].map(({ name, p }, idx) => (
+                  p.length > 0 && (
+                    <div key={idx} style={{ marginTop: 10 }}>
+                      <div style={{ fontFamily: "var(--font-mono)", fontSize: 8, color: "#888", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 6 }}>{name}</div>
+                      <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                        {p.slice(0, 6).map((c, i) => (
+                          <span key={i} style={{ width: 24, height: 24, borderRadius: "50%", background: c, display: "inline-block" }} />
+                        ))}
+                      </div>
+                    </div>
+                  )
+                ))}
+              </div>
+            </>
+          );
+        }
+
+        if (!paletteA.length) return null;
         return (
           <div style={{ padding: "12px 14px 12px", borderBottom: "0.5px solid #E8E8E2" }}>
             <div style={{ fontFamily: "var(--font-mono)", fontSize: 8, color: "#888", textTransform: "uppercase", letterSpacing: "0.08em" }}>Your colours</div>
             <div style={{ marginTop: 10, display: "flex", gap: 8, alignItems: "center" }}>
-              {palette.slice(0, 6).map((c, i) => (
+              {paletteA.slice(0, 6).map((c, i) => (
                 <span key={i} style={{ width: 28, height: 28, borderRadius: "50%", background: c, display: "inline-block" }} />
               ))}
             </div>
