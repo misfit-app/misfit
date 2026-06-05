@@ -3777,7 +3777,7 @@ function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { mea
   const whatThisMeans = (sentenceMatches ? sentenceMatches.slice(0, 2).join(" ") : rawMeans).trim();
 
   const headline = (typeName || meaning.headline || "").trim();
-  const headlineSize = headline.length > 22 ? 18 : 22;
+  void headline;
 
   const sil = meaning.silhouette || { lines: "", fabrics: "", avoid: "" };
   const silRows: Array<[string, string]> = ([
