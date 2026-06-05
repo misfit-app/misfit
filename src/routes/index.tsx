@@ -3650,6 +3650,11 @@ function Screen08({
 
   const bothUnclear = colour.confidence === "unclear" && kibbe.confidence === "unclear";
 
+  if (typeof window !== "undefined") {
+    // eslint-disable-next-line no-console
+    console.log("[Screen08] confidence", { colourConfidence: colour.confidence, kibbeConfidence: kibbe.confidence });
+  }
+
   const KIBBE_FAMILY_DESC: Record<string, string> = {
     Dramatic: "Bold, angular, high-contrast. A long vertical line and sharp features that command attention.",
     Natural: "Relaxed, organic, unconstructed. An athletic ease that looks best when clothes move with the body — never against it.",
