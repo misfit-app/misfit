@@ -4055,36 +4055,37 @@ function ScreenResults({
 
 function Screen10({ onContinue }: { onContinue: () => void }) {
   const rows = [
-    "A starting point, not a verdict",
-    "Lighting affects accuracy — retake any time",
-    "Borderline results are honest, not a failure",
+    "A starting point, not a verdict.",
+    "Lighting affects accuracy — retake any time.",
+    "Borderline results are honest, not a failure.",
     "Fashion is personal. Wear what you love.",
   ];
   return (
-    <div className="screen" style={{ padding: 0, background: "#0D0D0D", color: "#F0F0EB", display: "flex", flexDirection: "column", minHeight: "100vh" }}>
-      <div style={{ background: "var(--color-primary)", padding: 28 }}>
-        <div className="eyebrow" style={{ color: "#0d0d0d" }}>before you go</div>
-        <div className="serif-italic" style={{ marginTop: 12, fontSize: 24, lineHeight: 1.2, color: "#0D0D0D" }}>
-          “These are guidelines, not a prison.”
+    <div className="screen" style={{ padding: 0, background: "#F0F0EB", color: "#0D0D0D", display: "flex", flexDirection: "column", minHeight: "100vh" }}>
+      <div style={{ background: "#C8E600", padding: 28 }}>
+        <div className="eyebrow" style={{ color: "#0D0D0D" }}>before you go</div>
+        <div className="serif-italic" style={{ marginTop: 12, fontSize: 28, lineHeight: 1.2, color: "#0D0D0D" }}>
+          Your wardrobe is waiting.
         </div>
       </div>
-      <div style={{ padding: 22, flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
-        <div>
+      <div style={{ padding: 22, flex: 1, display: "flex", flexDirection: "column", gap: 20 }}>
+        <div style={{ background: "#0D0D0D", color: "#fff", padding: 16, fontFamily: "var(--font-main)", fontSize: 14, lineHeight: 1.5 }}>
+          We identified the items you were wearing in your photo. Let's see how they score against your result.
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           {rows.map((r, i) => (
-            <div key={i} style={{ display: "flex", gap: 12, alignItems: "flex-start", marginBottom: 12, borderLeft: "2px solid #C8E600", paddingLeft: 12, fontSize: 13, color: "#aaa", lineHeight: 1.45 }}>
+            <div key={i} style={{ display: "flex", gap: 10, alignItems: "flex-start", fontSize: 13, color: "#333", lineHeight: 1.45 }}>
+              <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#C8E600", marginTop: 8, flexShrink: 0 }} />
               <div>{r}</div>
             </div>
           ))}
         </div>
-        <div style={{ marginTop: 28, paddingTop: 28, borderTop: "1px solid #222", display: "flex", flexDirection: "column", gap: 2 }}>
-          <div className="serif-italic" style={{ fontSize: 28, lineHeight: 1.25, color: "#F0F0EB" }}>Not a label.</div>
-          <div className="serif-italic" style={{ fontSize: 28, lineHeight: 1.25, color: "#F0F0EB" }}>Not a verdict.</div>
-          <div className="serif-italic" style={{ fontSize: 28, lineHeight: 1.25, color: "#F0F0EB" }}>Not a rulebook.</div>
-          <div className="serif-italic" style={{ fontSize: 28, lineHeight: 1.25, color: "#C8E600" }}>Just a better mirror.</div>
+        <div className="serif-italic" style={{ marginTop: "auto", fontSize: 12, color: "#888" }}>
+          Use this as a lens, not a label.
         </div>
       </div>
-      <div style={{ padding: 20 }}>
-        <button className="btn" style={{ background: "#C8E600", color: "#0D0D0D" }} onClick={onContinue}>Show my wardrobe</button>
+      <div style={{ padding: 20, background: "#F0F0EB" }}>
+        <button className="btn btn-primary-light" onClick={onContinue}>See my items →</button>
       </div>
     </div>
   );
