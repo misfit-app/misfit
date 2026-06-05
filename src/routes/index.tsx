@@ -4024,7 +4024,7 @@ function ScreenResults({
         {tab === "results" ? (
           <Screen08 colour={colour} kibbe={kibbe} meaning={meaning} loading={meaningLoading} onContinue={() => {}} hideCta />
         ) : meaning ? (
-          <Screen09 meaning={meaning} kibbe={kibbe} onContinue={() => {}} hideCta />
+          <Screen09 meaning={meaning} kibbe={kibbe} colour={colour} onContinue={() => {}} hideCta />
         ) : (
           <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", color: "#888", fontSize: 13 }}>
             Generating…
