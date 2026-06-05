@@ -3948,7 +3948,7 @@ function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { mea
 
       {!hideCta && (
         <div style={{ padding: 20 }}>
-          <button className="btn btn-primary-light" onClick={onContinue}>Continue</button>
+          <button className="btn btn-primary-light" onClick={onContinue}>See how your outfit scored →</button>
         </div>
       )}
     </div>
