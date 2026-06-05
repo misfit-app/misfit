@@ -1116,13 +1116,13 @@ function App() {
         palette: paletteSectionsForSeason(m.finalSeason, m.palette),
       };
       setMeaning(resolvedMeaning);
-      if (m.finalSeason) {
-        setColour({
-          ...workingColour,
-          season: normaliseSeason(m.finalSeason) || m.finalSeason,
-          alternateSeason: workingColour.alternateSeason ? normaliseSeason(workingColour.alternateSeason) : workingColour.alternateSeason,
-          palette: paletteForSeason(m.finalSeason, workingColour.palette, "meaning-final"),
-        });
+      // NOTE: Do NOT overwrite colour.season from the meaning API (Call 3).
+      // The authoritative colour result is set by Call 2 (and Call 2b refinement).
+      // Letting Call 3's finalSeason mutate `colour` produced stale/incorrect
+      // season values on Screen 08 (e.g. True Summer flipped to True Winter).
+      if (typeof window !== "undefined") {
+        // eslint-disable-next-line no-console
+        console.log("[Call3-meaning] finalSeason returned by meaning API:", m.finalSeason, "— not applied to colour state");
       }
       if (m.finalType) setKibbe({ ...workingKibbe, type: m.finalType });
     } catch (e) {
