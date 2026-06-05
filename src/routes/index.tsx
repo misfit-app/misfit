@@ -4720,7 +4720,12 @@ async function renderProductImage(
     if (!res.ok) throw new Error(`status ${res.status}`);
     const data = (await res.json()) as { dataUrl?: string };
 
+    console.log('[img-gen] Image data received:', !!data.dataUrl);
+    console.log('[img-gen] Image data type:', typeof data.dataUrl);
+    console.log('[img-gen] Image data length:', data.dataUrl?.length);
+
     if (data.dataUrl) {
+      console.log('[img-gen] Updating item state:', item.id, 'status: loaded');
       onUpdate({ thumb: data.dataUrl, rendering: false, imageFailed: false });
       return;
     }
