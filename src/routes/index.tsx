@@ -581,6 +581,8 @@ function App() {
   const [detectionStatus, setDetectionStatus] = useState<"idle" | "running" | "ready" | "empty" | "failed">("idle");
   const [photoInterstitialDone, setPhotoInterstitialDone] = useState(false);
   const [retakeMode, setRetakeMode] = useState<"none" | "colour" | "kibbe">("none");
+  const [isRetake, setIsRetake] = useState(false);
+  const retakeToastShownRef = useRef(false);
   const scoringStartedRef = useRef(false);
   const [skipMode, setSkipMode] = useState(false);
   const [showAnalysisCompleteStrip, setShowAnalysisCompleteStrip] = useState(false);
@@ -720,8 +722,10 @@ function App() {
           : "noneAnalysed";
 
   const routeAfterAnalysis = (c: ColourResult, k: KibbeResult) => {
-    // Returning users (retakes): always re-build meaning and land on the results tab.
-    if (hasCompletedOnboarding) {
+    // Returning users without a retake intent: re-build meaning and land on results.
+    // Retakes (isRetake) fall through to the normal flow so the check-my-reading
+    // screens are shown again with the fresh AI reading.
+    if (hasCompletedOnboarding && !isRetake) {
       void runMeaningWith(c, k);
       return goto("meaning");
     }
@@ -1260,6 +1264,13 @@ function App() {
       );
       break;
     case "08":
+      if (isRetake && !retakeToastShownRef.current) {
+        retakeToastShownRef.current = true;
+        toast("Results updated.", {
+          duration: 3000,
+          style: { fontFamily: "var(--font-mono)", fontSize: 10, color: "#C8E600" },
+        });
+      }
       content = colour && kibbe ? (
         <Screen08 colour={colour} kibbe={kibbe} meaning={meaning} loading={meaningLoading} drapingChoice={drapingChoice} aiDrapingChoice={aiDrapingChoice} meaningError={meaningError} onRetryMeaning={retryMeaning} onContinue={() => goto("09")} />
       ) : (
@@ -1267,10 +1278,21 @@ function App() {
       );
       break;
     case "meaning":
-      content = <ScreenMeaningLoading hasMeaning={!!meaning} loading={meaningLoading} error={meaningError} onRetry={retryMeaning} onSkip={() => { if (hasCompletedOnboarding) { setNavTab("results"); goto("results"); } else if (colour && kibbe) { goto("08"); } else { goto("01"); } }} onContinue={() => { if (hasCompletedOnboarding) { setNavTab("results"); goto("results"); } else if (colour && kibbe) { goto("08"); } else { goto("01"); } }} />;
+      content = <ScreenMeaningLoading hasMeaning={!!meaning} loading={meaningLoading} error={meaningError} onRetry={retryMeaning} onSkip={() => { if (hasCompletedOnboarding && !isRetake) { setNavTab("results"); goto("results"); } else if (colour && kibbe) { goto("08"); } else { goto("01"); } }} onContinue={() => { if (hasCompletedOnboarding && !isRetake) { setNavTab("results"); goto("results"); } else if (colour && kibbe) { goto("08"); } else { goto("01"); } }} />;
       break;
     case "09":
-      content = meaning ? <Screen09 meaning={meaning} kibbe={kibbe} onContinue={() => goto("10")} /> : <ScreenMeaningLoading hasMeaning={!!meaning} loading={meaningLoading} error={meaningError} onRetry={retryMeaning} onSkip={() => goto(hasCompletedOnboarding ? "results" : "08")} onContinue={() => goto(hasCompletedOnboarding ? "results" : "08")} />;
+      content = meaning ? <Screen09 meaning={meaning} kibbe={kibbe} onContinue={() => {
+        if (isRetake) {
+          // Skip disclaimer (Screen 10) on retakes — go straight to wardrobe.
+          setIsRetake(false);
+          setRetakeMode("none");
+          setShowAnalysisCompleteStrip(true);
+          setNavTab("wardrobe");
+          goto("16");
+        } else {
+          goto("10");
+        }
+      }} /> : <ScreenMeaningLoading hasMeaning={!!meaning} loading={meaningLoading} error={meaningError} onRetry={retryMeaning} onSkip={() => goto(hasCompletedOnboarding ? "results" : "08")} onContinue={() => goto(hasCompletedOnboarding ? "results" : "08")} />;
       break;
     case "10": content = <Screen10 onContinue={() => { setHasCompletedOnboarding(true); setSkipMode(false); setShowAnalysisCompleteStrip(true); goto("11"); }} />; break;
     case "11":
@@ -1334,7 +1356,22 @@ function App() {
       goto("16");
     }} />; break;
     case "17":
-      content = colour && kibbe ? <Screen17 colour={colour} kibbe={kibbe} wardrobe={wardrobe} onRetakeColour={() => { setColourKnown(false); setKibbeKnown(true); setRetakeMode("colour"); goto("04c"); }} onRetakeKibbe={() => { setKibbeKnown(false); setColourKnown(true); setRetakeMode("kibbe"); goto("04b"); }} /> : <ScreenMeaningLoading hasMeaning={!!meaning} loading={meaningLoading} error={meaningError} onRetry={retryMeaning} onSkip={() => goto(colour ? "results" : "01")} onContinue={() => goto(colour ? "results" : "01")} />;
+      content = colour && kibbe ? <Screen17 colour={colour} kibbe={kibbe} wardrobe={wardrobe} onRetakeColour={() => {
+        setColourKnown(false); setKibbeKnown(true); setRetakeMode("colour");
+        setIsRetake(true); retakeToastShownRef.current = false;
+        // Fresh check-my-reading + draping on retake — don't carry over previous picks.
+        setColourConfirmed({}); setColourOverrides({});
+        setDrapingChoice(null); setAiDrapingChoice(null);
+        // Queue all existing wardrobe items for re-scoring against the new season.
+        setWardrobe((arr) => arr.map((it) => ({ ...it, scored: false, paletteScore: 0 })));
+        goto("04c");
+      }} onRetakeKibbe={() => {
+        setKibbeKnown(false); setColourKnown(true); setRetakeMode("kibbe");
+        setIsRetake(true); retakeToastShownRef.current = false;
+        setKibbeConfirmed({}); setKibbeOverrides({});
+        setWardrobe((arr) => arr.map((it) => ({ ...it, scored: false, paletteScore: 0 })));
+        goto("04b");
+      }} /> : <ScreenMeaningLoading hasMeaning={!!meaning} loading={meaningLoading} error={meaningError} onRetry={retryMeaning} onSkip={() => goto(colour ? "results" : "01")} onContinue={() => goto(colour ? "results" : "01")} />;
       break;
     case "results":
       content = (
