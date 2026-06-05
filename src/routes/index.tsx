@@ -3807,7 +3807,10 @@ function Screen08({
 
 function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { meaning: StyleMeaning; kibbe?: KibbeResult | null; colour?: ColourResult | null; onContinue: () => void; hideCta?: boolean }) {
   const typeName = kibbe?.type || meaning.finalType || "";
-  const known = typeName ? (KIBBE_KNOWN[sanitizeKibbeMatch(typeName)] ?? []) : [];
+  const primaryKnown = typeName ? (KIBBE_KNOWN[sanitizeKibbeMatch(typeName)] ?? []) : [];
+  const altTypeName = kibbe?.confidence === "borderline" ? (kibbe?.alternateType || "") : "";
+  const altKnown = altTypeName ? (KIBBE_KNOWN[sanitizeKibbeMatch(altTypeName)] ?? []) : [];
+  const known = Array.from(new Set([...primaryKnown, ...altKnown]));
 
   // Truncate narrative to max 2 sentences
   const rawMeans = (meaning.narrative || meaning.kibbeDescription || meaning.headline || "").trim();
