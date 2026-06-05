@@ -3894,19 +3894,43 @@ function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { mea
 
 
       {(() => {
-        const palette = paletteForSeason(meaning.finalSeason, []);
-        const seasonName = normaliseSeason(meaning.finalSeason || "");
-        if (!palette.length) return null;
-        const lightest = lightestHex(palette);
-        const n = parseInt(lightest.slice(1), 16);
-        const r = (n >> 16) & 255;
-        const g = (n >> 8) & 255;
-        const b = n & 255;
+        const isColourBorderline = colourState === "borderline" && !!colourAltName && normaliseSeason(colourAltName) !== normaliseSeason(colourSubtype);
+        const paletteA = paletteForSeason(meaning.finalSeason || colourSubtype, []);
+        const paletteB = isColourBorderline ? paletteForSeason(colourAltName, []) : [];
+
+        if (isColourBorderline) {
+          return (
+            <>
+              <div style={{ padding: "16px 22px 6px" }}>
+                <div style={{ fontFamily: "var(--font-main)", fontSize: 12, color: "#888", lineHeight: 1.5 }}>
+                  Your colouring sits at the boundary between these two. Both palettes work for you — try both and see which feels more alive.
+                </div>
+              </div>
+              <div style={{ padding: "8px 14px 12px", borderBottom: "0.5px solid #E8E8E2" }}>
+                <div style={{ fontFamily: "var(--font-mono)", fontSize: 8, color: "#888", textTransform: "uppercase", letterSpacing: "0.08em" }}>Your colours</div>
+                {[{ name: colourSubtype, p: paletteA }, { name: colourAltName, p: paletteB }].map(({ name, p }, idx) => (
+                  p.length > 0 && (
+                    <div key={idx} style={{ marginTop: 10 }}>
+                      <div style={{ fontFamily: "var(--font-mono)", fontSize: 8, color: "#888", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 6 }}>{name}</div>
+                      <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                        {p.slice(0, 6).map((c, i) => (
+                          <span key={i} style={{ width: 24, height: 24, borderRadius: "50%", background: c, display: "inline-block" }} />
+                        ))}
+                      </div>
+                    </div>
+                  )
+                ))}
+              </div>
+            </>
+          );
+        }
+
+        if (!paletteA.length) return null;
         return (
           <div style={{ padding: "12px 14px 12px", borderBottom: "0.5px solid #E8E8E2" }}>
             <div style={{ fontFamily: "var(--font-mono)", fontSize: 8, color: "#888", textTransform: "uppercase", letterSpacing: "0.08em" }}>Your colours</div>
             <div style={{ marginTop: 10, display: "flex", gap: 8, alignItems: "center" }}>
-              {palette.slice(0, 6).map((c, i) => (
+              {paletteA.slice(0, 6).map((c, i) => (
                 <span key={i} style={{ width: 28, height: 28, borderRadius: "50%", background: c, display: "inline-block" }} />
               ))}
             </div>
