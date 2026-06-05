@@ -830,22 +830,28 @@ function App() {
         // eslint-disable-next-line no-console
         console.log("[colour-parse] season:", c?.season, "confidence:", c?.confidence, "alternateSeason:", c?.alternateSeason);
       }
-      const resolvedColour = {
+      const resolvedColour: ColourResult = {
         ...c,
         season: normaliseSeason(c.season) || c.season,
-        alternateSeason: c.alternateSeason ? (normaliseSeason(c.alternateSeason) || c.alternateSeason) : null,
+        // Preserve previous alternateSeason if the new response returns null
+        alternateSeason: c.alternateSeason
+          ? (normaliseSeason(c.alternateSeason) || c.alternateSeason)
+          : (colour?.alternateSeason ?? null),
         palette: paletteForSeason(c.season, c.palette, "analysis-result"),
       };
       setColour(resolvedColour);
       setKibbe(k);
+      setColourAnalysisComplete(true);
       if (fullbody && !kibbeKnown) void startOutfitDetection(fullbody);
       routeAfterAnalysis(resolvedColour, k);
     } catch (e) {
       const msg = (e as Error).message || "Unknown error";
       toast(msg.slice(0, 100), {
-        action: { label: "Retry", onClick: () => fireAnalysis() },
+        action: { label: "Retry", onClick: () => { setColourAnalysisComplete(false); fireAnalysis(); } },
       });
       goto("04a");
+    } finally {
+      colourAnalysisInFlightRef.current = false;
     }
   };
 
