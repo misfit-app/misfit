@@ -4712,6 +4712,11 @@ async function renderProductImage(
       });
     }
 
+    console.log('[img-gen] Response status:', res.status);
+    console.log('[img-gen] Response ok:', res.ok);
+    const responseText = await res.clone().text();
+    console.log('[img-gen] Response body (first 200 chars):', responseText.substring(0, 200));
+
     if (!res.ok) throw new Error(`status ${res.status}`);
     const data = (await res.json()) as { dataUrl?: string };
 
