@@ -3698,10 +3698,10 @@ function Screen08({
     Romantic: "Soft, curved, lush. Round features and a delicate frame that shines in flowing, body-skimming shapes.",
   };
   const SEASON_FAMILY_DESC: Record<string, string> = {
-    Spring: "Warm, light, clear. Golden undertones and fresh brightness — colours that feel alive and luminous.",
-    Summer: "Cool, soft, muted. Blue-pink undertones and a delicate, blended palette — quiet elegance over contrast.",
-    Autumn: "Warm, deep, muted. Golden-earthy undertones and rich complexity — colours that feel grounded and abundant.",
-    Winter: "Cool, deep, clear. Blue undertones and high contrast — a striking palette that makes an impact.",
+    Spring: "Warm, clear and fresh. Your colouring radiates warmth and brightness.",
+    Summer: "Cool, soft and muted. Your colouring is gentle and blended with no harsh contrasts.",
+    Autumn: "Warm, rich and muted. Your colouring is earthy, deep and naturally golden.",
+    Winter: "Cool, deep and clear. High contrast colouring with striking definition.",
   };
 
   const renderTeaser = (dark: boolean) => (
@@ -3764,19 +3764,29 @@ function Screen08({
     const seasonA = primarySeason || colour.season;
     const seasonB = alternateSeason || colour.alternateSeason || "";
     const isBorderline = colour.confidence === "borderline" && !!seasonB && normaliseSeason(seasonB) !== normaliseSeason(seasonA);
+    const familyA = getSeasonFamily(seasonA);
+    const familyB = getSeasonFamily(seasonB);
+    const desc = isBorderline
+      ? `Your colouring sits between ${familyA} and ${familyB}. Both palettes can work for you.`
+      : (SEASON_FAMILY_DESC[familyA] || "");
     return (
       <>
         <div className="eyebrow light">Colour</div>
         {isBorderline ? (
           <div style={{ marginTop: 10 }}>
-            <div className="serif-italic" style={{ fontSize: 22, lineHeight: 1.15 }}>{seasonA}</div>
+            <div className="serif-italic" style={{ fontSize: 22, lineHeight: 1.15 }}>{familyA}</div>
             <div style={{ fontFamily: "var(--font-main)", fontSize: 11, color: "#888", margin: "2px 0", fontWeight: 400 }}>or</div>
-            <div className="serif-italic" style={{ fontSize: 22, lineHeight: 1.15 }}>{seasonB}</div>
+            <div className="serif-italic" style={{ fontSize: 22, lineHeight: 1.15 }}>{familyB}</div>
           </div>
         ) : (
-          <div className="serif-italic" style={{ fontSize: 28, lineHeight: 1.1, marginTop: 10 }}>{seasonA}</div>
+          <div className="serif-italic" style={{ fontSize: 28, lineHeight: 1.1, marginTop: 10 }}>{familyA}</div>
         )}
         <div style={{ marginTop: 12 }}><ConfBadge c={colour.confidence} /></div>
+        {desc && (
+          <div style={{ marginTop: 8, fontFamily: "var(--font-main)", fontSize: 11, color: "#555", lineHeight: 1.5 }}>
+            {desc}
+          </div>
+        )}
       </>
     );
   };
