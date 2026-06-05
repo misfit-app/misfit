@@ -1218,9 +1218,9 @@ function App() {
           setColourKnown={(v) => { setColourKnown(v); updateUploadVariant(v, kibbeKnown, goto); }}
           setKibbeKnown={(v) => { setKibbeKnown(v); updateUploadVariant(colourKnown, v, goto); }}
           selfie={selfie}
-          setSelfie={setSelfie}
+          setSelfie={(v) => { setSelfie(v); setColourAnalysisComplete(false); }}
           fullbody={fullbody}
-          setFullbody={setFullbody}
+          setFullbody={(v) => { setFullbody(v); setColourAnalysisComplete(false); }}
           height={height}
           setHeight={setHeight}
           heightUnit={heightUnit}
