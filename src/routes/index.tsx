@@ -3883,20 +3883,6 @@ function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { mea
                 <span key={i} style={{ width: 28, height: 28, borderRadius: "50%", background: c, display: "inline-block" }} />
               ))}
             </div>
-            {seasonName && (
-              <div style={{ marginTop: 10 }}>
-                <span style={{
-                  fontFamily: "var(--font-main)",
-                  fontSize: 10,
-                  fontWeight: 700,
-                  color: "#0D0D0D",
-                  background: `rgba(${r}, ${g}, ${b}, 0.2)`,
-                  padding: "3px 8px",
-                  display: "inline-block",
-                  borderRadius: 2,
-                }}>{seasonName}</span>
-              </div>
-            )}
           </div>
         );
       })()}
@@ -3946,8 +3932,7 @@ function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { mea
         <>
           <div style={{ height: 1, background: "#E8E8E2", margin: "20px 22px 16px" }} />
           <div style={{ padding: "0 22px 16px" }}>
-            <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#888", textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 6 }}>Known examples</div>
-            <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "#888", textTransform: "uppercase", letterSpacing: "0.12em", marginBottom: 10 }}>Kibbe references only</div>
+            <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "#888", textTransform: "uppercase", letterSpacing: "0.12em", marginBottom: 10 }}>Kibbe references</div>
             <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
               {known.slice(0, 3).map((n) => (
                 <div key={n} style={{ fontFamily: "var(--font-main)", fontSize: 13, fontStyle: "italic", color: "#0D0D0D" }}>{n}</div>
