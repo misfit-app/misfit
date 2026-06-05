@@ -1282,17 +1282,20 @@ function App() {
       break;
     case "09":
       content = meaning ? <Screen09 meaning={meaning} kibbe={kibbe} colour={colour} onContinue={() => {
-        // Skip disclaimer (Screen 10) — go straight to wardrobe.
-        if (!hasCompletedOnboarding) setHasCompletedOnboarding(true);
-        setIsRetake(false);
-        setRetakeMode("none");
-        setSkipMode(false);
-        setShowAnalysisCompleteStrip(true);
-        setNavTab("wardrobe");
-        goto("16");
+        // Retakes skip the disclaimer (Screen 10) and go straight to wardrobe.
+        if (isRetake) {
+          setIsRetake(false);
+          setRetakeMode("none");
+          setSkipMode(false);
+          setShowAnalysisCompleteStrip(true);
+          setNavTab("wardrobe");
+          goto("16");
+        } else {
+          goto("10");
+        }
       }} /> : <ScreenMeaningLoading hasMeaning={!!meaning} loading={meaningLoading} error={meaningError} onRetry={retryMeaning} onSkip={() => goto(hasCompletedOnboarding ? "results" : "08")} onContinue={() => goto(hasCompletedOnboarding ? "results" : "08")} />;
       break;
-    case "10": content = <Screen10 onContinue={() => { setHasCompletedOnboarding(true); setSkipMode(false); setShowAnalysisCompleteStrip(true); goto("11"); }} />; break;
+    case "10": content = <Screen10 onContinue={() => { setHasCompletedOnboarding(true); setSkipMode(false); setShowAnalysisCompleteStrip(true); setNavTab("wardrobe"); goto("11"); }} />; break;
     case "11":
     case "16": {
       const shouldShowInterstitial =
@@ -3647,10 +3650,23 @@ function Screen08({
 
   const bothUnclear = colour.confidence === "unclear" && kibbe.confidence === "unclear";
 
-  const renderLock = (dark: boolean) => (
-    <div style={{ marginTop: 14, display: "flex", alignItems: "center", gap: 6 }}>
-      <i className="ti ti-lock" style={{ fontSize: 11, color: dark ? "#C8E600" : "#888" }} />
-      <span style={{ fontFamily: "var(--font-mono)", fontSize: 8, color: dark ? "#C8E600" : "#888", letterSpacing: "0.06em" }}>tap to reveal</span>
+  const KIBBE_FAMILY_DESC: Record<string, string> = {
+    Dramatic: "Bold, angular, high-contrast. A long vertical line and sharp features that command attention.",
+    Natural: "Relaxed, organic, unconstructed. An athletic ease that looks best when clothes move with the body — never against it.",
+    Classic: "Balanced, symmetrical, polished. Neither extreme in any direction — a refined harmony of proportion.",
+    Gamine: "Compact, high-contrast, playful. A small frame that carries a striking mix of sharp and soft.",
+    Romantic: "Soft, curved, lush. Round features and a delicate frame that shines in flowing, body-skimming shapes.",
+  };
+  const SEASON_FAMILY_DESC: Record<string, string> = {
+    Spring: "Warm, light, clear. Golden undertones and fresh brightness — colours that feel alive and luminous.",
+    Summer: "Cool, soft, muted. Blue-pink undertones and a delicate, blended palette — quiet elegance over contrast.",
+    Autumn: "Warm, deep, muted. Golden-earthy undertones and rich complexity — colours that feel grounded and abundant.",
+    Winter: "Cool, deep, clear. Blue undertones and high contrast — a striking palette that makes an impact.",
+  };
+
+  const renderTeaser = (dark: boolean) => (
+    <div style={{ marginTop: "auto", paddingTop: 18, fontFamily: "var(--font-mono)", fontSize: 9, color: dark ? "#444" : "#aaa", letterSpacing: "0.04em" }}>
+      {dark ? "→ your exact subtype" : "→ your full palette"}
     </div>
   );
 
@@ -3668,23 +3684,24 @@ function Screen08({
         </>
       );
     }
-    let display = getKibbeFamily(kibbe.type);
+    const famA = getKibbeFamily(kibbe.type);
+    let display = famA;
+    let descFamily = famA;
     if (kibbe.confidence === "borderline" && kibbe.alternateType) {
-      const a = getKibbeFamily(kibbe.type);
-      const b = getKibbeFamily(kibbe.alternateType);
-      display = a === b ? a : `${a} or ${b}`;
+      const famB = getKibbeFamily(kibbe.alternateType);
+      display = famA === famB ? famA : `${famA} or ${famB}`;
+      descFamily = famA;
     }
+    const desc = KIBBE_FAMILY_DESC[descFamily];
     return (
       <>
         <div className="eyebrow">Kibbe</div>
         <div className="serif-italic" style={{ fontSize: 32, lineHeight: 1.1, marginTop: 10 }}>{display}</div>
         <div style={{ marginTop: 12 }}><ConfBadge c={kibbe.confidence} /></div>
-        {kibbe.confidence === "borderline" && kibbe.alternateType && (
-          <div style={{ marginTop: 12, fontSize: 11, color: "#bbb", lineHeight: 1.5 }}>
-            Your proportions sit between {kibbe.type} and {kibbe.alternateType} — both silhouettes work for you.
-          </div>
+        {desc && (
+          <div style={{ marginTop: 14, fontSize: 12, color: "#cfcfc8", lineHeight: 1.5 }}>{desc}</div>
         )}
-        {renderLock(true)}
+        {renderTeaser(true)}
       </>
     );
   };
@@ -3703,23 +3720,24 @@ function Screen08({
         </>
       );
     }
-    let display = getSeasonFamily(primarySeason || colour.season);
+    const famA = getSeasonFamily(primarySeason || colour.season);
+    let display = famA;
+    let descFamily = famA;
     if (colour.confidence === "borderline" && colour.alternateSeason) {
-      const a = getSeasonFamily(primarySeason || colour.season);
-      const b = getSeasonFamily(alternateSeason || colour.alternateSeason);
-      display = a === b ? a : `${a} or ${b}`;
+      const famB = getSeasonFamily(alternateSeason || colour.alternateSeason);
+      display = famA === famB ? famA : `${famA} or ${famB}`;
+      descFamily = famA;
     }
+    const desc = SEASON_FAMILY_DESC[descFamily];
     return (
       <>
         <div className="eyebrow light">Colour</div>
         <div className="serif-italic" style={{ fontSize: 32, lineHeight: 1.1, marginTop: 10 }}>{display}</div>
         <div style={{ marginTop: 12 }}><ConfBadge c={colour.confidence} /></div>
-        {colour.confidence === "borderline" && colour.alternateSeason && (
-          <div style={{ marginTop: 12, fontSize: 11, color: "#555", lineHeight: 1.5 }}>
-            Your features sit between {primarySeason || colour.season} and {alternateSeason || colour.alternateSeason}. Both palettes apply.
-          </div>
+        {desc && (
+          <div style={{ marginTop: 14, fontSize: 12, color: "#555", lineHeight: 1.5 }}>{desc}</div>
         )}
-        {renderLock(false)}
+        {renderTeaser(false)}
       </>
     );
   };
@@ -3728,10 +3746,10 @@ function Screen08({
     <div className="screen" style={{ padding: 0, minHeight: hideCta ? undefined : "100vh", display: "flex", flexDirection: "column" }}>
       {!hideCta && <div className="eyebrow" style={{ color: "var(--color-grey)", padding: "20px 20px 0" }}>Your results</div>}
       <div style={{ display: "flex", marginTop: 16, flex: 1, alignItems: "stretch", width: "100%" }}>
-        <div style={{ width: "50%", flexShrink: 0, flexGrow: 0, overflow: "hidden", background: "var(--color-dark)", color: "var(--color-cream)", padding: 20, minHeight: "100%" }}>
+        <div style={{ width: "50%", flexShrink: 0, flexGrow: 0, overflow: "hidden", background: "var(--color-dark)", color: "var(--color-cream)", padding: 20, minHeight: "100%", display: "flex", flexDirection: "column" }}>
           {renderKibbeSide()}
         </div>
-        <div style={{ width: "50%", flexShrink: 0, flexGrow: 0, overflow: "hidden", background: "#fff", padding: 20, minHeight: "100%" }}>
+        <div style={{ width: "50%", flexShrink: 0, flexGrow: 0, overflow: "hidden", background: "#fff", padding: 20, minHeight: "100%", display: "flex", flexDirection: "column" }}>
           {renderColourSide()}
         </div>
       </div>
@@ -3946,7 +3964,7 @@ function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { mea
 
       {!hideCta && (
         <div style={{ padding: 20 }}>
-          <button className="btn btn-primary-light" onClick={onContinue}>See how your outfit scored →</button>
+          <button className="btn btn-primary-light" onClick={onContinue}>Continue →</button>
         </div>
       )}
     </div>
@@ -4037,36 +4055,37 @@ function ScreenResults({
 
 function Screen10({ onContinue }: { onContinue: () => void }) {
   const rows = [
-    "A starting point, not a verdict",
-    "Lighting affects accuracy — retake any time",
-    "Borderline results are honest, not a failure",
+    "A starting point, not a verdict.",
+    "Lighting affects accuracy — retake any time.",
+    "Borderline results are honest, not a failure.",
     "Fashion is personal. Wear what you love.",
   ];
   return (
-    <div className="screen" style={{ padding: 0, background: "#0D0D0D", color: "#F0F0EB", display: "flex", flexDirection: "column", minHeight: "100vh" }}>
-      <div style={{ background: "var(--color-primary)", padding: 28 }}>
-        <div className="eyebrow" style={{ color: "#0d0d0d" }}>before you go</div>
-        <div className="serif-italic" style={{ marginTop: 12, fontSize: 24, lineHeight: 1.2, color: "#0D0D0D" }}>
-          “These are guidelines, not a prison.”
+    <div className="screen" style={{ padding: 0, background: "#F0F0EB", color: "#0D0D0D", display: "flex", flexDirection: "column", minHeight: "100vh" }}>
+      <div style={{ background: "#C8E600", padding: 28 }}>
+        <div className="eyebrow" style={{ color: "#0D0D0D" }}>before you go</div>
+        <div className="serif-italic" style={{ marginTop: 12, fontSize: 28, lineHeight: 1.2, color: "#0D0D0D" }}>
+          Your wardrobe is waiting.
         </div>
       </div>
-      <div style={{ padding: 22, flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
-        <div>
+      <div style={{ padding: 22, flex: 1, display: "flex", flexDirection: "column", gap: 20 }}>
+        <div style={{ background: "#0D0D0D", color: "#fff", padding: 16, fontFamily: "var(--font-main)", fontSize: 14, lineHeight: 1.5 }}>
+          We identified the items you were wearing in your photo. Let's see how they score against your result.
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           {rows.map((r, i) => (
-            <div key={i} style={{ display: "flex", gap: 12, alignItems: "flex-start", marginBottom: 12, borderLeft: "2px solid #C8E600", paddingLeft: 12, fontSize: 13, color: "#aaa", lineHeight: 1.45 }}>
+            <div key={i} style={{ display: "flex", gap: 10, alignItems: "flex-start", fontSize: 13, color: "#333", lineHeight: 1.45 }}>
+              <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#C8E600", marginTop: 8, flexShrink: 0 }} />
               <div>{r}</div>
             </div>
           ))}
         </div>
-        <div style={{ marginTop: 28, paddingTop: 28, borderTop: "1px solid #222", display: "flex", flexDirection: "column", gap: 2 }}>
-          <div className="serif-italic" style={{ fontSize: 28, lineHeight: 1.25, color: "#F0F0EB" }}>Not a label.</div>
-          <div className="serif-italic" style={{ fontSize: 28, lineHeight: 1.25, color: "#F0F0EB" }}>Not a verdict.</div>
-          <div className="serif-italic" style={{ fontSize: 28, lineHeight: 1.25, color: "#F0F0EB" }}>Not a rulebook.</div>
-          <div className="serif-italic" style={{ fontSize: 28, lineHeight: 1.25, color: "#C8E600" }}>Just a better mirror.</div>
+        <div className="serif-italic" style={{ marginTop: "auto", fontSize: 12, color: "#888" }}>
+          Use this as a lens, not a label.
         </div>
       </div>
-      <div style={{ padding: 20 }}>
-        <button className="btn" style={{ background: "#C8E600", color: "#0D0D0D" }} onClick={onContinue}>Show my wardrobe</button>
+      <div style={{ padding: 20, background: "#F0F0EB" }}>
+        <button className="btn btn-primary-light" onClick={onContinue}>See my items →</button>
       </div>
     </div>
   );
