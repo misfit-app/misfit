@@ -1282,17 +1282,20 @@ function App() {
       break;
     case "09":
       content = meaning ? <Screen09 meaning={meaning} kibbe={kibbe} colour={colour} onContinue={() => {
-        // Skip disclaimer (Screen 10) — go straight to wardrobe.
-        if (!hasCompletedOnboarding) setHasCompletedOnboarding(true);
-        setIsRetake(false);
-        setRetakeMode("none");
-        setSkipMode(false);
-        setShowAnalysisCompleteStrip(true);
-        setNavTab("wardrobe");
-        goto("16");
+        // Retakes skip the disclaimer (Screen 10) and go straight to wardrobe.
+        if (isRetake) {
+          setIsRetake(false);
+          setRetakeMode("none");
+          setSkipMode(false);
+          setShowAnalysisCompleteStrip(true);
+          setNavTab("wardrobe");
+          goto("16");
+        } else {
+          goto("10");
+        }
       }} /> : <ScreenMeaningLoading hasMeaning={!!meaning} loading={meaningLoading} error={meaningError} onRetry={retryMeaning} onSkip={() => goto(hasCompletedOnboarding ? "results" : "08")} onContinue={() => goto(hasCompletedOnboarding ? "results" : "08")} />;
       break;
-    case "10": content = <Screen10 onContinue={() => { setHasCompletedOnboarding(true); setSkipMode(false); setShowAnalysisCompleteStrip(true); goto("11"); }} />; break;
+    case "10": content = <Screen10 onContinue={() => { setHasCompletedOnboarding(true); setSkipMode(false); setShowAnalysisCompleteStrip(true); setNavTab("wardrobe"); goto("11"); }} />; break;
     case "11":
     case "16": {
       const shouldShowInterstitial =
