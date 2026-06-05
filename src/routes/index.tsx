@@ -4672,6 +4672,9 @@ async function renderProductImage(
 ): Promise<void> {
   if (typeof window === "undefined") return;
 
+  console.log('[img-gen] START', { itemId: item.id, garmentType: item.garmentType, colour: item.colour, colourHex: item.colourHex });
+  console.log('[img-gen] API key available:', !!(typeof process !== "undefined" && process.env && process.env.OPENAI_API_KEY));
+
   const sourceImage = item.sourceThumb || item.thumb;
   if (!sourceImage) {
     onUpdate({ rendering: false, imageFailed: true });
