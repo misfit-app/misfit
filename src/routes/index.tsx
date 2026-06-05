@@ -1116,13 +1116,13 @@ function App() {
         palette: paletteSectionsForSeason(m.finalSeason, m.palette),
       };
       setMeaning(resolvedMeaning);
-      if (m.finalSeason) {
-        setColour({
-          ...workingColour,
-          season: normaliseSeason(m.finalSeason) || m.finalSeason,
-          alternateSeason: workingColour.alternateSeason ? normaliseSeason(workingColour.alternateSeason) : workingColour.alternateSeason,
-          palette: paletteForSeason(m.finalSeason, workingColour.palette, "meaning-final"),
-        });
+      // NOTE: Do NOT overwrite colour.season from the meaning API (Call 3).
+      // The authoritative colour result is set by Call 2 (and Call 2b refinement).
+      // Letting Call 3's finalSeason mutate `colour` produced stale/incorrect
+      // season values on Screen 08 (e.g. True Summer flipped to True Winter).
+      if (typeof window !== "undefined") {
+        // eslint-disable-next-line no-console
+        console.log("[Call3-meaning] finalSeason returned by meaning API:", m.finalSeason, "— not applied to colour state");
       }
       if (m.finalType) setKibbe({ ...workingKibbe, type: m.finalType });
     } catch (e) {
@@ -3675,12 +3675,17 @@ function Screen08({
       />
     );
   }
-  const primarySeason = normaliseSeason(meaning?.finalSeason || colour.season);
+  // Read colour result directly from `colour` state (set by Call 2 / Call 2b).
+  // Do NOT fall through to meaning.finalSeason — Call 3 can return a different
+  // season and would silently overwrite the authoritative Call 2 result.
+  const primarySeason = normaliseSeason(colour.season);
   const alternateSeason = normaliseSeason(colour.alternateSeason);
 
   const bothUnclear = colour.confidence === "unclear" && kibbe.confidence === "unclear";
 
   if (typeof window !== "undefined") {
+    // eslint-disable-next-line no-console
+    console.log("[Screen08-render] confirmedSeason:", primarySeason, "alternateSeason:", alternateSeason, "confidence:", colour.confidence, "meaning.finalSeason:", meaning?.finalSeason);
     // eslint-disable-next-line no-console
     console.log("[Screen08] confidence", { colourConfidence: colour.confidence, kibbeConfidence: kibbe.confidence });
   }
