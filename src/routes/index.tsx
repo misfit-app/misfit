@@ -581,6 +581,8 @@ function App() {
   const [detectionStatus, setDetectionStatus] = useState<"idle" | "running" | "ready" | "empty" | "failed">("idle");
   const [photoInterstitialDone, setPhotoInterstitialDone] = useState(false);
   const [retakeMode, setRetakeMode] = useState<"none" | "colour" | "kibbe">("none");
+  const [isRetake, setIsRetake] = useState(false);
+  const retakeToastShownRef = useRef(false);
   const scoringStartedRef = useRef(false);
   const [skipMode, setSkipMode] = useState(false);
   const [showAnalysisCompleteStrip, setShowAnalysisCompleteStrip] = useState(false);
