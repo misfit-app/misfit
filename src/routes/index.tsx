@@ -3786,17 +3786,75 @@ function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { mea
     ["Avoid", sil.avoid],
   ] as Array<[string, string]>).filter(([, v]) => !!v);
 
+  // Build the header content based on per-side confidence
+  const kibbeUnclear = kibbe?.confidence === "unclear";
+  const colourUnclear = colour?.confidence === "unclear";
+  const kibbeBorderline = kibbe?.confidence === "borderline" && !!kibbe.alternateType;
+  const colourBorderline = colour?.confidence === "borderline" && !!colour.alternateSeason;
+
+  const kibbeSubtype = kibbe?.type || "";
+  const colourSubtype = normaliseSeason(meaning.finalSeason || colour?.season || "") || colour?.season || "";
+
+  const renderHeaderTitle = () => {
+    // UNCLEAR: only show the side that was CLEAR/BORDERLINE
+    if (kibbeUnclear && !colourUnclear) {
+      if (colourBorderline && colour?.alternateSeason) {
+        return `between ${colourSubtype} and ${normaliseSeason(colour.alternateSeason) || colour.alternateSeason}`;
+      }
+      return colourSubtype;
+    }
+    if (colourUnclear && !kibbeUnclear) {
+      if (kibbeBorderline && kibbe?.alternateType) {
+        return `between ${kibbeSubtype} and ${kibbe.alternateType}`;
+      }
+      return kibbeSubtype;
+    }
+    // Both unclear → fall back to old headline
+    if (kibbeUnclear && colourUnclear) {
+      return (kibbeSubtype || meaning.headline || "").trim();
+    }
+    // Neither unclear: borderline takes "between A and B" form for the borderline side
+    if (kibbeBorderline && kibbe?.alternateType) {
+      return `between ${kibbeSubtype} and ${kibbe.alternateType}`;
+    }
+    if (colourBorderline && colour?.alternateSeason) {
+      return `between ${colourSubtype} and ${normaliseSeason(colour.alternateSeason) || colour.alternateSeason}`;
+    }
+    // Both clear
+    return `${kibbeSubtype}${kibbeSubtype && colourSubtype ? " · " : ""}${colourSubtype}`;
+  };
+
+  const headerTitle = renderHeaderTitle();
+  const headerSize = headerTitle.length > 28 ? 18 : headerTitle.length > 22 ? 20 : 24;
+  const eyebrowLabel = kibbeBorderline || colourBorderline ? "your full result" : "your full result";
+
+  const borderlineExplanation = (() => {
+    if (kibbeBorderline && kibbe?.alternateType) {
+      return `Your proportions sit between ${kibbeSubtype} and ${kibbe.alternateType} — both silhouettes work for you.`;
+    }
+    if (colourBorderline && colour?.alternateSeason) {
+      return `Your features sit between ${colourSubtype} and ${normaliseSeason(colour.alternateSeason) || colour.alternateSeason}. Both palettes apply.`;
+    }
+    return "";
+  })();
+
   return (
     <div className="screen" style={{ padding: 0, background: "#fff" }}>
       <div style={{ background: "var(--color-dark)", color: "#fff", padding: "28px 20px 28px" }}>
-        <div className="eyebrow">what does it mean</div>
-        <div className="serif-italic" style={{ fontSize: headlineSize, lineHeight: 1.2, marginTop: 12, color: "#fff" }}>
-          {headline}
+        <div className="eyebrow">{eyebrowLabel}</div>
+        <div className="serif-italic" style={{ fontSize: headerSize, lineHeight: 1.2, marginTop: 12, color: "#fff" }}>
+          {headerTitle}
         </div>
-        {typeName && kibbe?.confidence && (
+        {borderlineExplanation && (
+          <div style={{ marginTop: 10, fontSize: 12, color: "#bbb", lineHeight: 1.5 }}>
+            {borderlineExplanation}
+          </div>
+        )}
+        {typeName && kibbe?.confidence && !kibbeUnclear && (
           <div style={{ marginTop: 10 }}><ConfBadge c={kibbe.confidence} /></div>
         )}
       </div>
+
 
       {(() => {
         const palette = paletteForSeason(meaning.finalSeason, []);
