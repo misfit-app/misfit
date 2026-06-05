@@ -3561,6 +3561,43 @@ function ScreenMeaningLoading({
 
 
 
+function getSeasonFamily(subtype: string): string {
+  const s = (subtype || "").trim();
+  const spring = ["True Spring", "Warm Spring", "Light Spring", "Bright Spring", "Clear Spring"];
+  const summer = ["True Summer", "Cool Summer", "Light Summer", "Soft Summer"];
+  const autumn = ["True Autumn", "Warm Autumn", "Soft Autumn", "Deep Autumn"];
+  const winter = ["True Winter", "Cool Winter", "Deep Winter", "Bright Winter", "Clear Winter"];
+  if (spring.includes(s)) return "Spring";
+  if (summer.includes(s)) return "Summer";
+  if (autumn.includes(s)) return "Autumn";
+  if (winter.includes(s)) return "Winter";
+  if (/spring/i.test(s)) return "Spring";
+  if (/summer/i.test(s)) return "Summer";
+  if (/autumn|fall/i.test(s)) return "Autumn";
+  if (/winter/i.test(s)) return "Winter";
+  return s;
+}
+
+function getKibbeFamily(subtype: string): string {
+  const s = (subtype || "").trim();
+  const dramatic = ["Dramatic", "Soft Dramatic"];
+  const natural = ["Natural", "Soft Natural", "Flamboyant Natural"];
+  const classic = ["Classic", "Soft Classic", "Dramatic Classic"];
+  const gamine = ["Gamine", "Soft Gamine", "Flamboyant Gamine"];
+  const romantic = ["Romantic", "Theatrical Romantic"];
+  if (dramatic.includes(s)) return "Dramatic";
+  if (natural.includes(s)) return "Natural";
+  if (classic.includes(s)) return "Classic";
+  if (gamine.includes(s)) return "Gamine";
+  if (romantic.includes(s)) return "Romantic";
+  if (/dramatic/i.test(s)) return "Dramatic";
+  if (/natural/i.test(s)) return "Natural";
+  if (/classic/i.test(s)) return "Classic";
+  if (/gamine/i.test(s)) return "Gamine";
+  if (/romantic/i.test(s)) return "Romantic";
+  return s;
+}
+
 function Screen08({
   colour,
   kibbe,
