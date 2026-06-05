@@ -1281,17 +1281,15 @@ function App() {
       content = <ScreenMeaningLoading hasMeaning={!!meaning} loading={meaningLoading} error={meaningError} onRetry={retryMeaning} onSkip={() => { if (hasCompletedOnboarding && !isRetake) { setNavTab("results"); goto("results"); } else if (colour && kibbe) { goto("08"); } else { goto("01"); } }} onContinue={() => { if (hasCompletedOnboarding && !isRetake) { setNavTab("results"); goto("results"); } else if (colour && kibbe) { goto("08"); } else { goto("01"); } }} />;
       break;
     case "09":
-      content = meaning ? <Screen09 meaning={meaning} kibbe={kibbe} onContinue={() => {
-        if (isRetake) {
-          // Skip disclaimer (Screen 10) on retakes — go straight to wardrobe.
-          setIsRetake(false);
-          setRetakeMode("none");
-          setShowAnalysisCompleteStrip(true);
-          setNavTab("wardrobe");
-          goto("16");
-        } else {
-          goto("10");
-        }
+      content = meaning ? <Screen09 meaning={meaning} kibbe={kibbe} colour={colour} onContinue={() => {
+        // Skip disclaimer (Screen 10) — go straight to wardrobe.
+        if (!hasCompletedOnboarding) setHasCompletedOnboarding(true);
+        setIsRetake(false);
+        setRetakeMode("none");
+        setSkipMode(false);
+        setShowAnalysisCompleteStrip(true);
+        setNavTab("wardrobe");
+        goto("16");
       }} /> : <ScreenMeaningLoading hasMeaning={!!meaning} loading={meaningLoading} error={meaningError} onRetry={retryMeaning} onSkip={() => goto(hasCompletedOnboarding ? "results" : "08")} onContinue={() => goto(hasCompletedOnboarding ? "results" : "08")} />;
       break;
     case "10": content = <Screen10 onContinue={() => { setHasCompletedOnboarding(true); setSkipMode(false); setShowAnalysisCompleteStrip(true); goto("11"); }} />; break;
@@ -3561,6 +3559,43 @@ function ScreenMeaningLoading({
 
 
 
+function getSeasonFamily(subtype: string): string {
+  const s = (subtype || "").trim();
+  const spring = ["True Spring", "Warm Spring", "Light Spring", "Bright Spring", "Clear Spring"];
+  const summer = ["True Summer", "Cool Summer", "Light Summer", "Soft Summer"];
+  const autumn = ["True Autumn", "Warm Autumn", "Soft Autumn", "Deep Autumn"];
+  const winter = ["True Winter", "Cool Winter", "Deep Winter", "Bright Winter", "Clear Winter"];
+  if (spring.includes(s)) return "Spring";
+  if (summer.includes(s)) return "Summer";
+  if (autumn.includes(s)) return "Autumn";
+  if (winter.includes(s)) return "Winter";
+  if (/spring/i.test(s)) return "Spring";
+  if (/summer/i.test(s)) return "Summer";
+  if (/autumn|fall/i.test(s)) return "Autumn";
+  if (/winter/i.test(s)) return "Winter";
+  return s;
+}
+
+function getKibbeFamily(subtype: string): string {
+  const s = (subtype || "").trim();
+  const dramatic = ["Dramatic", "Soft Dramatic"];
+  const natural = ["Natural", "Soft Natural", "Flamboyant Natural"];
+  const classic = ["Classic", "Soft Classic", "Dramatic Classic"];
+  const gamine = ["Gamine", "Soft Gamine", "Flamboyant Gamine"];
+  const romantic = ["Romantic", "Theatrical Romantic"];
+  if (dramatic.includes(s)) return "Dramatic";
+  if (natural.includes(s)) return "Natural";
+  if (classic.includes(s)) return "Classic";
+  if (gamine.includes(s)) return "Gamine";
+  if (romantic.includes(s)) return "Romantic";
+  if (/dramatic/i.test(s)) return "Dramatic";
+  if (/natural/i.test(s)) return "Natural";
+  if (/classic/i.test(s)) return "Classic";
+  if (/gamine/i.test(s)) return "Gamine";
+  if (/romantic/i.test(s)) return "Romantic";
+  return s;
+}
+
 function Screen08({
   colour,
   kibbe,
@@ -3609,129 +3644,128 @@ function Screen08({
   }
   const primarySeason = normaliseSeason(meaning?.finalSeason || colour.season);
   const alternateSeason = normaliseSeason(colour.alternateSeason);
-  const primaryPalette = paletteForSeason(primarySeason, colour.palette, "results-primary");
-  const alternatePalette = paletteForSeason(alternateSeason, colour.palette, "results-alternate");
+
+  const bothUnclear = colour.confidence === "unclear" && kibbe.confidence === "unclear";
+
+  const renderLock = (dark: boolean) => (
+    <div style={{ marginTop: 14, display: "flex", alignItems: "center", gap: 6 }}>
+      <i className="ti ti-lock" style={{ fontSize: 11, color: dark ? "#C8E600" : "#888" }} />
+      <span style={{ fontFamily: "var(--font-mono)", fontSize: 8, color: dark ? "#C8E600" : "#888", letterSpacing: "0.06em" }}>tap to reveal</span>
+    </div>
+  );
+
+  // Kibbe side rendering
+  const renderKibbeSide = () => {
+    if (kibbe.confidence === "unclear") {
+      return (
+        <>
+          <div className="eyebrow">Kibbe</div>
+          <div className="serif-italic" style={{ fontSize: 26, lineHeight: 1.1, marginTop: 10 }}>{kibbe.type}</div>
+          <div style={{ marginTop: 12 }}><ConfBadge c={kibbe.confidence} /></div>
+          <div style={{ marginTop: 14, fontSize: 11, color: "#ddd", lineHeight: 1.5 }}>
+            {fallbackDesc(meaning?.kibbeDescription, kibbe.features.overallImpression, "kibbe")}
+          </div>
+        </>
+      );
+    }
+    let display = getKibbeFamily(kibbe.type);
+    if (kibbe.confidence === "borderline" && kibbe.alternateType) {
+      const a = getKibbeFamily(kibbe.type);
+      const b = getKibbeFamily(kibbe.alternateType);
+      display = a === b ? a : `${a} or ${b}`;
+    }
+    return (
+      <>
+        <div className="eyebrow">Kibbe</div>
+        <div className="serif-italic" style={{ fontSize: 32, lineHeight: 1.1, marginTop: 10 }}>{display}</div>
+        <div style={{ marginTop: 12 }}><ConfBadge c={kibbe.confidence} /></div>
+        {kibbe.confidence === "borderline" && kibbe.alternateType && (
+          <div style={{ marginTop: 12, fontSize: 11, color: "#bbb", lineHeight: 1.5 }}>
+            Your proportions sit between {kibbe.type} and {kibbe.alternateType} — both silhouettes work for you.
+          </div>
+        )}
+        {renderLock(true)}
+      </>
+    );
+  };
+
+  // Colour side rendering
+  const renderColourSide = () => {
+    if (colour.confidence === "unclear") {
+      return (
+        <>
+          <div className="eyebrow light">Colour</div>
+          <div className="serif-italic" style={{ fontSize: 26, lineHeight: 1.1, marginTop: 10 }}>{primarySeason || colour.season}</div>
+          <div style={{ marginTop: 12 }}><ConfBadge c={colour.confidence} /></div>
+          <div style={{ marginTop: 14, fontSize: 11, color: "#555", lineHeight: 1.5 }}>
+            {fallbackDesc(meaning?.colourDescription, colour.features.skinUndertone, "colour")}
+          </div>
+        </>
+      );
+    }
+    let display = getSeasonFamily(primarySeason || colour.season);
+    if (colour.confidence === "borderline" && colour.alternateSeason) {
+      const a = getSeasonFamily(primarySeason || colour.season);
+      const b = getSeasonFamily(alternateSeason || colour.alternateSeason);
+      display = a === b ? a : `${a} or ${b}`;
+    }
+    return (
+      <>
+        <div className="eyebrow light">Colour</div>
+        <div className="serif-italic" style={{ fontSize: 32, lineHeight: 1.1, marginTop: 10 }}>{display}</div>
+        <div style={{ marginTop: 12 }}><ConfBadge c={colour.confidence} /></div>
+        {colour.confidence === "borderline" && colour.alternateSeason && (
+          <div style={{ marginTop: 12, fontSize: 11, color: "#555", lineHeight: 1.5 }}>
+            Your features sit between {primarySeason || colour.season} and {alternateSeason || colour.alternateSeason}. Both palettes apply.
+          </div>
+        )}
+        {renderLock(false)}
+      </>
+    );
+  };
 
   return (
     <div className="screen" style={{ padding: 0, minHeight: hideCta ? undefined : "100vh", display: "flex", flexDirection: "column" }}>
       {!hideCta && <div className="eyebrow" style={{ color: "var(--color-grey)", padding: "20px 20px 0" }}>Your results</div>}
       <div style={{ display: "flex", marginTop: 16, flex: 1, alignItems: "stretch", width: "100%" }}>
         <div style={{ width: "50%", flexShrink: 0, flexGrow: 0, overflow: "hidden", background: "var(--color-dark)", color: "var(--color-cream)", padding: 20, minHeight: "100%" }}>
-          <div className="eyebrow">Kibbe</div>
-          <div className="serif-italic" style={{ fontSize: 28, lineHeight: 1.1, marginTop: 10 }}>{kibbe.type}</div>
-          {kibbe.confidence === "borderline" && kibbe.alternateType && (
-            <>
-              <div style={{ marginTop: 6, fontFamily: "var(--font-mono)", fontSize: 11, color: "#888" }}>or</div>
-              <div className="serif-italic" style={{ fontSize: 22, lineHeight: 1.1, marginTop: 4, color: "#888" }}>{kibbe.alternateType}</div>
-            </>
-          )}
-          <div style={{ marginTop: 12 }}><ConfBadge c={kibbe.confidence} /></div>
-          {kibbe.confidence === "borderline" && kibbe.alternateType && (
-            <div style={{ marginTop: 12, fontSize: 11, color: "#bbb", lineHeight: 1.5, overflow: "hidden" }}>
-              Your proportions sit between {kibbe.type} and {kibbe.alternateType} — both silhouettes work for you.
-            </div>
-          )}
-          <div style={{ marginTop: 14, fontSize: 11, color: "#ddd", lineHeight: 1.5, overflow: "hidden" }}>
-            {fallbackDesc(meaning?.kibbeDescription, kibbe.features.overallImpression, "kibbe")}
-          </div>
-          {(() => {
-            const known = KIBBE_KNOWN[sanitizeKibbeMatch(kibbe.type)] ?? [];
-            if (!known.length) return null;
-            return (
-              <div style={{ marginTop: 16 }}>
-                <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "#aaa", textTransform: "uppercase", letterSpacing: "0.1em" }}>Known examples</div>
-                <div style={{ marginTop: 6, display: "flex", flexDirection: "column", gap: 1 }}>
-                  {known.slice(0, 4).map((n) => (
-                    <div key={n} style={{ fontFamily: "var(--font-main)", fontStyle: "italic", fontSize: 11, color: "#bbb", lineHeight: 1.8 }}>{n}</div>
-                  ))}
-                </div>
-              </div>
-            );
-          })()}
+          {renderKibbeSide()}
         </div>
         <div style={{ width: "50%", flexShrink: 0, flexGrow: 0, overflow: "hidden", background: "#fff", padding: 20, minHeight: "100%" }}>
-          <div className="eyebrow light">Colour</div>
-          <div className="serif-italic" style={{ fontSize: 26, lineHeight: 1.1, marginTop: 10 }}>{primarySeason || colour.season}</div>
-          {colour.confidence === "borderline" && colour.alternateSeason && (
-            <>
-              <div style={{ marginTop: 6, fontFamily: "var(--font-mono)", fontSize: 11, color: "#888" }}>or</div>
-              <div className="serif-italic" style={{ fontSize: 21, lineHeight: 1.1, marginTop: 4, color: "#888" }}>{alternateSeason || colour.alternateSeason}</div>
-            </>
-          )}
-          <div style={{ marginTop: 12 }}><ConfBadge c={colour.confidence} /></div>
-          {colour.confidence === "borderline" && colour.alternateSeason && (
-            <div style={{ marginTop: 12, fontSize: 11, color: "#555", lineHeight: 1.5, overflow: "hidden" }}>
-              Your features sit between {primarySeason || colour.season} and {alternateSeason || colour.alternateSeason}. Both palettes are shown.
-            </div>
-          )}
-          <div style={{ marginTop: 14, fontSize: 11, color: "#555", lineHeight: 1.5, overflow: "hidden" }}>
-            {fallbackDesc(meaning?.colourDescription, colour.features.skinUndertone, "colour")}
-          </div>
-          {meaning?.colourKeywords && <KeywordPills items={meaning.colourKeywords} />}
-          {colour.confidence === "borderline" && colour.alternateSeason ? (
-            <div style={{ marginTop: 14, display: "flex", flexDirection: "column", gap: 4 }}>
-              <PaletteRow label={abbrSeason(primarySeason || colour.season)} colours={primaryPalette.slice(0, 4)} size={22} gap={4} />
-              {alternatePalette.length > 0 && (
-                <PaletteRow label={abbrSeason(alternateSeason || colour.alternateSeason)} colours={alternatePalette.slice(0, 4)} size={22} gap={4} opacity={0.6} />
-              )}
-            </div>
-          ) : (
-            <div style={{ marginTop: 14, display: "flex", flexWrap: "nowrap", gap: 4 }}>
-              {primaryPalette.slice(0, 5).map((c, i) => (
-                <div key={`p-${i}-${c}`} style={{ width: 28, height: 28, background: c, border: "1px solid rgba(0,0,0,0.1)", flexShrink: 0 }} />
-              ))}
-            </div>
-          )}
-          {drapingChoice && (() => {
-            const finalSeasonName = (primarySeason || colour.season || "").toLowerCase();
-            const matches = (s: SeasonFamily | null) => !!s && finalSeasonName.includes(s.toLowerCase());
-            const photoOk = colour.confidence !== "unclear";
-            const featureOk = true;
-            const userOk = matches(drapingChoice);
-            const aiOk = matches(aiDrapingChoice);
-            const signals = [
-              { label: "Photo analysis", ok: photoOk, tone: photoOk ? "chartreuse" : "grey" },
-              { label: "Feature check", ok: featureOk, tone: "chartreuse" },
-              { label: "Your draping pick", ok: userOk, tone: userOk ? "chartreuse" : "amber" },
-              { label: "AI draping read", ok: aiOk, tone: aiOk ? "chartreuse" : "grey" },
-            ] as const;
-            const allAgree = signals.every((s) => s.ok);
-            const dotFor = (tone: string) => tone === "chartreuse" ? "#3a8a00" : tone === "amber" ? "#d97706" : "#bbb";
-            return (
-              <div style={{ marginTop: 16, paddingTop: 12, borderTop: "1px solid #eee" }}>
-                <div className="eyebrow light" style={{ fontSize: 11 }}>What led here</div>
-                <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 5 }}>
-                  {signals.map((s) => (
-                    <div key={s.label} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 11, color: "#555" }}>
-                      <span style={{ width: 8, height: 8, borderRadius: 999, background: dotFor(s.tone), flexShrink: 0 }} />
-                      {s.label}
-                    </div>
-                  ))}
-                </div>
-                <div style={{ marginTop: 10, padding: "6px 8px", fontSize: 10, lineHeight: 1.4, background: allAgree ? "#eaf5d8" : "#fdf3d8", color: allAgree ? "#3a5a00" : "#7a5200", borderLeft: `2px solid ${allAgree ? "#3a8a00" : "#d97706"}` }}>
-                  {allAgree ? `${signals.length} signals agree — result is clear.` : "Signals point different ways — borderline result."}
-                </div>
-              </div>
-            );
-          })()}
+          {renderColourSide()}
         </div>
       </div>
       {!hideCta && (
         <div style={{ background: "#fff", padding: 20 }}>
-          <button
-            className={`btn ${meaning ? "btn-primary-dark" : "btn-disabled"}`}
-            disabled={!meaning}
-            onClick={onContinue}
-          >
-            {meaning ? "What does this mean?" : "Generating…"}
-          </button>
+          {bothUnclear ? (
+            <button
+              className={`btn ${meaning ? "btn-primary-dark" : "btn-disabled"}`}
+              disabled={!meaning}
+              onClick={onContinue}
+            >
+              {meaning ? "What does this mean?" : "Generating…"}
+            </button>
+          ) : (
+            <>
+              <button
+                className={`btn ${meaning ? "btn-primary-dark" : "btn-disabled"}`}
+                disabled={!meaning}
+                onClick={onContinue}
+              >
+                {meaning ? "See your exact type →" : "Generating…"}
+              </button>
+              <div style={{ marginTop: 8, textAlign: "center", fontFamily: "var(--font-mono)", fontSize: 9, color: "#888" }}>
+                and what it means for your wardrobe
+              </div>
+            </>
+          )}
         </div>
       )}
     </div>
   );
 }
 
-function Screen09({ meaning, kibbe, onContinue, hideCta = false }: { meaning: StyleMeaning; kibbe?: KibbeResult | null; onContinue: () => void; hideCta?: boolean }) {
+function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { meaning: StyleMeaning; kibbe?: KibbeResult | null; colour?: ColourResult | null; onContinue: () => void; hideCta?: boolean }) {
   const typeName = kibbe?.type || meaning.finalType || "";
   const known = typeName ? (KIBBE_KNOWN[sanitizeKibbeMatch(typeName)] ?? []) : [];
 
@@ -3741,7 +3775,7 @@ function Screen09({ meaning, kibbe, onContinue, hideCta = false }: { meaning: St
   const whatThisMeans = (sentenceMatches ? sentenceMatches.slice(0, 2).join(" ") : rawMeans).trim();
 
   const headline = (typeName || meaning.headline || "").trim();
-  const headlineSize = headline.length > 22 ? 18 : 22;
+  void headline;
 
   const sil = meaning.silhouette || { lines: "", fabrics: "", avoid: "" };
   const silRows: Array<[string, string]> = ([
@@ -3750,17 +3784,75 @@ function Screen09({ meaning, kibbe, onContinue, hideCta = false }: { meaning: St
     ["Avoid", sil.avoid],
   ] as Array<[string, string]>).filter(([, v]) => !!v);
 
+  // Build the header content based on per-side confidence
+  const kibbeUnclear = kibbe?.confidence === "unclear";
+  const colourUnclear = colour?.confidence === "unclear";
+  const kibbeBorderline = kibbe?.confidence === "borderline" && !!kibbe.alternateType;
+  const colourBorderline = colour?.confidence === "borderline" && !!colour.alternateSeason;
+
+  const kibbeSubtype = kibbe?.type || "";
+  const colourSubtype = normaliseSeason(meaning.finalSeason || colour?.season || "") || colour?.season || "";
+
+  const renderHeaderTitle = () => {
+    // UNCLEAR: only show the side that was CLEAR/BORDERLINE
+    if (kibbeUnclear && !colourUnclear) {
+      if (colourBorderline && colour?.alternateSeason) {
+        return `between ${colourSubtype} and ${normaliseSeason(colour.alternateSeason) || colour.alternateSeason}`;
+      }
+      return colourSubtype;
+    }
+    if (colourUnclear && !kibbeUnclear) {
+      if (kibbeBorderline && kibbe?.alternateType) {
+        return `between ${kibbeSubtype} and ${kibbe.alternateType}`;
+      }
+      return kibbeSubtype;
+    }
+    // Both unclear → fall back to old headline
+    if (kibbeUnclear && colourUnclear) {
+      return (kibbeSubtype || meaning.headline || "").trim();
+    }
+    // Neither unclear: borderline takes "between A and B" form for the borderline side
+    if (kibbeBorderline && kibbe?.alternateType) {
+      return `between ${kibbeSubtype} and ${kibbe.alternateType}`;
+    }
+    if (colourBorderline && colour?.alternateSeason) {
+      return `between ${colourSubtype} and ${normaliseSeason(colour.alternateSeason) || colour.alternateSeason}`;
+    }
+    // Both clear
+    return `${kibbeSubtype}${kibbeSubtype && colourSubtype ? " · " : ""}${colourSubtype}`;
+  };
+
+  const headerTitle = renderHeaderTitle();
+  const headerSize = headerTitle.length > 28 ? 18 : headerTitle.length > 22 ? 20 : 24;
+  const eyebrowLabel = kibbeBorderline || colourBorderline ? "your full result" : "your full result";
+
+  const borderlineExplanation = (() => {
+    if (kibbeBorderline && kibbe?.alternateType) {
+      return `Your proportions sit between ${kibbeSubtype} and ${kibbe.alternateType} — both silhouettes work for you.`;
+    }
+    if (colourBorderline && colour?.alternateSeason) {
+      return `Your features sit between ${colourSubtype} and ${normaliseSeason(colour.alternateSeason) || colour.alternateSeason}. Both palettes apply.`;
+    }
+    return "";
+  })();
+
   return (
     <div className="screen" style={{ padding: 0, background: "#fff" }}>
       <div style={{ background: "var(--color-dark)", color: "#fff", padding: "28px 20px 28px" }}>
-        <div className="eyebrow">what does it mean</div>
-        <div className="serif-italic" style={{ fontSize: headlineSize, lineHeight: 1.2, marginTop: 12, color: "#fff" }}>
-          {headline}
+        <div className="eyebrow">{eyebrowLabel}</div>
+        <div className="serif-italic" style={{ fontSize: headerSize, lineHeight: 1.2, marginTop: 12, color: "#fff" }}>
+          {headerTitle}
         </div>
-        {typeName && kibbe?.confidence && (
+        {borderlineExplanation && (
+          <div style={{ marginTop: 10, fontSize: 12, color: "#bbb", lineHeight: 1.5 }}>
+            {borderlineExplanation}
+          </div>
+        )}
+        {typeName && kibbe?.confidence && !kibbeUnclear && (
           <div style={{ marginTop: 10 }}><ConfBadge c={kibbe.confidence} /></div>
         )}
       </div>
+
 
       {(() => {
         const palette = paletteForSeason(meaning.finalSeason, []);
@@ -3854,7 +3946,7 @@ function Screen09({ meaning, kibbe, onContinue, hideCta = false }: { meaning: St
 
       {!hideCta && (
         <div style={{ padding: 20 }}>
-          <button className="btn btn-primary-light" onClick={onContinue}>Continue</button>
+          <button className="btn btn-primary-light" onClick={onContinue}>See how your outfit scored →</button>
         </div>
       )}
     </div>
@@ -3932,7 +4024,7 @@ function ScreenResults({
         {tab === "results" ? (
           <Screen08 colour={colour} kibbe={kibbe} meaning={meaning} loading={meaningLoading} onContinue={() => {}} hideCta />
         ) : meaning ? (
-          <Screen09 meaning={meaning} kibbe={kibbe} onContinue={() => {}} hideCta />
+          <Screen09 meaning={meaning} kibbe={kibbe} colour={colour} onContinue={() => {}} hideCta />
         ) : (
           <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", color: "#888", fontSize: 13 }}>
             Generating…
