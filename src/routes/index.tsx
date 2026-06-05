@@ -3698,10 +3698,10 @@ function Screen08({
     Romantic: "Soft, curved, lush. Round features and a delicate frame that shines in flowing, body-skimming shapes.",
   };
   const SEASON_FAMILY_DESC: Record<string, string> = {
-    Spring: "Warm, light, clear. Golden undertones and fresh brightness — colours that feel alive and luminous.",
-    Summer: "Cool, soft, muted. Blue-pink undertones and a delicate, blended palette — quiet elegance over contrast.",
-    Autumn: "Warm, deep, muted. Golden-earthy undertones and rich complexity — colours that feel grounded and abundant.",
-    Winter: "Cool, deep, clear. Blue undertones and high contrast — a striking palette that makes an impact.",
+    Spring: "Warm, clear and fresh. Your colouring radiates warmth and brightness.",
+    Summer: "Cool, soft and muted. Your colouring is gentle and blended with no harsh contrasts.",
+    Autumn: "Warm, rich and muted. Your colouring is earthy, deep and naturally golden.",
+    Winter: "Cool, deep and clear. High contrast colouring with striking definition.",
   };
 
   const renderTeaser = (dark: boolean) => (
