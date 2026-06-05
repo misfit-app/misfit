@@ -4695,11 +4695,6 @@ async function renderProductImage(
       itemName: `${item.colour} ${item.category}`,
     });
 
-    console.log('[img-gen] Response status:', res.status);
-    console.log('[img-gen] Response ok:', res.ok);
-    const responseText = await res.clone().text();
-    console.log('[img-gen] Response body (first 200 chars):', responseText.substring(0, 200));
-
     let res = await fetch("/api/generate-product-image", {
       method: "POST",
       headers: { "content-type": "application/json" },
