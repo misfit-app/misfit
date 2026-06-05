@@ -3946,12 +3946,14 @@ function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { mea
         <>
           <div style={{ height: 1, background: "#E8E8E2", margin: "20px 22px 16px" }} />
           <div style={{ padding: "0 22px 16px" }}>
-            <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#888", textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 10 }}>Known examples</div>
+            <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#888", textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 6 }}>Known examples</div>
+            <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "#888", textTransform: "uppercase", letterSpacing: "0.12em", marginBottom: 10 }}>Kibbe references only</div>
             <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
               {known.slice(0, 3).map((n) => (
                 <div key={n} style={{ fontFamily: "var(--font-main)", fontSize: 13, fontStyle: "italic", color: "#0D0D0D" }}>{n}</div>
               ))}
             </div>
+
           </div>
         </>
       )}
