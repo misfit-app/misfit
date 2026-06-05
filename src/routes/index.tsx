@@ -1264,6 +1264,13 @@ function App() {
       );
       break;
     case "08":
+      if (isRetake && !retakeToastShownRef.current) {
+        retakeToastShownRef.current = true;
+        toast("Results updated.", {
+          duration: 3000,
+          style: { fontFamily: "var(--font-mono)", fontSize: 10, color: "#C8E600" },
+        });
+      }
       content = colour && kibbe ? (
         <Screen08 colour={colour} kibbe={kibbe} meaning={meaning} loading={meaningLoading} drapingChoice={drapingChoice} aiDrapingChoice={aiDrapingChoice} meaningError={meaningError} onRetryMeaning={retryMeaning} onContinue={() => goto("09")} />
       ) : (
@@ -1271,10 +1278,21 @@ function App() {
       );
       break;
     case "meaning":
-      content = <ScreenMeaningLoading hasMeaning={!!meaning} loading={meaningLoading} error={meaningError} onRetry={retryMeaning} onSkip={() => { if (hasCompletedOnboarding) { setNavTab("results"); goto("results"); } else if (colour && kibbe) { goto("08"); } else { goto("01"); } }} onContinue={() => { if (hasCompletedOnboarding) { setNavTab("results"); goto("results"); } else if (colour && kibbe) { goto("08"); } else { goto("01"); } }} />;
+      content = <ScreenMeaningLoading hasMeaning={!!meaning} loading={meaningLoading} error={meaningError} onRetry={retryMeaning} onSkip={() => { if (hasCompletedOnboarding && !isRetake) { setNavTab("results"); goto("results"); } else if (colour && kibbe) { goto("08"); } else { goto("01"); } }} onContinue={() => { if (hasCompletedOnboarding && !isRetake) { setNavTab("results"); goto("results"); } else if (colour && kibbe) { goto("08"); } else { goto("01"); } }} />;
       break;
     case "09":
-      content = meaning ? <Screen09 meaning={meaning} kibbe={kibbe} onContinue={() => goto("10")} /> : <ScreenMeaningLoading hasMeaning={!!meaning} loading={meaningLoading} error={meaningError} onRetry={retryMeaning} onSkip={() => goto(hasCompletedOnboarding ? "results" : "08")} onContinue={() => goto(hasCompletedOnboarding ? "results" : "08")} />;
+      content = meaning ? <Screen09 meaning={meaning} kibbe={kibbe} onContinue={() => {
+        if (isRetake) {
+          // Skip disclaimer (Screen 10) on retakes — go straight to wardrobe.
+          setIsRetake(false);
+          setRetakeMode("none");
+          setShowAnalysisCompleteStrip(true);
+          setNavTab("wardrobe");
+          goto("16");
+        } else {
+          goto("10");
+        }
+      }} /> : <ScreenMeaningLoading hasMeaning={!!meaning} loading={meaningLoading} error={meaningError} onRetry={retryMeaning} onSkip={() => goto(hasCompletedOnboarding ? "results" : "08")} onContinue={() => goto(hasCompletedOnboarding ? "results" : "08")} />;
       break;
     case "10": content = <Screen10 onContinue={() => { setHasCompletedOnboarding(true); setSkipMode(false); setShowAnalysisCompleteStrip(true); goto("11"); }} />; break;
     case "11":
