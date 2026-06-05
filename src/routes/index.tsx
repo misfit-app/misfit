@@ -3811,38 +3811,33 @@ function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { mea
   const kibbeSubtype = kibbe?.type || "";
   const colourSubtype = normaliseSeason(meaning.finalSeason || colour?.season || "") || colour?.season || "";
 
-  const renderHeaderTitle = () => {
-    // UNCLEAR: only show the side that was CLEAR/BORDERLINE
-    if (kibbeUnclear && !colourUnclear) {
-      if (colourBorderline && colour?.alternateSeason) {
-        return `between ${colourSubtype} and ${normaliseSeason(colour.alternateSeason) || colour.alternateSeason}`;
-      }
-      return colourSubtype;
-    }
-    if (colourUnclear && !kibbeUnclear) {
-      if (kibbeBorderline && kibbe?.alternateType) {
-        return `between ${kibbeSubtype} and ${kibbe.alternateType}`;
-      }
-      return kibbeSubtype;
-    }
-    // Both unclear → fall back to old headline
-    if (kibbeUnclear && colourUnclear) {
-      return (kibbeSubtype || meaning.headline || "").trim();
-    }
-    // Neither unclear: borderline takes "between A and B" form for the borderline side
-    if (kibbeBorderline && kibbe?.alternateType) {
-      return `between ${kibbeSubtype} and ${kibbe.alternateType}`;
-    }
-    if (colourBorderline && colour?.alternateSeason) {
-      return `between ${colourSubtype} and ${normaliseSeason(colour.alternateSeason) || colour.alternateSeason}`;
-    }
-    // Both clear
-    return `${kibbeSubtype}${kibbeSubtype && colourSubtype ? " · " : ""}${colourSubtype}`;
-  };
+  const colourAltName = colour?.alternateSeason ? (normaliseSeason(colour.alternateSeason) || colour.alternateSeason) : "";
+  const kibbeAltName = kibbe?.alternateType || "";
 
-  const headerTitle = renderHeaderTitle();
-  const headerSize = headerTitle.length > 28 ? 18 : headerTitle.length > 22 ? 20 : 24;
-  const eyebrowLabel = kibbeBorderline || colourBorderline ? "your full result" : "your full result";
+  const kibbePart = kibbeUnclear
+    ? ""
+    : kibbeBorderline && kibbeAltName
+      ? `between ${kibbeSubtype} and ${kibbeAltName}`
+      : kibbeSubtype;
+  const colourPart = colourUnclear
+    ? ""
+    : colourBorderline && colourAltName
+      ? `between ${colourSubtype} and ${colourAltName}`
+      : colourSubtype;
+
+  const headerTitle = (kibbePart && colourPart)
+    ? `${kibbePart} · ${colourPart}`
+    : (kibbePart || colourPart || (meaning.headline || "").trim());
+
+  const headerSize = headerTitle.length > 48 ? 16 : headerTitle.length > 32 ? 18 : headerTitle.length > 24 ? 20 : 24;
+  const eyebrowLabel = "your full result";
+
+  // Combined confidence: borderline wins over clear; unclear handled separately
+  const combinedConfidence: Confidence = (kibbeBorderline || colourBorderline)
+    ? "borderline"
+    : (kibbeUnclear && colourUnclear)
+      ? "unclear"
+      : "clear";
 
   const borderlineExplanation = (() => {
     if (kibbeBorderline && kibbe?.alternateType) {
@@ -3866,10 +3861,9 @@ function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { mea
             {borderlineExplanation}
           </div>
         )}
-        {typeName && kibbe?.confidence && !kibbeUnclear && (
-          <div style={{ marginTop: 10 }}><ConfBadge c={kibbe.confidence} /></div>
-        )}
+        <div style={{ marginTop: 10 }}><ConfBadge c={combinedConfidence} /></div>
       </div>
+
 
 
       {(() => {
@@ -3952,12 +3946,14 @@ function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { mea
         <>
           <div style={{ height: 1, background: "#E8E8E2", margin: "20px 22px 16px" }} />
           <div style={{ padding: "0 22px 16px" }}>
-            <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#888", textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 10 }}>Known examples</div>
+            <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#888", textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 6 }}>Known examples</div>
+            <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "#888", textTransform: "uppercase", letterSpacing: "0.12em", marginBottom: 10 }}>Kibbe references only</div>
             <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
               {known.slice(0, 3).map((n) => (
                 <div key={n} style={{ fontFamily: "var(--font-main)", fontSize: 13, fontStyle: "italic", color: "#0D0D0D" }}>{n}</div>
               ))}
             </div>
+
           </div>
         </>
       )}
