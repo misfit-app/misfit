@@ -758,6 +758,22 @@ function App() {
   };
 
   const fireAnalysis = async () => {
+    if (typeof window !== "undefined") {
+      // eslint-disable-next-line no-console
+      console.log("[colour-call] API Call 2 triggered. colourAnalysisComplete:", colourAnalysisComplete, "inFlight:", colourAnalysisInFlightRef.current);
+    }
+    if (colourAnalysisInFlightRef.current) {
+      // eslint-disable-next-line no-console
+      console.log("[colour] Skipping duplicate API Call 2 — already in flight");
+      return;
+    }
+    if (colourAnalysisComplete) {
+      // eslint-disable-next-line no-console
+      console.log("[colour] Skipping duplicate API Call 2 — already complete");
+      goto("05");
+      return;
+    }
+    colourAnalysisInFlightRef.current = true;
     goto("05");
     try {
       const tasks: Promise<unknown>[] = [];
