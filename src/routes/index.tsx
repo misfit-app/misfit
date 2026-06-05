@@ -2924,14 +2924,14 @@ const BONE_OPTIONS: KibbeOption[] = [
   { name: "Delicate",      celebs: "Audrey Hepburn",    match: ["delicate", "fine", "narrow"],               variant: "bone-delicate" },
   { name: "Moderate",      celebs: "Grace Kelly",       match: ["moderate", "balanced", "medium", "classic"], variant: "bone-moderate" },
   { name: "Broad",         celebs: "Cameron Diaz",      match: ["broad", "wide", "strong"],                  variant: "bone-broad" },
-  { name: "Very broad",    celebs: "Oprah Winfrey",     match: ["very broad", "very wide"],                  variant: "bone-very-broad" },
+  { name: "Very broad",    celebs: "Jennifer Lawrence", match: ["very broad", "very wide"],                  variant: "bone-very-broad" },
 ];
 const FLESH_OPTIONS: KibbeOption[] = [
   { name: "Very lean",   celebs: "Kate Moss",         match: ["very angular", "very lean", "very straight"],  variant: "flesh-very-lean" },
   { name: "Lean",        celebs: "Gwyneth Paltrow",   match: ["angular", "lean", "straight"],                  variant: "flesh-lean" },
   { name: "Soft",        celebs: "Halle Berry",       match: ["soft", "balanced", "gentle curve", "moderate"], variant: "flesh-soft" },
   { name: "Full curves", celebs: "Marilyn Monroe",    match: ["full curve", "full"],                           variant: "flesh-full" },
-  { name: "Very full",   celebs: "Queen Latifah",     match: ["very full", "lush"],                            variant: "flesh-very-full" },
+  { name: "Very full",   celebs: "Salma Hayek",       match: ["very full", "lush"],                            variant: "flesh-very-full" },
 ];
 const LINE_OPTIONS: KibbeOption[] = [
   { name: "Very petite", celebs: "Dolly Parton",      match: ["very petite", "very short", "under 158"],     variant: "line-very-petite" },
