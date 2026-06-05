@@ -3814,54 +3814,59 @@ function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { mea
   const colourAltName = colour?.alternateSeason ? (normaliseSeason(colour.alternateSeason) || colour.alternateSeason) : "";
   const kibbeAltName = kibbe?.alternateType || "";
 
-  const kibbePart = kibbeUnclear
-    ? ""
-    : kibbeBorderline && kibbeAltName
-      ? `between ${kibbeSubtype} and ${kibbeAltName}`
+  const kibbeState: "clear" | "borderline" | "unclear" = kibbeUnclear ? "unclear" : kibbeBorderline ? "borderline" : "clear";
+  const colourState: "clear" | "borderline" | "unclear" = colourUnclear ? "unclear" : colourBorderline ? "borderline" : "clear";
+
+  const kibbeFamA = getKibbeFamily(kibbeSubtype);
+  const kibbeFamB = kibbeAltName ? getKibbeFamily(kibbeAltName) : "";
+  const cap = (s: string) => s ? s.charAt(0).toUpperCase() + s.slice(1) : "";
+  const kibbeDisplay = kibbeState === "unclear"
+    ? "—"
+    : kibbeState === "borderline"
+      ? (kibbeFamA && kibbeFamB && kibbeFamA === kibbeFamB ? cap(kibbeFamA) : `${cap(kibbeFamA)} or ${cap(kibbeFamB)}`)
       : kibbeSubtype;
-  const colourPart = colourUnclear
-    ? ""
-    : colourBorderline && colourAltName
-      ? `between ${colourSubtype} and ${colourAltName}`
+  const colourDisplay = colourState === "unclear"
+    ? "—"
+    : colourState === "borderline"
+      ? `${colourSubtype} or ${colourAltName}`
       : colourSubtype;
 
-  const headerTitle = (kibbePart && colourPart)
-    ? `${kibbePart} · ${colourPart}`
-    : (kibbePart || colourPart || (meaning.headline || "").trim());
-
-  const headerSize = headerTitle.length > 48 ? 16 : headerTitle.length > 32 ? 18 : headerTitle.length > 24 ? 20 : 24;
-  const eyebrowLabel = "your full result";
-
-  // Combined confidence: borderline wins over clear; unclear handled separately
-  const combinedConfidence: Confidence = (kibbeBorderline || colourBorderline)
-    ? "borderline"
-    : (kibbeUnclear && colourUnclear)
-      ? "unclear"
-      : "clear";
-
-  const borderlineExplanation = (() => {
-    if (kibbeBorderline && kibbe?.alternateType) {
-      return `Your proportions sit between ${kibbeSubtype} and ${kibbe.alternateType} — both silhouettes work for you.`;
-    }
-    if (colourBorderline && colour?.alternateSeason) {
-      return `Your features sit between ${colourSubtype} and ${normaliseSeason(colour.alternateSeason) || colour.alternateSeason}. Both palettes apply.`;
-    }
-    return "";
-  })();
+  const colourBorderHex = colourState === "clear" ? "#C8E600" : colourState === "borderline" ? "#FFC107" : "#888";
+  const colourLabelColor = colourBorderHex;
+  const stateLabel = (s: string) => s.toUpperCase();
 
   return (
     <div className="screen" style={{ padding: 0, background: "#fff" }}>
-      <div style={{ background: "var(--color-dark)", color: "#fff", padding: "28px 20px 28px" }}>
-        <div className="eyebrow">{eyebrowLabel}</div>
-        <div className="serif-italic" style={{ fontSize: headerSize, lineHeight: 1.2, marginTop: 12, color: "#fff" }}>
-          {headerTitle}
+      <div style={{ background: "#0D0D0D", color: "#F0F0EB", padding: 16 }}>
+        <div style={{ fontFamily: "var(--font-mono)", fontSize: 8, textTransform: "uppercase", letterSpacing: "0.14em", color: "#C8E600", marginBottom: 12 }}>
+          your full result
         </div>
-        {borderlineExplanation && (
-          <div style={{ marginTop: 10, fontSize: 12, color: "#bbb", lineHeight: 1.5 }}>
-            {borderlineExplanation}
+        <div style={{ borderLeft: "3px solid #C8E600", paddingLeft: 10, marginBottom: 12 }}>
+          <div style={{ fontFamily: "var(--font-mono)", fontSize: 8, textTransform: "uppercase", letterSpacing: "0.1em", color: "#C8E600" }}>
+            KIBBE · {stateLabel(kibbeState)}
           </div>
-        )}
-        <div style={{ marginTop: 10 }}><ConfBadge c={combinedConfidence} /></div>
+          <div className="serif-italic" style={{ fontSize: 20, lineHeight: 1.1, color: "#F0F0EB", marginTop: 4 }}>
+            {kibbeDisplay}
+          </div>
+          {kibbeState === "unclear" && (
+            <div style={{ marginTop: 6, fontSize: 11, color: "#888", lineHeight: 1.4 }}>
+              Your photo was unclear — retake for a confident Kibbe reading.
+            </div>
+          )}
+        </div>
+        <div style={{ borderLeft: `3px solid ${colourBorderHex}`, paddingLeft: 10 }}>
+          <div style={{ fontFamily: "var(--font-mono)", fontSize: 8, textTransform: "uppercase", letterSpacing: "0.1em", color: colourLabelColor }}>
+            COLOUR · {stateLabel(colourState)}
+          </div>
+          <div className="serif-italic" style={{ fontSize: 18, lineHeight: 1.2, color: "#F0F0EB", marginTop: 4 }}>
+            {colourDisplay}
+          </div>
+          {colourState === "unclear" && (
+            <div style={{ marginTop: 6, fontSize: 11, color: "#888", lineHeight: 1.4 }}>
+              Your photo was unclear — retake for a confident colour reading.
+            </div>
+          )}
+        </div>
       </div>
 
 
