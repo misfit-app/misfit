@@ -4048,41 +4048,61 @@ function Screen10({ onContinue }: { onContinue: () => void }) {
   ];
   return (
     <div className="screen" style={{ padding: 0, background: "#F0F0EB", color: "#0D0D0D", display: "flex", flexDirection: "column", minHeight: "100vh" }}>
-      <div style={{ background: "#C8E600", padding: 18 }}>
+      <div style={{ background: "#C8E600", padding: 20 }}>
         <div style={{
           fontFamily: "var(--font-mono)",
-          fontSize: 8,
+          fontSize: 10,
+          fontWeight: 700,
           textTransform: "uppercase",
           letterSpacing: "0.14em",
           color: "#4A6600",
         }}>before you go</div>
-        <div className="serif-italic" style={{ marginTop: 10, fontSize: 15, lineHeight: 1.3, color: "#0D0D0D" }}>
+        <div className="serif-italic" style={{ marginTop: 6, fontSize: 22, lineHeight: 1.2, color: "#0D0D0D" }}>
           "These are guidelines, not a prison."
         </div>
-        <hr style={{ border: 0, height: 0.5, background: "rgba(0,0,0,0.15)", margin: "10px 0" }} />
-        <div style={{ fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 13, color: "#0D0D0D" }}>
+        <hr style={{ border: 0, borderTop: "1px solid rgba(0,0,0,0.15)", margin: "12px 0" }} />
+        <div style={{ fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 16, color: "#0D0D0D" }}>
           Your wardrobe is waiting.
         </div>
       </div>
-      <div style={{ padding: 16, flex: 1, display: "flex", flexDirection: "column" }}>
-        <div style={{ background: "#0D0D0D", padding: 12, marginBottom: 14, fontFamily: "var(--font-main)", fontSize: 11, color: "#F0F0EB", lineHeight: 1.6 }}>
+      <div style={{ padding: "0 16px", flex: 1, display: "flex", flexDirection: "column" }}>
+        <div style={{ background: "#0D0D0D", padding: 16, margin: "0 0 16px", fontFamily: "var(--font-main)", fontSize: 14, color: "#F0F0EB", lineHeight: 1.65, borderRadius: 0 }}>
           We identified the items you were wearing in your photo. Let's see how they score against your result.
         </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        <div style={{ display: "flex", flexDirection: "column" }}>
           {rows.map((r, i) => (
-            <div key={i} style={{ display: "flex", gap: 10, alignItems: "flex-start", fontFamily: "var(--font-main)", fontSize: 11, color: "#0D0D0D", lineHeight: 1.5 }}>
-              <span style={{ width: 5, height: 5, background: "#C8E600", flexShrink: 0, marginTop: 5 }} />
-              <div>{r}</div>
+            <div key={i} style={{ display: "flex", gap: 12, marginBottom: 12, alignItems: "flex-start" }}>
+              <span style={{ width: 6, height: 6, background: "#C8E600", flexShrink: 0, marginTop: 6 }} />
+              <div style={{ fontFamily: "var(--font-main)", fontSize: 14, color: "#0D0D0D", lineHeight: 1.6 }}>{r}</div>
             </div>
           ))}
         </div>
-        <div className="serif-italic" style={{ marginTop: "auto", paddingTop: 16, fontSize: 11, color: "#888" }}>
+        <div className="serif-italic" style={{ marginTop: "auto", padding: "16px 0", fontSize: 13, color: "#888" }}>
           Use this as a lens, not a label.
         </div>
       </div>
-      <div style={{ padding: "0 16px 16px", background: "#F0F0EB" }}>
-        <button className="btn btn-primary-light" onClick={onContinue}>See my items →</button>
-      </div>
+      <button
+        onClick={onContinue}
+        style={{
+          display: "block",
+          width: "calc(100% - 32px)",
+          margin: "0 16px 16px",
+          padding: 16,
+          fontFamily: "var(--font-main)",
+          fontWeight: 700,
+          fontSize: 13,
+          textTransform: "uppercase",
+          letterSpacing: "0.08em",
+          color: "#F0F0EB",
+          background: "#0D0D0D",
+          border: 0,
+          borderRadius: 0,
+          textAlign: "center",
+          cursor: "pointer",
+        }}
+      >
+        See my items →
+      </button>
     </div>
   );
 }
