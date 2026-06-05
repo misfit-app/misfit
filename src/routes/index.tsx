@@ -806,10 +806,16 @@ function App() {
         );
       }
       const [c, k] = (await Promise.all(tasks)) as [ColourResult, KibbeResult];
+      if (typeof window !== "undefined") {
+        // eslint-disable-next-line no-console
+        console.log("[colour-parse] Full API response:", JSON.stringify(c));
+        // eslint-disable-next-line no-console
+        console.log("[colour-parse] season:", c?.season, "confidence:", c?.confidence, "alternateSeason:", c?.alternateSeason);
+      }
       const resolvedColour = {
         ...c,
         season: normaliseSeason(c.season) || c.season,
-        alternateSeason: c.alternateSeason ? normaliseSeason(c.alternateSeason) : c.alternateSeason,
+        alternateSeason: c.alternateSeason ? (normaliseSeason(c.alternateSeason) || c.alternateSeason) : null,
         palette: paletteForSeason(c.season, c.palette, "analysis-result"),
       };
       setColour(resolvedColour);
