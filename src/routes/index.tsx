@@ -4672,6 +4672,9 @@ async function renderProductImage(
 ): Promise<void> {
   if (typeof window === "undefined") return;
 
+  console.log('[img-gen] START', { itemId: item.id, garmentType: item.garmentType, colour: item.colour, colourHex: item.colourHex });
+  console.log('[img-gen] API key available:', !!(typeof process !== "undefined" && process.env && process.env.OPENAI_API_KEY));
+
   const sourceImage = item.sourceThumb || item.thumb;
   if (!sourceImage) {
     onUpdate({ rendering: false, imageFailed: true });
@@ -4683,9 +4686,12 @@ async function renderProductImage(
     const imageBase64 = await toPngBase64(sourceImage);
     if (!imageBase64) throw new Error("empty png");
 
+    const prompt = buildProductPrompt(item);
+    console.log('[img-gen] Prompt:', prompt);
+
     const body = JSON.stringify({
       imageBase64,
-      prompt: buildProductPrompt(item),
+      prompt,
       itemName: `${item.colour} ${item.category}`,
     });
 
@@ -4706,16 +4712,27 @@ async function renderProductImage(
       });
     }
 
+    console.log('[img-gen] Response status:', res.status);
+    console.log('[img-gen] Response ok:', res.ok);
+    const responseText = await res.clone().text();
+    console.log('[img-gen] Response body (first 200 chars):', responseText.substring(0, 200));
+
     if (!res.ok) throw new Error(`status ${res.status}`);
     const data = (await res.json()) as { dataUrl?: string };
 
+    console.log('[img-gen] Image data received:', !!data.dataUrl);
+    console.log('[img-gen] Image data type:', typeof data.dataUrl);
+    console.log('[img-gen] Image data length:', data.dataUrl?.length);
+
     if (data.dataUrl) {
+      console.log('[img-gen] Updating item state:', item.id, 'status: loaded');
       onUpdate({ thumb: data.dataUrl, rendering: false, imageFailed: false });
       return;
     }
 
     throw new Error("no dataUrl returned");
   } catch (e) {
+    console.log('[img-gen] FALLBACK triggered for item:', item.id, 'reason:', (e as Error)?.message || 'unknown');
     console.warn("[renderProductImage] showing placeholder fallback", e);
     onUpdate({ rendering: false, imageFailed: true, thumb: "" });
   } finally {
