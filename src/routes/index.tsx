@@ -3942,7 +3942,7 @@ function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { mea
 
       {(() => {
         const isColourBorderline = colourState === "borderline" && !!colourAltName && normaliseSeason(colourAltName) !== normaliseSeason(colourSubtype);
-        const paletteA = paletteForSeason(meaning.finalSeason || colourSubtype, []);
+        const paletteA = paletteForSeason(colourSubtype, []);
         const paletteB = isColourBorderline ? paletteForSeason(colourAltName, []) : [];
 
         if (isColourBorderline) {
