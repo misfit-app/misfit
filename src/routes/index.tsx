@@ -1033,7 +1033,7 @@ function App() {
       let workingColour = colour;
       let workingKibbe = kibbe;
 
-      const colourCorrected =
+      let colourCorrected =
         !colourKnown && (
           colourOverrides.skin && colourOverrides.skin !== colour.features.skinUndertone ||
           colourOverrides.eye && colourOverrides.eye !== colour.features.eyeColour ||
