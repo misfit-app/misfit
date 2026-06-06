@@ -4594,8 +4594,7 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
               {isFull ? <><i className="ti ti-lock" style={{ fontSize: 16, marginRight: 6, color: "#888" }} />Wardrobe full</> : "Add first items"}
             </button>
           </div>
-        )
-      ) : (
+        ) : (
         <>
           <div style={{ display: "flex", gap: 6, marginTop: 14, overflowX: "auto" }}>
             {filters.map((f) => (
