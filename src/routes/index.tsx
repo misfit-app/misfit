@@ -1071,6 +1071,8 @@ function App() {
 
       // API Call 2b — Final colour refinement using photo + confirmed features + draping signals
       if (!colourKnown && drapingChoice) {
+        // eslint-disable-next-line no-console
+        console.log("[Call2b-input] drapingChoice:", drapingChoice, "aiDrapingChoice:", aiDrapingChoice, "photoSeason:", workingColour.season, "photoConfidence:", workingColour.confidence);
         try {
           const refined = await callClaude<{
             finalSeason: string;
@@ -1079,9 +1081,11 @@ function App() {
             signalSummary?: Record<string, string>;
             reasoning?: string;
           }>({
-            system: `You are a colour season analyst. You have four signals pointing to a colour season result. Weigh them and return the most accurate final season.\n\nSignal 1 — Photo analysis: [SEASON] ([CONFIDENCE])\nSignal 2 — User confirmed features: undertone=[UNDERTONE], eyes=[EYES], hair=[HAIR]\nSignal 3 — User draping choice: [USER_DRAPING_FAMILY] (user selected this season family fan as more flattering)\nSignal 4 — AI draping assessment: [AI_DRAPING_FAMILY] (AI assessed this season family fan as better for this person)\n\nIf all four signals agree → return CLEAR result, use the most specific season\nIf signals 1 and 2 agree but draping signals differ → return BORDERLINE with both families represented\nIf draping signals agree with each other but differ from photo analysis → weight draping 60% photo 40% (draping is more reliable when photo quality is uncertain)\nIf all signals disagree → return UNCLEAR\n\nReturn ONLY valid JSON:\n{\n  "finalSeason": string,\n  "finalConfidence": "clear" | "borderline" | "unclear",\n  "alternateSeason": string | null,\n  "signalSummary": {\n    "photoAnalysis": string,\n    "featuresConfirmed": string,\n    "userDraping": string,\n    "aiDraping": string,\n    "agreement": "full" | "partial" | "conflict"\n  },\n  "reasoning": string (2 sentences maximum)\n}`,
-            user: `Signal 1 — Photo analysis: ${workingColour.season} (${workingColour.confidence})\nSignal 2 — User confirmed features: undertone=${finalColourFeatures.skinUndertone}, eyes=${finalColourFeatures.eyeColour}, hair=${finalColourFeatures.hairColour}\nSignal 3 — User draping choice: ${drapingChoice}\nSignal 4 — AI draping assessment: ${aiDrapingChoice ?? "n/a"}`,
+            system: `You are a colour season analyst. You have four signals pointing to a colour season result. Weigh them and return the most accurate final season.\n\nSignal 1 — Photo analysis: [SEASON] ([CONFIDENCE])\nSignal 2 — User confirmed features: undertone=[UNDERTONE], eyes=[EYES], hair=[HAIR]\nSignal 3 — User draping choice: [USER_DRAPING_FAMILY]\n\nThis signal carries significant weight. The user has physically compared two season-family fans against their own face and selected the one that makes them glow. This is real, lived perceptual data — not a guess. If the user chose Winter and the photo analysis suggests Summer, the final result MUST be BORDERLINE between the two families (e.g. True Winter or True Summer). NEVER ignore the user's draping choice entirely. NEVER return a pure result in the opposite family from the user's draping choice.\n\nSignal 4 — AI draping assessment: [AI_DRAPING_FAMILY] (AI's read of which fan suits this photo)\n\nDecision rules:\n- All four signals agree → CLEAR result, most specific season\n- User draping disagrees with photo analysis → BORDERLINE with both families named (user's chosen family must appear as either finalSeason or alternateSeason)\n- Draping signals agree with each other but differ from photo → weight draping 60% / photo 40%, return user's draping family as finalSeason\n- All signals disagree wildly → UNCLEAR\n\nThe user's draping choice family must ALWAYS appear in the final result, either as finalSeason or alternateSeason. Never drop it.\n\nReturn ONLY valid JSON:\n{\n  "finalSeason": string,\n  "finalConfidence": "clear" | "borderline" | "unclear",\n  "alternateSeason": string | null,\n  "signalSummary": {\n    "photoAnalysis": string,\n    "featuresConfirmed": string,\n    "userDraping": string,\n    "aiDraping": string,\n    "agreement": "full" | "partial" | "conflict"\n  },\n  "reasoning": string (2 sentences maximum)\n}`,
+            user: `Signal 1 — Photo analysis: ${workingColour.season} (${workingColour.confidence})\nSignal 2 — User confirmed features: undertone=${finalColourFeatures.skinUndertone}, eyes=${finalColourFeatures.eyeColour}, hair=${finalColourFeatures.hairColour}\nSignal 3 — User draping choice: ${drapingChoice} (this is the user's lived choice — must appear in finalSeason or alternateSeason)\nSignal 4 — AI draping assessment: ${aiDrapingChoice ?? "n/a"}`,
           });
+          // eslint-disable-next-line no-console
+          console.log("[Call2b-result]", refined);
           if (refined?.finalSeason) {
             workingColour = {
               ...workingColour,
@@ -2871,7 +2875,7 @@ function Screen06bDraping({
       <div
         onTouchStart={onTouchStart}
         onTouchEnd={onTouchEnd}
-        onClick={() => setDrapingChoice(activeSeason)}
+        onClick={() => { setDrapingChoice(activeSeason); console.log("[draping] User confirmed:", activeSeason); }}
         style={{ width: "100%", display: "flex", justifyContent: "center", overflow: "hidden", cursor: "pointer" }}
       >
         <div style={{ width: W, height: H, position: "relative", transition: "transform 250ms ease" }}>
@@ -3874,23 +3878,14 @@ function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { mea
   const colourAltName = colour?.alternateSeason ? (normaliseSeason(colour.alternateSeason) || colour.alternateSeason) : "";
   const kibbeAltName = kibbe?.alternateType || "";
 
-  const kibbeFamA = getKibbeFamily(kibbeSubtype);
-  const kibbeFamB = kibbeAltName ? getKibbeFamily(kibbeAltName) : "";
-  const cap = (s: string) => s ? s.charAt(0).toUpperCase() + s.slice(1) : "";
-  const kibbeDisplay = kibbeState === "unclear"
-    ? "—"
-    : kibbeState === "borderline" && kibbeAltName && kibbeAltName !== kibbeSubtype
-      ? (kibbeFamA && kibbeFamB && kibbeFamA === kibbeFamB ? cap(kibbeFamA) : `${cap(kibbeFamA)} or ${cap(kibbeFamB)}`)
-      : kibbeSubtype;
-  const colourDisplay = colourState === "unclear"
-    ? "—"
-    : colourState === "borderline" && colourAltName && normaliseSeason(colourAltName) !== normaliseSeason(colourSubtype)
-      ? `${colourSubtype} or ${colourAltName}`
-      : colourSubtype;
+  const isKibbeBorderline = kibbeState === "borderline" && !!kibbeAltName && kibbeAltName !== kibbeSubtype;
+  const isColourBorderlineHeader = colourState === "borderline" && !!colourAltName && normaliseSeason(colourAltName) !== normaliseSeason(colourSubtype);
 
   if (typeof window !== "undefined") {
     // eslint-disable-next-line no-console
     console.log("[Screen09-source] season:", colourSubtype, "alternate:", colourAltName);
+    // eslint-disable-next-line no-console
+    console.log("[Screen09-source] kibbe:", kibbeSubtype, "alternate:", kibbeAltName);
     // eslint-disable-next-line no-console
     console.log("[Screen09] confidence", { colourConfidence: colour?.confidence, kibbeConfidence: kibbe?.confidence });
   }
@@ -3914,8 +3909,18 @@ function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { mea
           <div style={{ fontFamily: "var(--font-mono)", fontSize: 8, textTransform: "uppercase", letterSpacing: "0.1em", color: kibbeLabelColor }}>
             KIBBE · {stateLabel(kibbeState)}
           </div>
-          <div className="serif-italic" style={{ fontSize: 20, lineHeight: 1.1, color: "#F0F0EB", marginTop: 4 }}>
-            {kibbeDisplay}
+          <div className="serif-italic" style={{ fontSize: 20, lineHeight: 1.1, color: "#F0F0EB", marginTop: 4, display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: 6 }}>
+            {kibbeState === "unclear" ? (
+              <span>—</span>
+            ) : isKibbeBorderline ? (
+              <>
+                <span>{kibbeSubtype}</span>
+                <span style={{ fontSize: 13, color: "#888", fontStyle: "normal" }}>or</span>
+                <span>{kibbeAltName}</span>
+              </>
+            ) : (
+              <span>{kibbeSubtype}</span>
+            )}
           </div>
           {kibbeState === "unclear" && (
             <div style={{ marginTop: 6, fontSize: 11, color: "#888", lineHeight: 1.4 }}>
@@ -3927,8 +3932,18 @@ function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { mea
           <div style={{ fontFamily: "var(--font-mono)", fontSize: 8, textTransform: "uppercase", letterSpacing: "0.1em", color: colourLabelColor }}>
             COLOUR · {stateLabel(colourState)}
           </div>
-          <div className="serif-italic" style={{ fontSize: 18, lineHeight: 1.2, color: "#F0F0EB", marginTop: 4 }}>
-            {colourDisplay}
+          <div className="serif-italic" style={{ fontSize: 18, lineHeight: 1.2, color: "#F0F0EB", marginTop: 4, display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: 6 }}>
+            {colourState === "unclear" ? (
+              <span>—</span>
+            ) : isColourBorderlineHeader ? (
+              <>
+                <span>{colourSubtype}</span>
+                <span style={{ fontSize: 13, color: "#888", fontStyle: "normal" }}>or</span>
+                <span>{colourAltName}</span>
+              </>
+            ) : (
+              <span>{colourSubtype}</span>
+            )}
           </div>
           {colourState === "unclear" && (
             <div style={{ marginTop: 6, fontSize: 11, color: "#888", lineHeight: 1.4 }}>
