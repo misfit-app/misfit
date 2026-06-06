@@ -587,6 +587,8 @@ function App() {
   const retakeToastShownRef = useRef(false);
   const scoringStartedRef = useRef(false);
   const [skipMode, setSkipMode] = useState(false);
+  const [showOnboardingPopup, setShowOnboardingPopup] = useState(true);
+  const [analysisCompleted, setAnalysisCompleted] = useState(false);
   const [showAnalysisCompleteStrip, setShowAnalysisCompleteStrip] = useState(false);
   useEffect(() => {
     if (!showAnalysisCompleteStrip) return;
