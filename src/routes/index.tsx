@@ -4398,6 +4398,33 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
     }
   }, [hasSeenFabPulse, hasCompletedOnboarding, onSeenFabPulse]);
 
+  const ghostPromptMap: Record<string, string> = {
+    "ghost-1": "Product photo of a camel-coloured chunky knit jumper, flat lay on clean white background, soft warm tones, studio lighting, no shadows",
+    "ghost-2": "Product photo of olive green wide-leg tailored trousers, flat lay on clean white background, muted earthy tones, studio lighting, no shadows",
+    "ghost-3": "Product photo of a cream ribbed linen blouse with loose fit, flat lay on clean white background, soft neutral tones, studio lighting, no shadows",
+    "ghost-4": "Product photo of a black structured single-button blazer, flat lay on clean white background, sharp tailoring, studio lighting, no shadows",
+  };
+  const popupVisibleForFetch = !!showOnboardingPopup && !analysisCompleted;
+  useEffect(() => {
+    if (!popupVisibleForFetch || !setGhostImages) return;
+    Object.entries(ghostPromptMap).forEach(([id, prompt]) => {
+      if (ghostImages?.[id]) return;
+      void fetch("/api/generate-product-image", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt, itemName: id }),
+      })
+        .then((r) => { if (!r.ok) throw new Error(`status ${r.status}`); return r.json() as Promise<{ dataUrl?: string }>; })
+        .then((data) => {
+          if (data.dataUrl) setGhostImages((prev) => ({ ...prev, [id]: data.dataUrl! }));
+        })
+        .catch(() => { /* keep loading state */ });
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [popupVisibleForFetch]);
+
+
+
 
   const startLongPress = () => {
     if (!onDelete || editMode) return;
