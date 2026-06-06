@@ -1072,7 +1072,23 @@ function App() {
       // API Call 2b — Final colour refinement using photo + confirmed features + draping signals
       if (!colourKnown && drapingChoice) {
         // eslint-disable-next-line no-console
+        console.log("[Call2b] drapingChoice at fire time:", drapingChoice);
+        // eslint-disable-next-line no-console
+        console.log("[Call2b] aiDrapingChoice at fire time:", aiDrapingChoice);
+        // eslint-disable-next-line no-console
         console.log("[Call2b-input] drapingChoice:", drapingChoice, "aiDrapingChoice:", aiDrapingChoice, "photoSeason:", workingColour.season, "photoConfidence:", workingColour.confidence);
+        const photoSeasonFamily = (() => {
+          const s = (workingColour.season || "").toLowerCase();
+          if (s.includes("spring")) return "Spring";
+          if (s.includes("summer")) return "Summer";
+          if (s.includes("autumn") || s.includes("fall")) return "Autumn";
+          if (s.includes("winter")) return "Winter";
+          return null;
+        })();
+        const signalsAgree = photoSeasonFamily === drapingChoice;
+        const call2bUserMessage = `Signal 1 — Photo analysis: ${workingColour.season} (${workingColour.confidence})\nSignal 2 — User confirmed features: undertone=${finalColourFeatures.skinUndertone}, eyes=${finalColourFeatures.eyeColour}, hair=${finalColourFeatures.hairColour}\nSignal 3 — User draping choice: ${drapingChoice} (user selected the ${drapingChoice} season fan as more flattering — this is the user's lived choice and MUST appear in finalSeason or alternateSeason)\nSignal 4 — AI draping assessment: ${aiDrapingChoice ?? "n/a"} (AI assessed the ${aiDrapingChoice ?? "n/a"} fan as better for this person)\n\nCurrent result to evaluate: ${workingColour.season}\nUser chose draping fan: ${drapingChoice}\nThese signals ${signalsAgree ? "AGREE" : "CONFLICT"}.${!signalsAgree ? " Because the user's draping choice points to a DIFFERENT season family than the photo analysis, the final result MUST be BORDERLINE — name both families." : ""}`;
+        // eslint-disable-next-line no-console
+        console.log("[Call2b] message being sent:", call2bUserMessage);
         try {
           const refined = await callClaude<{
             finalSeason: string;
@@ -1081,8 +1097,8 @@ function App() {
             signalSummary?: Record<string, string>;
             reasoning?: string;
           }>({
-            system: `You are a colour season analyst. You have four signals pointing to a colour season result. Weigh them and return the most accurate final season.\n\nSignal 1 — Photo analysis: [SEASON] ([CONFIDENCE])\nSignal 2 — User confirmed features: undertone=[UNDERTONE], eyes=[EYES], hair=[HAIR]\nSignal 3 — User draping choice: [USER_DRAPING_FAMILY]\n\nThis signal carries significant weight. The user has physically compared two season-family fans against their own face and selected the one that makes them glow. This is real, lived perceptual data — not a guess. If the user chose Winter and the photo analysis suggests Summer, the final result MUST be BORDERLINE between the two families (e.g. True Winter or True Summer). NEVER ignore the user's draping choice entirely. NEVER return a pure result in the opposite family from the user's draping choice.\n\nSignal 4 — AI draping assessment: [AI_DRAPING_FAMILY] (AI's read of which fan suits this photo)\n\nDecision rules:\n- All four signals agree → CLEAR result, most specific season\n- User draping disagrees with photo analysis → BORDERLINE with both families named (user's chosen family must appear as either finalSeason or alternateSeason)\n- Draping signals agree with each other but differ from photo → weight draping 60% / photo 40%, return user's draping family as finalSeason\n- All signals disagree wildly → UNCLEAR\n\nThe user's draping choice family must ALWAYS appear in the final result, either as finalSeason or alternateSeason. Never drop it.\n\nReturn ONLY valid JSON:\n{\n  "finalSeason": string,\n  "finalConfidence": "clear" | "borderline" | "unclear",\n  "alternateSeason": string | null,\n  "signalSummary": {\n    "photoAnalysis": string,\n    "featuresConfirmed": string,\n    "userDraping": string,\n    "aiDraping": string,\n    "agreement": "full" | "partial" | "conflict"\n  },\n  "reasoning": string (2 sentences maximum)\n}`,
-            user: `Signal 1 — Photo analysis: ${workingColour.season} (${workingColour.confidence})\nSignal 2 — User confirmed features: undertone=${finalColourFeatures.skinUndertone}, eyes=${finalColourFeatures.eyeColour}, hair=${finalColourFeatures.hairColour}\nSignal 3 — User draping choice: ${drapingChoice} (this is the user's lived choice — must appear in finalSeason or alternateSeason)\nSignal 4 — AI draping assessment: ${aiDrapingChoice ?? "n/a"}`,
+            system: `You are a colour season analyst. You have four signals pointing to a colour season result. Weigh them and return the most accurate final season.\n\nSignal 1 — Photo analysis: [SEASON] ([CONFIDENCE])\nSignal 2 — User confirmed features: undertone=[UNDERTONE], eyes=[EYES], hair=[HAIR]\nSignal 3 — User draping choice: [USER_DRAPING_FAMILY]\n\nThis signal carries significant weight. The user has physically compared two season-family fans against their own face and selected the one that makes them glow. This is real, lived perceptual data — not a guess. The draping choice represents the user's direct visual experience of which colours made their skin glow. It has equal weight to the photo analysis.\n\nSignal 4 — AI draping assessment: [AI_DRAPING_FAMILY] (AI's read of which fan suits this photo)\n\nABSOLUTE RULE: If the user's draping choice (Signal 3) points to a DIFFERENT season family than the photo analysis (Signal 1), the final result MUST be BORDERLINE. You CANNOT return a CLEAR result when these two signals conflict. Example: photo says Summer family, user chose Winter fan → return BORDERLINE with finalSeason and alternateSeason naming both families (e.g. "True Winter" and "True Summer"). NEVER return only Summer when the user chose Winter. NEVER ignore the user's draping choice entirely. NEVER return a pure result in the opposite family from the user's draping choice.\n\nDecision rules:\n- All four signals agree → CLEAR result, most specific season\n- User draping disagrees with photo analysis → BORDERLINE with both families named (user's chosen family must appear as either finalSeason or alternateSeason)\n- Draping signals agree with each other but differ from photo → weight draping 60% / photo 40%, return user's draping family as finalSeason\n- All signals disagree wildly → UNCLEAR\n\nThe user's draping choice family must ALWAYS appear in the final result, either as finalSeason or alternateSeason. Never drop it.\n\nReturn ONLY valid JSON:\n{\n  "finalSeason": string,\n  "finalConfidence": "clear" | "borderline" | "unclear",\n  "alternateSeason": string | null,\n  "signalSummary": {\n    "photoAnalysis": string,\n    "featuresConfirmed": string,\n    "userDraping": string,\n    "aiDraping": string,\n    "agreement": "full" | "partial" | "conflict"\n  },\n  "reasoning": string (2 sentences maximum)\n}`,
+            user: call2bUserMessage,
           });
           // eslint-disable-next-line no-console
           console.log("[Call2b-result]", refined);
@@ -1097,6 +1113,9 @@ function App() {
         } catch (e) {
           console.warn("[Call 2b] draping refinement failed, falling back", e);
         }
+      } else if (!colourKnown) {
+        // eslint-disable-next-line no-console
+        console.warn("[Call2b] SKIPPED — drapingChoice is null at fire time. aiDrapingChoice:", aiDrapingChoice);
       }
 
 
