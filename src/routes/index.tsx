@@ -4583,18 +4583,21 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
             </>
           );
         }
-        return items.length === 0 ? (
-          <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center" }}>
-            <i className="ti ti-hanger" style={{ fontSize: 64, color: "#d0d0ca" }} />
-            <div style={{ fontWeight: 700, fontSize: 18, marginTop: 18 }}>No items yet</div>
-            <div style={{ color: "var(--color-grey)", maxWidth: 280, marginTop: 8, fontSize: 14 }}>
-              Add clothes and every piece gets scored against your colour season and Kibbe type.
+        if (items.length === 0) {
+          return (
+            <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center" }}>
+              <i className="ti ti-hanger" style={{ fontSize: 64, color: "#d0d0ca" }} />
+              <div style={{ fontWeight: 700, fontSize: 18, marginTop: 18 }}>No items yet</div>
+              <div style={{ color: "var(--color-grey)", maxWidth: 280, marginTop: 8, fontSize: 14 }}>
+                Add clothes and every piece gets scored against your colour season and Kibbe type.
+              </div>
+              <button className="btn btn-primary-light" style={{ marginTop: 24, maxWidth: 240, opacity: isFull ? 0.6 : 1 }} onClick={onAdd} disabled={isFull}>
+                {isFull ? <><i className="ti ti-lock" style={{ fontSize: 16, marginRight: 6, color: "#888" }} />Wardrobe full</> : "Add first items"}
+              </button>
             </div>
-            <button className="btn btn-primary-light" style={{ marginTop: 24, maxWidth: 240, opacity: isFull ? 0.6 : 1 }} onClick={onAdd} disabled={isFull}>
-              {isFull ? <><i className="ti ti-lock" style={{ fontSize: 16, marginRight: 6, color: "#888" }} />Wardrobe full</> : "Add first items"}
-            </button>
-          </div>
-        ) : (
+          );
+        }
+        return (
         <>
           <div style={{ display: "flex", gap: 6, marginTop: 14, overflowX: "auto" }}>
             {filters.map((f) => (
