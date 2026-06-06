@@ -4602,12 +4602,21 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
                 </button>
               </div>
               <div style={{ filter: "blur(2px)", opacity: 0.3, pointerEvents: "none" }}>
+                <style>{`@keyframes ghostPulse { 0%,100% { opacity: 0.4; } 50% { opacity: 0.8; } }`}</style>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 8 }}>
-                  {ghostItems.map((it) => (
-                    <ItemCard key={it.id} item={it} userKibbeType={userKibbeType} />
-                  ))}
+                  {ghostItems.map((it) => {
+                    const img = ghostImages?.[it.id];
+                    return (
+                      <div key={it.id} style={{ background: "#E8E4DE", aspectRatio: "1 / 1", overflow: "hidden", animation: img ? undefined : "ghostPulse 1.5s ease-in-out infinite" }}>
+                        {img && (
+                          <img src={img} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "center top", display: "block" }} />
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
+
             </>
           );
         }
