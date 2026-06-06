@@ -4673,7 +4673,8 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
             Palette % · Kibbe type
           </div>
         </>
-      )}
+      );
+      })()}
       {openItemLive && (
         <ItemDetailSheet
           item={openItemLive}
