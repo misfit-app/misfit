@@ -2875,7 +2875,7 @@ function Screen06bDraping({
       <div
         onTouchStart={onTouchStart}
         onTouchEnd={onTouchEnd}
-        onClick={() => setDrapingChoice(activeSeason)}
+        onClick={() => { setDrapingChoice(activeSeason); console.log("[draping] User confirmed:", activeSeason); }}
         style={{ width: "100%", display: "flex", justifyContent: "center", overflow: "hidden", cursor: "pointer" }}
       >
         <div style={{ width: W, height: H, position: "relative", transition: "transform 250ms ease" }}>
