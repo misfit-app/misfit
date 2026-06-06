@@ -587,6 +587,8 @@ function App() {
   const retakeToastShownRef = useRef(false);
   const scoringStartedRef = useRef(false);
   const [skipMode, setSkipMode] = useState(false);
+  const [showOnboardingPopup, setShowOnboardingPopup] = useState(true);
+  const [analysisCompleted, setAnalysisCompleted] = useState(false);
   const [showAnalysisCompleteStrip, setShowAnalysisCompleteStrip] = useState(false);
   useEffect(() => {
     if (!showAnalysisCompleteStrip) return;
@@ -709,6 +711,8 @@ function App() {
     setMeaning(mockMeaning);
     setWardrobe(mockItems);
     setHasCompletedOnboarding(true);
+    setAnalysisCompleted(true);
+    setShowOnboardingPopup(false);
     setNavTab("wardrobe");
     goto("16");
   };
@@ -1365,7 +1369,7 @@ function App() {
         }
       }} /> : <ScreenMeaningLoading hasMeaning={!!meaning} loading={meaningLoading} error={meaningError} onRetry={retryMeaning} onSkip={() => goto(hasCompletedOnboarding ? "results" : "08")} onContinue={() => goto(hasCompletedOnboarding ? "results" : "08")} />;
       break;
-    case "10": content = <Screen10 onContinue={() => { setHasCompletedOnboarding(true); setSkipMode(false); setShowAnalysisCompleteStrip(true); setNavTab("wardrobe"); goto("11"); }} />; break;
+    case "10": content = <Screen10 onContinue={() => { setHasCompletedOnboarding(true); setAnalysisCompleted(true); setShowOnboardingPopup(false); setSkipMode(false); setShowAnalysisCompleteStrip(true); setNavTab("wardrobe"); goto("11"); }} />; break;
     case "11":
     case "16": {
       const shouldShowInterstitial =
@@ -1394,7 +1398,7 @@ function App() {
           />
         );
       } else {
-        content = <ScreenWardrobe items={wardrobe} onAdd={() => goto("12")} userKibbeType={kibbe?.type} onUpdate={patchItemById} onDelete={(id) => setWardrobe((arr) => arr.filter((it) => it.id !== id))} hasCompletedOnboarding={hasCompletedOnboarding} skipMode={skipMode} onStartAnalysis={() => goto("01b")} onSkipOnboarding={() => { setSkipMode(true); }} completionStripText={showAnalysisCompleteStrip && colour && kibbe ? `${colour.season} · ${kibbe.type} — analysis complete` : null} hasSeenBadgeLegend={hasSeenBadgeLegend} onDismissBadgeLegend={() => setHasSeenBadgeLegend(true)} hasSeenFabPulse={hasSeenFabPulse} onSeenFabPulse={() => setHasSeenFabPulse(true)} />;
+        content = <ScreenWardrobe items={wardrobe} onAdd={() => goto("12")} userKibbeType={kibbe?.type} onUpdate={patchItemById} onDelete={(id) => setWardrobe((arr) => arr.filter((it) => it.id !== id))} hasCompletedOnboarding={hasCompletedOnboarding} skipMode={skipMode} onStartAnalysis={() => goto("01b")} onSkipOnboarding={() => { setSkipMode(true); }} completionStripText={showAnalysisCompleteStrip && colour && kibbe ? `${colour.season} · ${kibbe.type} — analysis complete` : null} hasSeenBadgeLegend={hasSeenBadgeLegend} onDismissBadgeLegend={() => setHasSeenBadgeLegend(true)} hasSeenFabPulse={hasSeenFabPulse} onSeenFabPulse={() => setHasSeenFabPulse(true)} showOnboardingPopup={showOnboardingPopup} analysisCompleted={analysisCompleted} onDismissOnboardingPopup={() => { setShowOnboardingPopup(false); setSkipMode(true); }} />;
       }
       break;
     }
@@ -4360,7 +4364,7 @@ function ItemDetailSheet({ item, userKibbeType, onClose, onDelete }: { item: War
   );
 }
 
-function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCompletedOnboarding, skipMode, onStartAnalysis, onSkipOnboarding, completionStripText, hasSeenBadgeLegend, onDismissBadgeLegend, hasSeenFabPulse, onSeenFabPulse }: { items: WardrobeItem[]; onAdd: () => void; userKibbeType?: string; onUpdate?: (id: string, patch: Partial<WardrobeItem>) => void; onDelete?: (id: string) => void; hasCompletedOnboarding?: boolean; skipMode?: boolean; onStartAnalysis?: () => void; onSkipOnboarding?: () => void; completionStripText?: string | null; hasSeenBadgeLegend?: boolean; onDismissBadgeLegend?: () => void; hasSeenFabPulse?: boolean; onSeenFabPulse?: () => void }) {
+function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCompletedOnboarding, skipMode, onStartAnalysis, onSkipOnboarding, completionStripText, hasSeenBadgeLegend, onDismissBadgeLegend, hasSeenFabPulse, onSeenFabPulse, showOnboardingPopup, analysisCompleted, onDismissOnboardingPopup }: { items: WardrobeItem[]; onAdd: () => void; userKibbeType?: string; onUpdate?: (id: string, patch: Partial<WardrobeItem>) => void; onDelete?: (id: string) => void; hasCompletedOnboarding?: boolean; skipMode?: boolean; onStartAnalysis?: () => void; onSkipOnboarding?: () => void; completionStripText?: string | null; hasSeenBadgeLegend?: boolean; onDismissBadgeLegend?: () => void; hasSeenFabPulse?: boolean; onSeenFabPulse?: () => void; showOnboardingPopup?: boolean; analysisCompleted?: boolean; onDismissOnboardingPopup?: () => void }) {
   const [openItem, setOpenItem] = useState<WardrobeItem | null>(null);
   const openItemLive = openItem ? items.find((i) => i.id === openItem.id) || null : null;
   const [filter, setFilter] = useState("All");
@@ -4517,43 +4521,69 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
         </div>
       )}
 
-      {items.length === 0 ? (
-        !hasCompletedOnboarding && !skipMode ? (
-          <div style={{ display: "flex", flexDirection: "column", gap: 14, marginTop: 18 }}>
-            <div style={{ background: "#0D0D0D", color: "#F0F0EB", padding: "18px 16px", display: "flex", flexDirection: "column" }}>
-              <span style={{ alignSelf: "flex-start", background: "#C8E600", color: "#0D0D0D", fontFamily: "var(--font-mono)", fontSize: 11, padding: "4px 10px", textTransform: "uppercase", letterSpacing: "0.08em", fontWeight: 700, marginBottom: 12, display: "inline-flex" }}>✦ Start here</span>
-              <h2 style={{ margin: "0 0 8px", fontFamily: "var(--font-serif)", fontStyle: "italic", fontWeight: 400, fontSize: 22, lineHeight: 1.25, color: "#F0F0EB" }}>Find out what actually works for you.</h2>
-              <p style={{ margin: "0 0 14px", fontFamily: "var(--font-main)", fontSize: 11, color: "#888", lineHeight: 1.5 }}>Colour season + body type analysis from your photos. Every wardrobe item scored against your results.</p>
-              <div style={{ display: "flex", flexDirection: "column", marginBottom: 14 }}>
-                {[
-                  "Colour season from your selfie",
-                  "Kibbe body type from a full-body photo",
-                  "Every wardrobe item scored against both",
-                ].map((t) => (
-                  <div key={t} style={{ display: "flex", alignItems: "center", gap: 8, padding: "3px 0" }}>
-                    <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#C8E600", flexShrink: 0 }} />
-                    <span style={{ fontFamily: "var(--font-main)", fontSize: 11, color: "#aaa" }}>{t}</span>
-                  </div>
-                ))}
+      {(() => {
+        const popupVisible = !!showOnboardingPopup && !analysisCompleted;
+        if (popupVisible) {
+          const ghostItems: WardrobeItem[] = [
+            { id: "ghost-1", thumb: "", sourceThumb: makeColourImageDataUrl("#C19A6B"), category: "Top", garmentType: "knit jumper", colour: "Camel", colourHex: "#C19A6B", paletteScore: 88, kibbeMatch: "Soft Natural", paletteNote: "In palette", kibbeNote: "On-type", rendering: false, imageFailed: false },
+            { id: "ghost-2", thumb: "", sourceThumb: makeColourImageDataUrl("#6B7C4B"), category: "Bottom", garmentType: "wide-leg trousers", colour: "Olive", colourHex: "#6B7C4B", paletteScore: 82, kibbeMatch: "Soft Natural", paletteNote: "In palette", kibbeNote: "On-type", rendering: false, imageFailed: false },
+            { id: "ghost-3", thumb: "", sourceThumb: makeColourImageDataUrl("#F5F0E8"), category: "Top", garmentType: "linen blouse", colour: "Cream", colourHex: "#F5F0E8", paletteScore: 91, kibbeMatch: "Soft Natural", paletteNote: "In palette", kibbeNote: "On-type", rendering: false, imageFailed: false },
+            { id: "ghost-4", thumb: "", sourceThumb: makeColourImageDataUrl("#1A1A1A"), category: "Outerwear", garmentType: "structured blazer", colour: "Black", colourHex: "#1A1A1A", paletteScore: 31, kibbeMatch: "Dramatic Classic", paletteNote: "Off palette", kibbeNote: "Conflict", rendering: false, imageFailed: false },
+          ];
+          return (
+            <>
+              <div style={{ background: "#0D0D0D", border: "1.5px solid #C8E600", borderRadius: 0, margin: "10px 12px 8px", padding: 12 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 3, background: "#C8E600", color: "#0D0D0D", fontFamily: "var(--font-mono)", fontSize: 8, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", padding: "3px 7px" }}>
+                    <i className="ti ti-plus" style={{ fontSize: 9 }} /> START HERE
+                  </span>
+                  <button
+                    aria-label="Dismiss"
+                    onClick={(e) => { e.stopPropagation(); onDismissOnboardingPopup?.(); }}
+                    style={{ background: "transparent", padding: 0, color: "#555", display: "inline-flex" }}
+                  >
+                    <i className="ti ti-x" style={{ fontSize: 13 }} />
+                  </button>
+                </div>
+                <h2 style={{ margin: "6px 0 0", fontFamily: "var(--font-serif)", fontStyle: "italic", fontWeight: 400, fontSize: 15, lineHeight: 1.2, color: "#F0F0EB" }}>
+                  Find out what actually works for you.
+                </h2>
+                <div style={{ marginTop: 8 }}>
+                  {[
+                    "Colour season from your selfie",
+                    "Kibbe body type from a full-body photo",
+                    "Every wardrobe item scored against both",
+                  ].map((t) => (
+                    <div key={t} style={{ display: "flex", gap: 6, marginBottom: 3 }}>
+                      <span style={{ width: 5, height: 5, background: "#C8E600", flexShrink: 0, marginTop: 4 }} />
+                      <span style={{ fontFamily: "var(--font-main)", fontSize: 9, color: "#888", lineHeight: 1.4 }}>{t}</span>
+                    </div>
+                  ))}
+                </div>
+                <button
+                  onClick={(e) => { e.stopPropagation(); onStartAnalysis?.(); }}
+                  style={{ marginTop: 10, background: "#C8E600", color: "#0D0D0D", fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 10, letterSpacing: "0.07em", textTransform: "uppercase", padding: "10px 14px", borderRadius: 0, width: "100%" }}
+                >
+                  Start my analysis — 5 min
+                </button>
+                <button
+                  onClick={(e) => { e.stopPropagation(); onDismissOnboardingPopup?.(); }}
+                  style={{ marginTop: 5, background: "transparent", color: "#555", border: "none", fontFamily: "var(--font-mono)", fontSize: 8, letterSpacing: "0.08em", textTransform: "uppercase", padding: 5, width: "100%" }}
+                >
+                  Skip — add items without analysis
+                </button>
               </div>
-              <button onClick={onStartAnalysis} style={{ background: "#C8E600", color: "#0D0D0D", fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 11, letterSpacing: "0.08em", textTransform: "uppercase", padding: "14px", border: 0, cursor: "pointer", width: "100%", borderRadius: 0 }}>
-                Start my analysis — 5 min
-              </button>
-            </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "0 16px" }}>
-              <div style={{ flex: 1, height: 1, background: "#E0E0D8" }} />
-              <span style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#bbb", textTransform: "lowercase" }}>or</span>
-              <div style={{ flex: 1, height: 1, background: "#E0E0D8" }} />
-            </div>
-            <div style={{ display: "flex", flexDirection: "column", margin: "0 16px" }}>
-              <button onClick={onSkipOnboarding} style={{ background: "transparent", color: "#888", fontFamily: "var(--font-main)", fontSize: 11, padding: "12px", border: "1px solid #D0D0C8", cursor: "pointer", borderRadius: 0, width: "100%" }}>
-                Skip — add items without analysis
-              </button>
-              <span style={{ fontFamily: "var(--font-main)", fontSize: 11, color: "#bbb", textAlign: "center", marginTop: 6 }}>Items added without analysis won't be scored until you complete it.</span>
-            </div>
-          </div>
-
-        ) : (
+              <div style={{ filter: "blur(2px)", opacity: 0.3, pointerEvents: "none" }}>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 8 }}>
+                  {ghostItems.map((it) => (
+                    <ItemCard key={it.id} item={it} userKibbeType={userKibbeType} />
+                  ))}
+                </div>
+              </div>
+            </>
+          );
+        }
+        return items.length === 0 ? (
           <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center" }}>
             <i className="ti ti-hanger" style={{ fontSize: 64, color: "#d0d0ca" }} />
             <div style={{ fontWeight: 700, fontSize: 18, marginTop: 18 }}>No items yet</div>
@@ -4564,8 +4594,7 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
               {isFull ? <><i className="ti ti-lock" style={{ fontSize: 16, marginRight: 6, color: "#888" }} />Wardrobe full</> : "Add first items"}
             </button>
           </div>
-        )
-      ) : (
+        ) : (
         <>
           <div style={{ display: "flex", gap: 6, marginTop: 14, overflowX: "auto" }}>
             {filters.map((f) => (
@@ -4644,7 +4673,8 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
             Palette % · Kibbe type
           </div>
         </>
-      )}
+      );
+      })()}
       {openItemLive && (
         <ItemDetailSheet
           item={openItemLive}
