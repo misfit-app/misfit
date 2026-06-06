@@ -711,6 +711,8 @@ function App() {
     setMeaning(mockMeaning);
     setWardrobe(mockItems);
     setHasCompletedOnboarding(true);
+    setAnalysisCompleted(true);
+    setShowOnboardingPopup(false);
     setNavTab("wardrobe");
     goto("16");
   };
