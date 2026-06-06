@@ -589,6 +589,7 @@ function App() {
   const [skipMode, setSkipMode] = useState(false);
   const [showOnboardingPopup, setShowOnboardingPopup] = useState(true);
   const [analysisCompleted, setAnalysisCompleted] = useState(false);
+  const [ghostImages, setGhostImages] = useState<Record<string, string>>({});
   const [showAnalysisCompleteStrip, setShowAnalysisCompleteStrip] = useState(false);
   useEffect(() => {
     if (!showAnalysisCompleteStrip) return;
@@ -1398,7 +1399,7 @@ function App() {
           />
         );
       } else {
-        content = <ScreenWardrobe items={wardrobe} onAdd={() => goto("12")} userKibbeType={kibbe?.type} onUpdate={patchItemById} onDelete={(id) => setWardrobe((arr) => arr.filter((it) => it.id !== id))} hasCompletedOnboarding={hasCompletedOnboarding} skipMode={skipMode} onStartAnalysis={() => goto("01b")} onSkipOnboarding={() => { setSkipMode(true); }} completionStripText={showAnalysisCompleteStrip && colour && kibbe ? `${colour.season} · ${kibbe.type} — analysis complete` : null} hasSeenBadgeLegend={hasSeenBadgeLegend} onDismissBadgeLegend={() => setHasSeenBadgeLegend(true)} hasSeenFabPulse={hasSeenFabPulse} onSeenFabPulse={() => setHasSeenFabPulse(true)} showOnboardingPopup={showOnboardingPopup} analysisCompleted={analysisCompleted} onDismissOnboardingPopup={() => { setShowOnboardingPopup(false); setSkipMode(true); }} />;
+        content = <ScreenWardrobe items={wardrobe} onAdd={() => goto("12")} userKibbeType={kibbe?.type} onUpdate={patchItemById} onDelete={(id) => setWardrobe((arr) => arr.filter((it) => it.id !== id))} hasCompletedOnboarding={hasCompletedOnboarding} skipMode={skipMode} onStartAnalysis={() => goto("01b")} onSkipOnboarding={() => { setSkipMode(true); }} completionStripText={showAnalysisCompleteStrip && colour && kibbe ? `${colour.season} · ${kibbe.type} — analysis complete` : null} hasSeenBadgeLegend={hasSeenBadgeLegend} onDismissBadgeLegend={() => setHasSeenBadgeLegend(true)} hasSeenFabPulse={hasSeenFabPulse} onSeenFabPulse={() => setHasSeenFabPulse(true)} showOnboardingPopup={showOnboardingPopup} analysisCompleted={analysisCompleted} onDismissOnboardingPopup={() => { setShowOnboardingPopup(false); setSkipMode(true); }} ghostImages={ghostImages} setGhostImages={setGhostImages} />;
       }
       break;
     }
@@ -4364,7 +4365,7 @@ function ItemDetailSheet({ item, userKibbeType, onClose, onDelete }: { item: War
   );
 }
 
-function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCompletedOnboarding, skipMode, onStartAnalysis, onSkipOnboarding, completionStripText, hasSeenBadgeLegend, onDismissBadgeLegend, hasSeenFabPulse, onSeenFabPulse, showOnboardingPopup, analysisCompleted, onDismissOnboardingPopup }: { items: WardrobeItem[]; onAdd: () => void; userKibbeType?: string; onUpdate?: (id: string, patch: Partial<WardrobeItem>) => void; onDelete?: (id: string) => void; hasCompletedOnboarding?: boolean; skipMode?: boolean; onStartAnalysis?: () => void; onSkipOnboarding?: () => void; completionStripText?: string | null; hasSeenBadgeLegend?: boolean; onDismissBadgeLegend?: () => void; hasSeenFabPulse?: boolean; onSeenFabPulse?: () => void; showOnboardingPopup?: boolean; analysisCompleted?: boolean; onDismissOnboardingPopup?: () => void }) {
+function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCompletedOnboarding, skipMode, onStartAnalysis, onSkipOnboarding, completionStripText, hasSeenBadgeLegend, onDismissBadgeLegend, hasSeenFabPulse, onSeenFabPulse, showOnboardingPopup, analysisCompleted, onDismissOnboardingPopup, ghostImages, setGhostImages }: { items: WardrobeItem[]; onAdd: () => void; userKibbeType?: string; onUpdate?: (id: string, patch: Partial<WardrobeItem>) => void; onDelete?: (id: string) => void; hasCompletedOnboarding?: boolean; skipMode?: boolean; onStartAnalysis?: () => void; onSkipOnboarding?: () => void; completionStripText?: string | null; hasSeenBadgeLegend?: boolean; onDismissBadgeLegend?: () => void; hasSeenFabPulse?: boolean; onSeenFabPulse?: () => void; showOnboardingPopup?: boolean; analysisCompleted?: boolean; onDismissOnboardingPopup?: () => void; ghostImages?: Record<string, string>; setGhostImages?: React.Dispatch<React.SetStateAction<Record<string, string>>> }) {
   const [openItem, setOpenItem] = useState<WardrobeItem | null>(null);
   const openItemLive = openItem ? items.find((i) => i.id === openItem.id) || null : null;
   const [filter, setFilter] = useState("All");
@@ -4396,6 +4397,33 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
       return () => clearTimeout(t);
     }
   }, [hasSeenFabPulse, hasCompletedOnboarding, onSeenFabPulse]);
+
+  const ghostPromptMap: Record<string, string> = {
+    "ghost-1": "Product photo of a camel-coloured chunky knit jumper, flat lay on clean white background, soft warm tones, studio lighting, no shadows",
+    "ghost-2": "Product photo of olive green wide-leg tailored trousers, flat lay on clean white background, muted earthy tones, studio lighting, no shadows",
+    "ghost-3": "Product photo of a cream ribbed linen blouse with loose fit, flat lay on clean white background, soft neutral tones, studio lighting, no shadows",
+    "ghost-4": "Product photo of a black structured single-button blazer, flat lay on clean white background, sharp tailoring, studio lighting, no shadows",
+  };
+  const popupVisibleForFetch = !!showOnboardingPopup && !analysisCompleted;
+  useEffect(() => {
+    if (!popupVisibleForFetch || !setGhostImages) return;
+    Object.entries(ghostPromptMap).forEach(([id, prompt]) => {
+      if (ghostImages?.[id]) return;
+      void fetch("/api/generate-product-image", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt, itemName: id }),
+      })
+        .then((r) => { if (!r.ok) throw new Error(`status ${r.status}`); return r.json() as Promise<{ dataUrl?: string }>; })
+        .then((data) => {
+          if (data.dataUrl) setGhostImages((prev) => ({ ...prev, [id]: data.dataUrl! }));
+        })
+        .catch(() => { /* keep loading state */ });
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [popupVisibleForFetch]);
+
+
 
 
   const startLongPress = () => {
@@ -4574,12 +4602,21 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
                 </button>
               </div>
               <div style={{ filter: "blur(2px)", opacity: 0.3, pointerEvents: "none" }}>
+                <style>{`@keyframes ghostPulse { 0%,100% { opacity: 0.4; } 50% { opacity: 0.8; } }`}</style>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 8 }}>
-                  {ghostItems.map((it) => (
-                    <ItemCard key={it.id} item={it} userKibbeType={userKibbeType} />
-                  ))}
+                  {ghostItems.map((it) => {
+                    const img = ghostImages?.[it.id];
+                    return (
+                      <div key={it.id} style={{ background: "#E8E4DE", aspectRatio: "1 / 1", overflow: "hidden", animation: img ? undefined : "ghostPulse 1.5s ease-in-out infinite" }}>
+                        {img && (
+                          <img src={img} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "center top", display: "block" }} />
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
+
             </>
           );
         }
