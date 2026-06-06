@@ -3874,23 +3874,14 @@ function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { mea
   const colourAltName = colour?.alternateSeason ? (normaliseSeason(colour.alternateSeason) || colour.alternateSeason) : "";
   const kibbeAltName = kibbe?.alternateType || "";
 
-  const kibbeFamA = getKibbeFamily(kibbeSubtype);
-  const kibbeFamB = kibbeAltName ? getKibbeFamily(kibbeAltName) : "";
-  const cap = (s: string) => s ? s.charAt(0).toUpperCase() + s.slice(1) : "";
-  const kibbeDisplay = kibbeState === "unclear"
-    ? "—"
-    : kibbeState === "borderline" && kibbeAltName && kibbeAltName !== kibbeSubtype
-      ? (kibbeFamA && kibbeFamB && kibbeFamA === kibbeFamB ? cap(kibbeFamA) : `${cap(kibbeFamA)} or ${cap(kibbeFamB)}`)
-      : kibbeSubtype;
-  const colourDisplay = colourState === "unclear"
-    ? "—"
-    : colourState === "borderline" && colourAltName && normaliseSeason(colourAltName) !== normaliseSeason(colourSubtype)
-      ? `${colourSubtype} or ${colourAltName}`
-      : colourSubtype;
+  const isKibbeBorderline = kibbeState === "borderline" && !!kibbeAltName && kibbeAltName !== kibbeSubtype;
+  const isColourBorderlineHeader = colourState === "borderline" && !!colourAltName && normaliseSeason(colourAltName) !== normaliseSeason(colourSubtype);
 
   if (typeof window !== "undefined") {
     // eslint-disable-next-line no-console
     console.log("[Screen09-source] season:", colourSubtype, "alternate:", colourAltName);
+    // eslint-disable-next-line no-console
+    console.log("[Screen09-source] kibbe:", kibbeSubtype, "alternate:", kibbeAltName);
     // eslint-disable-next-line no-console
     console.log("[Screen09] confidence", { colourConfidence: colour?.confidence, kibbeConfidence: kibbe?.confidence });
   }
@@ -3914,8 +3905,18 @@ function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { mea
           <div style={{ fontFamily: "var(--font-mono)", fontSize: 8, textTransform: "uppercase", letterSpacing: "0.1em", color: kibbeLabelColor }}>
             KIBBE · {stateLabel(kibbeState)}
           </div>
-          <div className="serif-italic" style={{ fontSize: 20, lineHeight: 1.1, color: "#F0F0EB", marginTop: 4 }}>
-            {kibbeDisplay}
+          <div className="serif-italic" style={{ fontSize: 20, lineHeight: 1.1, color: "#F0F0EB", marginTop: 4, display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: 6 }}>
+            {kibbeState === "unclear" ? (
+              <span>—</span>
+            ) : isKibbeBorderline ? (
+              <>
+                <span>{kibbeSubtype}</span>
+                <span style={{ fontSize: 13, color: "#888", fontStyle: "normal" }}>or</span>
+                <span>{kibbeAltName}</span>
+              </>
+            ) : (
+              <span>{kibbeSubtype}</span>
+            )}
           </div>
           {kibbeState === "unclear" && (
             <div style={{ marginTop: 6, fontSize: 11, color: "#888", lineHeight: 1.4 }}>
