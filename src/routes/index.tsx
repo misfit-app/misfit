@@ -3763,16 +3763,24 @@ function Screen08({
     }
     const seasonA = primarySeason || colour.season;
     const seasonB = alternateSeason || colour.alternateSeason || "";
-    const isBorderline = colour.confidence === "borderline" && !!seasonB && normaliseSeason(seasonB) !== normaliseSeason(seasonA);
     const familyA = getSeasonFamily(seasonA);
-    const familyB = getSeasonFamily(seasonB);
-    const desc = isBorderline
-      ? `Your colouring sits between ${familyA} and ${familyB}. Both palettes can work for you.`
-      : (SEASON_FAMILY_DESC[familyA] || "");
+    const familyB = seasonB ? getSeasonFamily(seasonB) : "";
+    const isBorderline = colour.confidence === "borderline" && !!seasonB && normaliseSeason(seasonB) !== normaliseSeason(seasonA);
+    const sameFamily = isBorderline && familyA === familyB;
+    const showTwoFamilies = isBorderline && !sameFamily;
+    if (typeof window !== "undefined") {
+      // eslint-disable-next-line no-console
+      console.log("[Screen08-source] season:", seasonA, "alternate:", seasonB);
+    }
+    const desc = showTwoFamilies
+      ? `Your colouring sits at the boundary between ${familyA} and ${familyB}. Both palettes can work for you.`
+      : sameFamily
+        ? `Your colouring sits within the ${familyA} family. We're narrowing down your exact sub-type.`
+        : (SEASON_FAMILY_DESC[familyA] || "");
     return (
       <>
         <div className="eyebrow light">Colour</div>
-        {isBorderline ? (
+        {showTwoFamilies ? (
           <div style={{ marginTop: 10 }}>
             <div className="serif-italic" style={{ fontSize: 22, lineHeight: 1.15 }}>{familyA}</div>
             <div style={{ fontFamily: "var(--font-main)", fontSize: 11, color: "#888", margin: "2px 0", fontWeight: 400 }}>or</div>
