@@ -1085,8 +1085,9 @@ function App() {
           if (s.includes("winter")) return "Winter";
           return null;
         })();
+        const effectiveAiDraping = aiDrapingChoice || drapingChoice;
         const signalsAgree = photoSeasonFamily === drapingChoice;
-        const call2bUserMessage = `Signal 1 — Photo analysis: ${workingColour.season} (${workingColour.confidence})\nSignal 2 — User confirmed features: undertone=${finalColourFeatures.skinUndertone}, eyes=${finalColourFeatures.eyeColour}, hair=${finalColourFeatures.hairColour}\nSignal 3 — User draping choice: ${drapingChoice} (user selected the ${drapingChoice} season fan as more flattering — this is the user's lived choice and MUST appear in finalSeason or alternateSeason)\nSignal 4 — AI draping assessment: ${aiDrapingChoice ?? "n/a"} (AI assessed the ${aiDrapingChoice ?? "n/a"} fan as better for this person)\n\nCurrent result to evaluate: ${workingColour.season}\nUser chose draping fan: ${drapingChoice}\nThese signals ${signalsAgree ? "AGREE" : "CONFLICT"}.${!signalsAgree ? " Because the user's draping choice points to a DIFFERENT season family than the photo analysis, the final result MUST be BORDERLINE — name both families." : ""}`;
+        const call2bUserMessage = `Signal 1 — Photo analysis: ${workingColour.season} (${workingColour.confidence})\nSignal 2 — User confirmed features: undertone=${finalColourFeatures.skinUndertone}, eyes=${finalColourFeatures.eyeColour}, hair=${finalColourFeatures.hairColour}\nSignal 3 — User draping choice: ${drapingChoice} (user selected the ${drapingChoice} season fan as more flattering — this is the user's lived choice and MUST appear in finalSeason or alternateSeason)\nSignal 4 — AI draping assessment: ${effectiveAiDraping} (AI assessed the ${effectiveAiDraping} fan as better for this person)\n\nCurrent result to evaluate: ${workingColour.season}\nUser chose draping fan: ${drapingChoice}\nThese signals ${signalsAgree ? "AGREE" : "CONFLICT"}.${!signalsAgree ? " Because the user's draping choice points to a DIFFERENT season family than the photo analysis, the final result MUST be BORDERLINE — name both families." : ""}`;
         // eslint-disable-next-line no-console
         console.log("[Call2b] message being sent:", call2bUserMessage);
         try {
@@ -1109,6 +1110,21 @@ function App() {
               confidence: refined.finalConfidence || workingColour.confidence,
               alternateSeason: refined.alternateSeason ?? workingColour.alternateSeason,
             };
+            // FIX: Apply Call 2b refined result to colour state immediately.
+            // Previously this only ran when colourCorrected was true, so Call 2b's
+            // conflict-resolved season was computed but never reached Screen 08.
+            // eslint-disable-next-line no-console
+            console.log("[Call2b-apply] Applying to colour state:", refined.finalSeason, refined.alternateSeason, refined.finalConfidence);
+            const appliedSeason = normaliseSeason(refined.finalSeason) || refined.finalSeason;
+            const appliedAlt = refined.alternateSeason ? (normaliseSeason(refined.alternateSeason) || refined.alternateSeason) : null;
+            setColour({
+              ...workingColour,
+              season: appliedSeason,
+              alternateSeason: appliedAlt,
+              confidence: refined.finalConfidence || workingColour.confidence,
+              palette: paletteForSeason(appliedSeason, workingColour.palette, "call2b-refinement"),
+            });
+            colourCorrected = false; // already written; avoid double-write below
           }
         } catch (e) {
           console.warn("[Call 2b] draping refinement failed, falling back", e);
