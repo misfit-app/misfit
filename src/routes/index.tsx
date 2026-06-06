@@ -2866,6 +2866,8 @@ function Screen06bDraping({
         });
         const pick = (r.aiDrapingChoice || "").trim();
         const match = fans.find((f) => pick.toLowerCase().includes(f.toLowerCase())) ?? null;
+        // eslint-disable-next-line no-console
+        console.log("[draping-ai] AI assessment complete:", r, "matched family:", match);
         if (match) setAiDrapingChoice(match);
       } catch (e) {
         console.warn("[draping AI] failed", e);
