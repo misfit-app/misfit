@@ -3763,16 +3763,24 @@ function Screen08({
     }
     const seasonA = primarySeason || colour.season;
     const seasonB = alternateSeason || colour.alternateSeason || "";
-    const isBorderline = colour.confidence === "borderline" && !!seasonB && normaliseSeason(seasonB) !== normaliseSeason(seasonA);
     const familyA = getSeasonFamily(seasonA);
-    const familyB = getSeasonFamily(seasonB);
-    const desc = isBorderline
-      ? `Your colouring sits between ${familyA} and ${familyB}. Both palettes can work for you.`
-      : (SEASON_FAMILY_DESC[familyA] || "");
+    const familyB = seasonB ? getSeasonFamily(seasonB) : "";
+    const isBorderline = colour.confidence === "borderline" && !!seasonB && normaliseSeason(seasonB) !== normaliseSeason(seasonA);
+    const sameFamily = isBorderline && familyA === familyB;
+    const showTwoFamilies = isBorderline && !sameFamily;
+    if (typeof window !== "undefined") {
+      // eslint-disable-next-line no-console
+      console.log("[Screen08-source] season:", seasonA, "alternate:", seasonB);
+    }
+    const desc = showTwoFamilies
+      ? `Your colouring sits at the boundary between ${familyA} and ${familyB}. Both palettes can work for you.`
+      : sameFamily
+        ? `Your colouring sits within the ${familyA} family. We're narrowing down your exact sub-type.`
+        : (SEASON_FAMILY_DESC[familyA] || "");
     return (
       <>
         <div className="eyebrow light">Colour</div>
-        {isBorderline ? (
+        {showTwoFamilies ? (
           <div style={{ marginTop: 10 }}>
             <div className="serif-italic" style={{ fontSize: 22, lineHeight: 1.15 }}>{familyA}</div>
             <div style={{ fontFamily: "var(--font-main)", fontSize: 11, color: "#888", margin: "2px 0", fontWeight: 400 }}>or</div>
@@ -3859,7 +3867,9 @@ function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { mea
   const colourState: "clear" | "borderline" | "unclear" = (colour?.confidence as "clear" | "borderline" | "unclear") || "clear";
 
   const kibbeSubtype = kibbe?.type || "";
-  const colourSubtype = normaliseSeason(meaning.finalSeason || colour?.season || "") || colour?.season || "";
+  // Read colour from the same single source of truth as Screen 08 (colour state — Call 2 / Call 2b).
+  // Do NOT prefer meaning.finalSeason here — Call 3 can return a different season and cause divergence.
+  const colourSubtype = normaliseSeason(colour?.season || "") || colour?.season || "";
 
   const colourAltName = colour?.alternateSeason ? (normaliseSeason(colour.alternateSeason) || colour.alternateSeason) : "";
   const kibbeAltName = kibbe?.alternateType || "";
@@ -3880,11 +3890,18 @@ function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { mea
 
   if (typeof window !== "undefined") {
     // eslint-disable-next-line no-console
+    console.log("[Screen09-source] season:", colourSubtype, "alternate:", colourAltName);
+    // eslint-disable-next-line no-console
     console.log("[Screen09] confidence", { colourConfidence: colour?.confidence, kibbeConfidence: kibbe?.confidence });
   }
 
-  const colourBorderHex = colourState === "clear" ? "#C8E600" : colourState === "borderline" ? "#FFC107" : "#888";
+  // Unified badge/label colour by confidence. Apply per-domain (kibbe vs colour) — never mix.
+  const confidenceHex = (c: "clear" | "borderline" | "unclear") =>
+    c === "clear" ? "#C8E600" : c === "borderline" ? "#FFC107" : "#888";
+  const kibbeBorderHex = confidenceHex(kibbeState);
+  const colourBorderHex = confidenceHex(colourState);
   const colourLabelColor = colourBorderHex;
+  const kibbeLabelColor = kibbeBorderHex;
   const stateLabel = (s: string) => s.toUpperCase();
 
   return (
@@ -3893,8 +3910,8 @@ function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { mea
         <div style={{ fontFamily: "var(--font-mono)", fontSize: 8, textTransform: "uppercase", letterSpacing: "0.14em", color: "#C8E600", marginBottom: 12 }}>
           your full result
         </div>
-        <div style={{ borderLeft: "3px solid #C8E600", paddingLeft: 10, marginBottom: 12 }}>
-          <div style={{ fontFamily: "var(--font-mono)", fontSize: 8, textTransform: "uppercase", letterSpacing: "0.1em", color: "#C8E600" }}>
+        <div style={{ borderLeft: `3px solid ${kibbeBorderHex}`, paddingLeft: 10, marginBottom: 12 }}>
+          <div style={{ fontFamily: "var(--font-mono)", fontSize: 8, textTransform: "uppercase", letterSpacing: "0.1em", color: kibbeLabelColor }}>
             KIBBE · {stateLabel(kibbeState)}
           </div>
           <div className="serif-italic" style={{ fontSize: 20, lineHeight: 1.1, color: "#F0F0EB", marginTop: 4 }}>
@@ -3925,7 +3942,7 @@ function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { mea
 
       {(() => {
         const isColourBorderline = colourState === "borderline" && !!colourAltName && normaliseSeason(colourAltName) !== normaliseSeason(colourSubtype);
-        const paletteA = paletteForSeason(meaning.finalSeason || colourSubtype, []);
+        const paletteA = paletteForSeason(colourSubtype, []);
         const paletteB = isColourBorderline ? paletteForSeason(colourAltName, []) : [];
 
         if (isColourBorderline) {
