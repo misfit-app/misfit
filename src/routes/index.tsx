@@ -589,6 +589,7 @@ function App() {
   const [skipMode, setSkipMode] = useState(false);
   const [showOnboardingPopup, setShowOnboardingPopup] = useState(true);
   const [analysisCompleted, setAnalysisCompleted] = useState(false);
+  const [ghostImages, setGhostImages] = useState<Record<string, string>>({});
   const [showAnalysisCompleteStrip, setShowAnalysisCompleteStrip] = useState(false);
   useEffect(() => {
     if (!showAnalysisCompleteStrip) return;
