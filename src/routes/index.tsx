@@ -540,6 +540,22 @@ function fileToBase64Flatlay(file: File) {
   return compressImage(file, 1024, 0.85);
 }
 
+// Full-resolution, no resizing/compression. Used when colour fidelity matters
+// (e.g. single-item wardrobe analysis, API Call 4).
+function fileToBase64Original(file: File): Promise<{ data: string; mime: string; url: string }> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(reader.error || new Error("read failed"));
+    reader.onload = () => {
+      const url = String(reader.result || "");
+      const data = url.split(",")[1] || "";
+      const mime = file.type === "image/png" ? "image/png" : "image/jpeg";
+      resolve({ data, mime, url });
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 // ──────────────────────────────────────────────────────────────────────────
 function App() {
   const hydrated = useHydrated();
@@ -5211,6 +5227,9 @@ async function renderProductImage(
     if (!imageBase64) throw new Error("empty png");
 
     const prompt = buildProductPrompt(item);
+    // TODO: remove after confirming colour accuracy across test items
+    console.log('[img-gen] visualDescription:', item.visualDescription);
+    console.log('[img-gen] colour:', item.colour, item.colourHex);
     console.log('[img-gen] Prompt:', prompt);
 
     const body = JSON.stringify({
@@ -5733,7 +5752,7 @@ function Screen12Single({
   const onPick = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     if (!f) return;
-    setImg(await fileToBase64(f));
+    setImg(await fileToBase64Original(f));
   };
 
   const onConfirm = () => {
@@ -5759,7 +5778,7 @@ function Screen12Single({
     onAdd(placeholder);
     // Background analysis — patch item in place when result resolves.
     void callClaude<Omit<WardrobeItem, "id" | "thumb">>({
-      system: `You are a fashion analyst expert in colour theory and Kibbe styling. Analyse the clothing item photo in precise visual detail. Return ONLY valid JSON, no other text:\n{\n  "category": "Top" | "Bottom" | "Dress" | "Outerwear" | "Shoes" | "Accessories",\n  "colour": string (specific colour name, e.g. "camel", "dusty rose", "charcoal grey" — never just "grey"),\n  "colourHex": string,\n  "visualDescription": string (one detailed sentence describing the item's exact appearance: colour, fabric texture, cut, neckline, length, fit, any distinctive details — written as a product description, minimum 20 words),\n  "paletteScore": number (0–100),\n  "kibbeScore": number (0–100),\n  "kibbeMatch": string,\n  "paletteNote": string,\n  "kibbeNote": string\n}\n\nThe user already labelled the category as "${category}" — use it. kibbeMatch must be the Kibbe type the garment itself naturally belongs to (silhouette, structure, fabric weight) — not the user's type. paletteNote and kibbeNote: maximum 2 short sentences each.`,
+      system: `You are a fashion analyst expert in colour theory and Kibbe styling. Analyse the clothing item photo in precise visual detail.\n\nCOLOUR IDENTIFICATION RULES:\n- Look at the clothing item itself only. Ignore the background, hanger, model, and any shadows.\n- Describe the dominant colour of the fabric as you actually see it — do not infer or guess. If it appears beige, say beige. If it appears grey, say grey.\n- Never describe a colour you cannot clearly see in the fabric itself.\n- If the item has multiple colours or a pattern, describe the dominant one first, then note the secondary.\n- Common mistakes to avoid:\n  · Do not read warm-toned backgrounds as warm item colours\n  · Do not read shadows as dark colours\n  · Do not read reflections as item colours\n  · Beige, cream, and sand items are often misread as coloured — look at the fabric weave, not the overall tone\n\nReturn ONLY valid JSON, no other text:\n{\n  "category": "Top" | "Bottom" | "Dress" | "Outerwear" | "Shoes" | "Accessories",\n  "colour": string (specific colour name, e.g. "camel", "dusty rose", "charcoal grey" — never just "grey"),\n  "colourHex": string,\n  "visualDescription": string (one detailed sentence describing the item's exact appearance: colour, fabric texture, cut, neckline, length, fit, any distinctive details — written as a product description, minimum 20 words),\n  "paletteScore": number (0–100),\n  "kibbeScore": number (0–100),\n  "kibbeMatch": string,\n  "paletteNote": string,\n  "kibbeNote": string\n}\n\nThe user already labelled the category as "${category}" — use it. kibbeMatch must be the Kibbe type the garment itself naturally belongs to (silhouette, structure, fabric weight) — not the user's type. paletteNote and kibbeNote: maximum 2 short sentences each.`,
       user: `User colour season: ${colour.season}. Kibbe type: ${kibbe.type} (for reference only — kibbeMatch must describe the ITEM, not the user). Category: ${category}. Analyse this item in precise visual detail and score it critically.`,
       imageBase64: img.data,
       imageMediaType: img.mime,
