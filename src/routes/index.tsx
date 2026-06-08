@@ -4468,8 +4468,9 @@ function ItemDetailSheet({ item, userKibbeType, onClose, onDelete }: { item: War
           <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "#888", textTransform: "lowercase", marginTop: 2 }}>{gtLabel}</div>
         )}
         {(() => {
-          const cTier = scoreTier(item.paletteScore);
-          const sTier = toneToTier(tone);
+          const pending = itemIsScoring(item);
+          const cTier: ScoreTier = pending ? "pending" : scoreTier(item.paletteScore);
+          const sTier: ScoreTier = pending ? "pending" : toneToTier(tone);
           return (
             <>
               <div style={{ marginTop: 18, paddingTop: 14, borderTop: "1px solid #ececeb" }}>
