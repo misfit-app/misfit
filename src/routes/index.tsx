@@ -6995,9 +6995,9 @@ function ScreenOutfits({
                   onClick={() => { setPickerOpen(false); onRegenerate(pickerChoice); }}
                   disabled={!pickerChoice || generatedDirections.includes(pickerChoice)}
                   style={{
-                    flex: 2, background: pickerChoice ? "#C8E600" : "#E0E0DA", color: pickerChoice ? "#0D0D0D" : "#999", border: 0,
+                    flex: 2, background: pickerChoice && !generatedDirections.includes(pickerChoice) ? "#C8E600" : "#E0E0DA", color: pickerChoice && !generatedDirections.includes(pickerChoice) ? "#0D0D0D" : "#999", border: 0,
                     fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 12,
-                    letterSpacing: "0.1em", textTransform: "uppercase", padding: "14px 16px", cursor: pickerChoice ? "pointer" : "not-allowed",
+                    letterSpacing: "0.1em", textTransform: "uppercase", padding: "14px 16px", cursor: pickerChoice && !generatedDirections.includes(pickerChoice) ? "pointer" : "not-allowed",
                     display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8,
                   }}
                 >Show me something else →</button>
