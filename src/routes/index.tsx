@@ -6817,27 +6817,12 @@ function ScreenOutfits({
       <div className="screen has-nav" style={{ background: "#F0F0EB" }}>
         <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, letterSpacing: "0.1em", textTransform: "uppercase", color: "#0D0D0D" }}>My outfits</div>
         {SubTabs}
-        <div style={{ display: "flex", flexDirection: "column", gap: 16, paddingBottom: 12 }}>
-          {outfits.map((outfit) => (
-            <OutfitCard
-              key={outfit.id}
-              outfit={outfit}
-              wardrobe={wardrobe}
-              onSave={(id) => { onSave(id); setSavedToast(id); }}
-            />
-          ))}
-        </div>
-        <button
-          onClick={() => { setPickerChoice(direction); setPickerOpen(true); }}
-          style={{
-            marginTop: 8, marginBottom: 20, alignSelf: "center", background: "transparent", border: "1px solid #0D0D0D",
-            fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 11, color: "#0D0D0D",
-            letterSpacing: "0.08em", textTransform: "uppercase", padding: "12px 20px",
-            cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 8,
-          }}
-        >
-          <i className="ti ti-refresh" style={{ fontSize: 13 }} /> Show me something else
-        </button>
+        <OutfitsSwipe
+          outfits={outfits}
+          wardrobe={wardrobe}
+          onSave={(id) => { onSave(id); setSavedToast(id); }}
+          onShowMore={() => { setPickerChoice(direction); setPickerOpen(true); }}
+        />
         {savedToast && (
           <div role="status" style={{ position: "fixed", left: "50%", bottom: 100, transform: "translateX(-50%)", background: "#0D0D0D", color: "#C8E600", fontFamily: "var(--font-mono)", fontSize: 11, padding: "10px 14px", letterSpacing: "0.06em", zIndex: 50 }}>
             ✓ Saved to outfits
