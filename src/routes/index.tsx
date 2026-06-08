@@ -4408,7 +4408,7 @@ function displayGarmentType(item: { colour?: string; garmentType?: string }): st
   return stripLeadingColour(item.garmentType, item.colour);
 }
 
-type ScoreTier = "high" | "mid" | "low";
+type ScoreTier = "high" | "mid" | "low" | "pending";
 function scoreTier(score: number | undefined | null): ScoreTier {
   const s = score ?? 0;
   if (s >= 75) return "high";
@@ -4421,7 +4421,11 @@ function toneToTier(tone: "match" | "adjacent" | "conflict"): ScoreTier {
 function scoreTierColors(tier: ScoreTier): { bg: string; fg: string } {
   if (tier === "high") return { bg: "#E8F5D0", fg: "#3A6010" };
   if (tier === "mid") return { bg: "#FFF3C0", fg: "#7A5500" };
+  if (tier === "pending") return { bg: "#F0F0F0", fg: "#BBBBBB" };
   return { bg: "#FFE8E8", fg: "#8B2020" };
+}
+function itemIsScoring(item: { scored?: boolean; paletteScore?: number }): boolean {
+  return !item.scored && (!item.paletteScore || item.paletteScore === 0);
 }
 function ScoreIconBadge({ icon, tier }: { icon: string; tier: ScoreTier }) {
   const { bg, fg } = scoreTierColors(tier);
