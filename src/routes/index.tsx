@@ -782,6 +782,7 @@ function App() {
       return;
     }
     colourAnalysisInFlightRef.current = true;
+    analysisCancelledRef.current = false;
     goto("05");
     try {
       const tasks: Promise<unknown>[] = [];
