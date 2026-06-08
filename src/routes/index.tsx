@@ -1312,6 +1312,11 @@ function App() {
   const outfitRunIdRef = useRef(0);
   const runOutfitGeneration = async (direction: OutfitDirection = outfitDirection) => {
     if (wardrobe.length === 0) return;
+    if (generatedDirections.includes(direction)) {
+      setOutfitError(`You've already generated ${direction} outfits. Pick a new direction.`);
+      setOutfitStatus("error");
+      return;
+    }
     const runId = ++outfitRunIdRef.current;
     setOutfitStatus("loading");
     setOutfitError(null);
