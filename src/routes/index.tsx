@@ -7066,7 +7066,7 @@ function ScreenOutfits({
                   }}
                 >
                   <span>{d}</span>
-                  {active && <i className="ti ti-check" style={{ fontSize: 15 }} />}
+                  {(active || used) && <i className="ti ti-check" style={{ fontSize: 15, color: active ? "#C8E600" : "#999" }} />}
                 </button>
               );
             })}
