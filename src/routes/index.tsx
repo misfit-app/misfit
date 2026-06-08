@@ -6686,6 +6686,7 @@ function ScreenOutfits({
   const [savedToast, setSavedToast] = useState<string | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerChoice, setPickerChoice] = useState<OutfitDirection>(direction);
+  const navReserve = "calc(72px + 24px + env(safe-area-inset-bottom))";
   useEffect(() => {
     if (!savedToast) return;
     const t = setTimeout(() => setSavedToast(null), 2000);
@@ -6876,51 +6877,79 @@ function ScreenOutfits({
   // STATE 2 — items exist, not generated yet
   return (
     <div
-      className="screen has-nav"
+      className="screen"
       style={{
         background: "#F0F0EB",
-        paddingBottom: "calc(120px + env(safe-area-inset-bottom))",
+        minHeight: `calc(100vh - ${navReserve})`,
+        paddingBottom: navReserve,
+        justifyContent: "space-between",
+        gap: 16,
+        overflow: "hidden",
       }}
     >
-      <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, letterSpacing: "0.1em", textTransform: "uppercase", color: "#0D0D0D" }}>My outfits</div>
-      {SubTabs}
-      <div style={{ background: "#0D0D0D", color: "#F0F0EB", padding: "18px 20px 20px" }}>
-        <span style={{
-          display: "inline-block", background: "#C8E600", color: "#0D0D0D",
-          fontFamily: "var(--font-mono)", fontSize: 10, letterSpacing: "0.1em",
-          textTransform: "uppercase", padding: "3px 8px", marginBottom: 12,
-        }}>Ready</span>
-        <h1 style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 22, lineHeight: 1.2, letterSpacing: "-0.01em", margin: "0 0 8px" }}>
-          We'll style your trickiest pieces.
-        </h1>
-        <p style={{ fontFamily: '"Space Mono", monospace', fontSize: 12, lineHeight: 1.5, color: "#BFBFB9", margin: "0 0 14px" }}>
-          Your wardrobe isn't wrong — it just needs better context. We anchor each look on a lower-scoring piece and style around it for your colour season{colour ? ` (${colour.season})` : ""} and Kibbe type{kibbe ? ` (${kibbe.type})` : ""}.
-        </p>
-        <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: "#888", marginBottom: 8 }}>
-          Outfit direction
-        </div>
-        <DirectionChips value={direction} onChange={onDirectionChange} />
-        {error && (
-          <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#ff8888", marginTop: 4 }}>
-            {error}
-          </div>
-        )}
+      <div>
+        <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, letterSpacing: "0.1em", textTransform: "uppercase", color: "#0D0D0D" }}>My outfits</div>
+        {SubTabs}
       </div>
-      {/* Sticky CTA footer — sits above the fixed bottom nav */}
-      <div
-        style={{
-          position: "fixed",
-          left: "50%",
-          transform: "translateX(-50%)",
-          width: "100%",
-          maxWidth: 430,
-          bottom: "calc(72px + env(safe-area-inset-bottom))",
-          background: "#F0F0EB",
-          borderTop: "1px solid #E0E0DA",
-          padding: "12px 16px",
-          zIndex: 40,
-        }}
-      >
+
+      <div style={{ display: "flex", flexDirection: "column", gap: 16, minHeight: 0 }}>
+        <div style={{ background: "#0D0D0D", color: "#F0F0EB", padding: "18px 18px 16px", flexShrink: 0 }}>
+          <span style={{
+            display: "inline-block", background: "#C8E600", color: "#0D0D0D",
+            fontFamily: "var(--font-mono)", fontSize: 10, letterSpacing: "0.1em",
+            textTransform: "uppercase", padding: "3px 8px", marginBottom: 12,
+          }}>Ready</span>
+          <h1 style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 22, lineHeight: 1.18, margin: "0 0 8px" }}>
+            We’ll style your trickiest pieces.
+          </h1>
+          <p style={{ fontFamily: '"Space Mono", monospace', fontSize: 12, lineHeight: 1.5, color: "#BFBFB9", margin: 0 }}>
+            Choose a mood and we’ll build fresh looks around your lower-scoring pieces for your colour season{colour ? ` (${colour.season})` : ""} and Kibbe type{kibbe ? ` (${kibbe.type})` : ""}.
+          </p>
+        </div>
+
+        <div style={{ display: "flex", flexDirection: "column", gap: 10, flexShrink: 0 }}>
+          <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: "#666" }}>
+            Outfit direction
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: 8 }}>
+            {DIRECTIONS.map((d) => {
+              const active = d === direction;
+              return (
+                <button
+                  key={d}
+                  onClick={() => onDirectionChange(d)}
+                  style={{
+                    background: active ? "#0D0D0D" : "#FFFFFF",
+                    color: active ? "#C8E600" : "#0D0D0D",
+                    border: active ? "1px solid #0D0D0D" : "1px solid #D8D8D2",
+                    padding: "12px 14px",
+                    textAlign: "left",
+                    cursor: "pointer",
+                    fontFamily: '"Space Grotesk", sans-serif',
+                    fontWeight: 700,
+                    fontSize: 13,
+                    letterSpacing: "0.04em",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    minHeight: 48,
+                  }}
+                >
+                  <span>{d}</span>
+                  {active && <i className="ti ti-check" style={{ fontSize: 15 }} />}
+                </button>
+              );
+            })}
+          </div>
+          {error && (
+            <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#B42318" }}>
+              {error}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div style={{ display: "flex", flexDirection: "column", gap: 12, flexShrink: 0 }}>
         <button
           onClick={() => onGenerate(direction)}
           disabled={!direction}
@@ -6929,14 +6958,22 @@ function ScreenOutfits({
             background: direction ? "#C8E600" : "#E0E0DA",
             color: direction ? "#0D0D0D" : "#999",
             border: 0,
-            fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 13,
-            letterSpacing: "0.1em", textTransform: "uppercase", padding: "16px 20px",
+            fontFamily: '"Space Grotesk", sans-serif',
+            fontWeight: 700,
+            fontSize: 13,
+            letterSpacing: "0.1em",
+            textTransform: "uppercase",
+            padding: "16px 20px",
             cursor: direction ? "pointer" : "not-allowed",
-            display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 10,
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 10,
           }}
         >
           Generate outfits <span>→</span>
         </button>
+        <div aria-hidden style={{ height: navReserve, flexShrink: 0 }} />
       </div>
     </div>
   );
