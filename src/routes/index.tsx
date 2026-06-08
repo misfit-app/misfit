@@ -1440,8 +1440,9 @@ Return ONLY valid JSON:
         ...parsed.flatMap((p) => p.suggestions.map((s) => s.name)),
       ].slice(-40);
 
-      setOutfits(parsed);
+      setOutfits((prev) => [...(prev || []), ...parsed]);
       setOutfitStatus("ready");
+      setGeneratedDirections((prev) => prev.includes(direction) ? prev : [...prev, direction]);
 
       parsed.forEach((outfit) => {
         // hero board image (built client-side from exact item list)
