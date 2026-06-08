@@ -4791,6 +4791,28 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
               </button>
             ))}
           </div>
+          <div style={{ marginLeft: -20, marginRight: -20, marginTop: 8, background: "#F0F0EB", borderBottom: "0.5px solid #E0E0DB", padding: "6px 12px", display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontFamily: "'Space Mono', monospace", fontSize: 8, color: "#888" }}>
+              <i className="ti ti-palette" style={{ fontSize: 11, color: "#888" }} />
+              colour
+            </span>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontFamily: "'Space Mono', monospace", fontSize: 8, color: "#888" }}>
+              <i className="ti ti-shirt" style={{ fontSize: 11, color: "#888" }} />
+              shape
+            </span>
+            <span style={{ width: 1, height: 12, background: "#E0E0DB", margin: "0 4px" }} />
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontFamily: "'Space Mono', monospace", fontSize: 8, color: "#888" }}>
+              <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#7AC040", display: "inline-block" }} />
+              yours
+            </span>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontFamily: "'Space Mono', monospace", fontSize: 8, color: "#888" }}>
+              <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#E6A817", display: "inline-block" }} />
+              neutral
+            </span>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontFamily: "'Space Mono', monospace", fontSize: 8, color: "#888" }}>
+              <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#E24B4A", display: "inline-block" }} />
+              not for you
+            </span>
           {legendVisible && (
             <div
               onClick={() => { setLegendVisible(false); onDismissBadgeLegend?.(); }}
