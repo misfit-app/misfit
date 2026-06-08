@@ -7055,7 +7055,6 @@ function ScreenOutfits({
                     padding: "10px 14px",
                     textAlign: "left",
                     cursor: used ? "not-allowed" : "pointer",
-                    cursor: "pointer",
                     fontFamily: '"Space Grotesk", sans-serif',
                     fontWeight: 700,
                     fontSize: 13,
