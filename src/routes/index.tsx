@@ -94,6 +94,7 @@ type OutfitSuggestion = {
   id: string;
   name: string;
   category: string;
+  colour: string;
   prompt: string;
   seasonReason?: string;
   trendReason?: string;
