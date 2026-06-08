@@ -4847,9 +4847,6 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
               ))}
             </div>
           )}
-          <div style={{ marginTop: 16, fontSize: 11, color: "#888", textAlign: "center" }}>
-            Palette % · Kibbe type
-          </div>
         </>
       );
       })()}
