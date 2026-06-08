@@ -4997,7 +4997,7 @@ function ItemCard({ item, onRemove, userKibbeType, onCategoryChange, onRefresh, 
           {gtLabel}
         </div>
       )}
-      <div style={{ display: "flex", gap: 4, marginTop: 6, flexWrap: "wrap", alignItems: "center" }}>
+      <div style={{ display: "flex", gap: 6, marginTop: 6, alignItems: "center", justifyContent: "space-between" }}>
         {onCategoryChange ? (
           <span style={{ position: "relative", display: "inline-block" }}>
             <span style={{
@@ -5022,9 +5022,11 @@ function ItemCard({ item, onRemove, userKibbeType, onCategoryChange, onRefresh, 
               ))}
             </select>
           </span>
-        ) : null}
-        <PaletteScoreBadge score={item.paletteScore} colourHex={item.colourHex} />
-        <KibbeFitBadge type={item.kibbeMatch} tone={tone} />
+        ) : <span />}
+        <span style={{ display: "inline-flex", gap: 4, flexShrink: 0 }}>
+          <ScoreIconBadge kind="colour" score={item.paletteScore} />
+          <ScoreIconBadge kind="shape" score={item.paletteScore != null ? item.kibbeScoreFor(userKibbeType) : 0} />
+        </span>
       </div>
     </div>
   );
