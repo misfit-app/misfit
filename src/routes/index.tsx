@@ -115,6 +115,10 @@ type Outfit = {
   score: number;
   explanation?: string;
   saved?: boolean;
+  boardPrompt?: string;
+  boardImageDataUrl?: string;
+  boardRendering?: boolean;
+  boardFailed?: boolean;
 };
 
 type SeasonFamily = "Spring" | "Summer" | "Autumn" | "Winter" | "Soft Autumn" | "Deep Autumn";
