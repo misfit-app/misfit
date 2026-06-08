@@ -6820,10 +6820,10 @@ function ScreenOutfits({
         )}
         {pickerOpen && (
           <div role="dialog" aria-modal="true" style={{ position: "fixed", inset: 0, background: "rgba(13,13,13,0.55)", display: "flex", alignItems: "flex-end", justifyContent: "center", zIndex: 60 }} onClick={() => setPickerOpen(false)}>
-            <div onClick={(e) => e.stopPropagation()} style={{ width: "100%", maxWidth: 480, background: "#F0F0EB", padding: 24, borderTop: "4px solid #C8E600" }}>
-              <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: "#666", marginBottom: 8 }}>Choose a direction</div>
-              <h2 style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 22, color: "#0D0D0D", margin: "0 0 16px" }}>What's the mood?</h2>
-              <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 18 }}>
+            <div onClick={(e) => e.stopPropagation()} style={{ width: "100%", maxWidth: 480, background: "#F0F0EB", padding: "16px 20px calc(16px + env(safe-area-inset-bottom))", borderTop: "4px solid #C8E600" }}>
+              <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: "#666", marginBottom: 4 }}>Choose a direction</div>
+              <h2 style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 18, color: "#0D0D0D", margin: "0 0 10px" }}>What's the mood?</h2>
+              <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 12 }}>
                 {DIRECTIONS.map((d) => {
                   const active = d === pickerChoice;
                   return (
@@ -6834,13 +6834,13 @@ function ScreenOutfits({
                         background: active ? "#0D0D0D" : "#FFFFFF",
                         color: active ? "#C8E600" : "#0D0D0D",
                         border: active ? "1px solid #0D0D0D" : "1px solid #D8D8D2",
-                        padding: "14px 16px", textAlign: "left", cursor: "pointer",
-                        fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 14,
+                        padding: "10px 14px", textAlign: "left", cursor: "pointer",
+                        fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 13,
                         letterSpacing: "0.04em", display: "flex", alignItems: "center", justifyContent: "space-between",
                       }}
                     >
                       <span>{d}</span>
-                      {active && <i className="ti ti-check" style={{ fontSize: 16 }} />}
+                      {active && <i className="ti ti-check" style={{ fontSize: 15 }} />}
                     </button>
                   );
                 })}
@@ -6856,12 +6856,14 @@ function ScreenOutfits({
                 >Cancel</button>
                 <button
                   onClick={() => { setPickerOpen(false); onRegenerate(pickerChoice); }}
+                  disabled={!pickerChoice}
                   style={{
-                    flex: 2, background: "#C8E600", color: "#0D0D0D", border: 0,
+                    flex: 2, background: pickerChoice ? "#C8E600" : "#E0E0DA", color: pickerChoice ? "#0D0D0D" : "#999", border: 0,
                     fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 12,
-                    letterSpacing: "0.1em", textTransform: "uppercase", padding: "14px 16px", cursor: "pointer",
+                    letterSpacing: "0.1em", textTransform: "uppercase", padding: "14px 16px", cursor: pickerChoice ? "pointer" : "not-allowed",
+                    display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8,
                   }}
-                >Generate</button>
+                >Show me something else →</button>
               </div>
             </div>
           </div>
