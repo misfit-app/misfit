@@ -1724,6 +1724,7 @@ Return ONLY valid JSON:
           status={outfitStatus}
           error={outfitError}
           direction={outfitDirection}
+          generatedDirections={generatedDirections}
           onDirectionChange={setOutfitDirection}
           onGenerate={(dir) => { setOutfitDirection(dir); previousAnchorIdsRef.current = []; previousSuggestionNamesRef.current = []; void runOutfitGeneration(dir); }}
           onRegenerate={(dir) => { setOutfitDirection(dir); void runOutfitGeneration(dir); }}
