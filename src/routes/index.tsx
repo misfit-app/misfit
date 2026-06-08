@@ -6873,40 +6873,67 @@ function ScreenOutfits({
 
   // STATE 2 — items exist, not generated yet
   return (
-    <div className="screen has-nav" style={{ background: "#F0F0EB" }}>
+    <div
+      className="screen has-nav"
+      style={{
+        background: "#F0F0EB",
+        paddingBottom: "calc(120px + env(safe-area-inset-bottom))",
+      }}
+    >
       <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, letterSpacing: "0.1em", textTransform: "uppercase", color: "#0D0D0D" }}>My outfits</div>
       {SubTabs}
-      <div style={{ background: "#0D0D0D", color: "#F0F0EB", padding: 24 }}>
+      <div style={{ background: "#0D0D0D", color: "#F0F0EB", padding: "18px 20px 20px" }}>
         <span style={{
           display: "inline-block", background: "#C8E600", color: "#0D0D0D",
           fontFamily: "var(--font-mono)", fontSize: 10, letterSpacing: "0.1em",
-          textTransform: "uppercase", padding: "3px 8px", marginBottom: 18,
+          textTransform: "uppercase", padding: "3px 8px", marginBottom: 12,
         }}>Ready</span>
-        <h1 style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 24, lineHeight: 1.2, letterSpacing: "-0.01em", margin: "0 0 12px" }}>
+        <h1 style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 22, lineHeight: 1.2, letterSpacing: "-0.01em", margin: "0 0 8px" }}>
           We'll style your trickiest pieces.
         </h1>
-        <p style={{ fontFamily: '"Space Mono", monospace', fontSize: 12, lineHeight: 1.55, color: "#BFBFB9", margin: "0 0 18px" }}>
+        <p style={{ fontFamily: '"Space Mono", monospace', fontSize: 12, lineHeight: 1.5, color: "#BFBFB9", margin: "0 0 14px" }}>
           Your wardrobe isn't wrong — it just needs better context. We anchor each look on a lower-scoring piece and style around it for your colour season{colour ? ` (${colour.season})` : ""} and Kibbe type{kibbe ? ` (${kibbe.type})` : ""}.
         </p>
-        <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: "#888", marginBottom: 10 }}>
+        <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: "#888", marginBottom: 8 }}>
           Outfit direction
         </div>
         <DirectionChips value={direction} onChange={onDirectionChange} />
         {error && (
-          <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#ff8888", marginBottom: 14 }}>
+          <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#ff8888", marginTop: 4 }}>
             {error}
           </div>
         )}
+      </div>
+      {/* Sticky CTA footer — sits above the fixed bottom nav */}
+      <div
+        style={{
+          position: "fixed",
+          left: "50%",
+          transform: "translateX(-50%)",
+          width: "100%",
+          maxWidth: 430,
+          bottom: "calc(72px + env(safe-area-inset-bottom))",
+          background: "#F0F0EB",
+          borderTop: "1px solid #E0E0DA",
+          padding: "12px 16px",
+          zIndex: 40,
+        }}
+      >
         <button
           onClick={() => onGenerate(direction)}
+          disabled={!direction}
           style={{
-            width: "100%", background: "#C8E600", color: "#0D0D0D", border: 0,
+            width: "100%",
+            background: direction ? "#C8E600" : "#E0E0DA",
+            color: direction ? "#0D0D0D" : "#999",
+            border: 0,
             fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 13,
             letterSpacing: "0.1em", textTransform: "uppercase", padding: "16px 20px",
-            cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 10,
+            cursor: direction ? "pointer" : "not-allowed",
+            display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 10,
           }}
         >
-          Generate my outfits <span>→</span>
+          Generate outfits <span>→</span>
         </button>
       </div>
     </div>
