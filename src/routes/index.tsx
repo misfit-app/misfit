@@ -638,6 +638,7 @@ function App() {
   const [outfitError, setOutfitError] = useState<string | null>(null);
   const [outfitDirection, setOutfitDirection] = useState<OutfitDirection>("Everyday");
   const [savedOutfits, setSavedOutfits] = useState<Outfit[]>([]);
+  const [generatedDirections, setGeneratedDirections] = useState<OutfitDirection[]>([]);
   const previousSuggestionNamesRef = useRef<string[]>([]);
   const previousAnchorIdsRef = useRef<string[]>([]);
 
@@ -1311,6 +1312,11 @@ function App() {
   const outfitRunIdRef = useRef(0);
   const runOutfitGeneration = async (direction: OutfitDirection = outfitDirection) => {
     if (wardrobe.length === 0) return;
+    if (generatedDirections.includes(direction)) {
+      setOutfitError(`You've already generated ${direction} outfits. Pick a new direction.`);
+      setOutfitStatus("error");
+      return;
+    }
     const runId = ++outfitRunIdRef.current;
     setOutfitStatus("loading");
     setOutfitError(null);
@@ -1434,8 +1440,9 @@ Return ONLY valid JSON:
         ...parsed.flatMap((p) => p.suggestions.map((s) => s.name)),
       ].slice(-40);
 
-      setOutfits(parsed);
+      setOutfits((prev) => [...(prev || []), ...parsed]);
       setOutfitStatus("ready");
+      setGeneratedDirections((prev) => prev.includes(direction) ? prev : [...prev, direction]);
 
       parsed.forEach((outfit) => {
         // hero board image (built client-side from exact item list)
@@ -1717,9 +1724,10 @@ Return ONLY valid JSON:
           status={outfitStatus}
           error={outfitError}
           direction={outfitDirection}
+          generatedDirections={generatedDirections}
           onDirectionChange={setOutfitDirection}
           onGenerate={(dir) => { setOutfitDirection(dir); previousAnchorIdsRef.current = []; previousSuggestionNamesRef.current = []; void runOutfitGeneration(dir); }}
-          onRegenerate={(dir) => { setOutfitDirection(dir); setOutfits(null); void runOutfitGeneration(dir); }}
+          onRegenerate={(dir) => { setOutfitDirection(dir); void runOutfitGeneration(dir); }}
           onSave={(id) => {
             setOutfits((prev) => {
               if (!prev) return prev;
@@ -6682,11 +6690,12 @@ function OutfitCard({ outfit, wardrobe, onSave }: { outfit: Outfit; wardrobe: Wa
     </div>
   );
 }
-function OutfitsSwipe({ outfits, wardrobe, onSave, onShowMore }: {
+function OutfitsSwipe({ outfits, wardrobe, onSave, onShowMore, allExplored }: {
   outfits: Outfit[];
   wardrobe: WardrobeItem[];
   onSave: (id: string) => void;
   onShowMore: () => void;
+  allExplored: boolean;
 }) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const [index, setIndex] = useState(0);
@@ -6737,27 +6746,40 @@ function OutfitsSwipe({ outfits, wardrobe, onSave, onShowMore }: {
         ))}
       </div>
       {/* CTA */}
-      <button
-        onClick={onShowMore}
-        style={{
-          background: "#C8E600",
-          border: "1px solid #0D0D0D",
-          fontFamily: '"Space Grotesk", sans-serif',
-          fontWeight: 700,
-          fontSize: 11,
-          color: "#0D0D0D",
-          letterSpacing: "0.08em",
-          textTransform: "uppercase",
-          padding: "14px 20px",
-          cursor: "pointer",
-          display: "block",
-          width: "100%",
+      {allExplored ? (
+        <p style={{
+          fontFamily: '"Space Mono", monospace',
+          fontSize: 12,
+          color: "#666",
           textAlign: "center",
           marginTop: 14,
-        }}
-      >
-        SHOW ME SOMETHING ELSE
-      </button>
+          lineHeight: 1.5,
+        }}>
+          You've explored all four styling directions.
+        </p>
+      ) : (
+        <button
+          onClick={onShowMore}
+          style={{
+            background: "#C8E600",
+            border: "1px solid #0D0D0D",
+            fontFamily: '"Space Grotesk", sans-serif',
+            fontWeight: 700,
+            fontSize: 11,
+            color: "#0D0D0D",
+            letterSpacing: "0.08em",
+            textTransform: "uppercase",
+            padding: "14px 20px",
+            cursor: "pointer",
+            display: "block",
+            width: "100%",
+            textAlign: "center",
+            marginTop: 14,
+          }}
+        >
+          SHOW ME SOMETHING ELSE
+        </button>
+      )}
     </div>
   );
 }
@@ -6767,6 +6789,7 @@ function ScreenOutfits({
   wardrobe, colour, kibbe, outfits, savedOutfits, status, error,
   direction, onDirectionChange,
   onGenerate, onRegenerate, onSave, onAddItems,
+  generatedDirections,
 }: {
   wardrobe: WardrobeItem[];
   colour: ColourResult | null;
@@ -6781,6 +6804,7 @@ function ScreenOutfits({
   onRegenerate: (d: OutfitDirection) => void;
   onSave: (id: string) => void;
   onAddItems: () => void;
+  generatedDirections: OutfitDirection[];
 }) {
   const [tab, setTab] = useState<"generated" | "saved">("generated");
   const [savedToast, setSavedToast] = useState<string | null>(null);
@@ -6902,6 +6926,7 @@ function ScreenOutfits({
           wardrobe={wardrobe}
           onSave={(id) => { onSave(id); setSavedToast(id); }}
           onShowMore={() => { setPickerChoice(direction); setPickerOpen(true); }}
+          allExplored={generatedDirections.length === DIRECTIONS.length}
         />
         {savedToast && (
           <div role="status" style={{ position: "fixed", left: "50%", bottom: 100, transform: "translateX(-50%)", background: "#0D0D0D", color: "#C8E600", fontFamily: "var(--font-mono)", fontSize: 11, padding: "10px 14px", letterSpacing: "0.06em", zIndex: 50 }}>
@@ -6936,21 +6961,23 @@ function ScreenOutfits({
               <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 12 }}>
                 {DIRECTIONS.map((d) => {
                   const active = d === pickerChoice;
+                  const used = generatedDirections.includes(d);
                   return (
                     <button
                       key={d}
-                      onClick={() => setPickerChoice(d)}
+                      onClick={() => { if (!used) setPickerChoice(d); }}
+                      disabled={used}
                       style={{
-                        background: active ? "#0D0D0D" : "#FFFFFF",
-                        color: active ? "#C8E600" : "#0D0D0D",
+                        background: active ? "#0D0D0D" : used ? "#F5F5F5" : "#FFFFFF",
+                        color: active ? "#C8E600" : used ? "#999" : "#0D0D0D",
                         border: active ? "1px solid #0D0D0D" : "1px solid #D8D8D2",
-                        padding: "10px 14px", textAlign: "left", cursor: "pointer",
+                        padding: "10px 14px", textAlign: "left", cursor: used ? "not-allowed" : "pointer",
                         fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 13,
                         letterSpacing: "0.04em", display: "flex", alignItems: "center", justifyContent: "space-between",
                       }}
                     >
                       <span>{d}</span>
-                      {active && <i className="ti ti-check" style={{ fontSize: 15 }} />}
+                      {(active || used) && <i className="ti ti-check" style={{ fontSize: 15, color: active ? "#C8E600" : "#999" }} />}
                     </button>
                   );
                 })}
@@ -6966,11 +6993,11 @@ function ScreenOutfits({
                 >Cancel</button>
                 <button
                   onClick={() => { setPickerOpen(false); onRegenerate(pickerChoice); }}
-                  disabled={!pickerChoice}
+                  disabled={!pickerChoice || generatedDirections.includes(pickerChoice)}
                   style={{
-                    flex: 2, background: pickerChoice ? "#C8E600" : "#E0E0DA", color: pickerChoice ? "#0D0D0D" : "#999", border: 0,
+                    flex: 2, background: pickerChoice && !generatedDirections.includes(pickerChoice) ? "#C8E600" : "#E0E0DA", color: pickerChoice && !generatedDirections.includes(pickerChoice) ? "#0D0D0D" : "#999", border: 0,
                     fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 12,
-                    letterSpacing: "0.1em", textTransform: "uppercase", padding: "14px 16px", cursor: pickerChoice ? "pointer" : "not-allowed",
+                    letterSpacing: "0.1em", textTransform: "uppercase", padding: "14px 16px", cursor: pickerChoice && !generatedDirections.includes(pickerChoice) ? "pointer" : "not-allowed",
                     display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8,
                   }}
                 >Show me something else →</button>
@@ -7017,17 +7044,19 @@ function ScreenOutfits({
           <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 12 }}>
             {DIRECTIONS.map((d) => {
               const active = d === direction;
+              const used = generatedDirections.includes(d);
               return (
                 <button
                   key={d}
-                  onClick={() => onDirectionChange(d)}
+                  onClick={() => { if (!used) onDirectionChange(d); }}
+                  disabled={used}
                   style={{
-                    background: active ? "#0D0D0D" : "#FFFFFF",
-                    color: active ? "#C8E600" : "#0D0D0D",
+                    background: active ? "#0D0D0D" : used ? "#F5F5F5" : "#FFFFFF",
+                    color: active ? "#C8E600" : used ? "#999" : "#0D0D0D",
                     border: active ? "1px solid #0D0D0D" : "1px solid #D8D8D2",
                     padding: "10px 14px",
                     textAlign: "left",
-                    cursor: "pointer",
+                    cursor: used ? "not-allowed" : "pointer",
                     fontFamily: '"Space Grotesk", sans-serif',
                     fontWeight: 700,
                     fontSize: 13,
@@ -7039,7 +7068,7 @@ function ScreenOutfits({
                   }}
                 >
                   <span>{d}</span>
-                  {active && <i className="ti ti-check" style={{ fontSize: 15 }} />}
+                  {(active || used) && <i className="ti ti-check" style={{ fontSize: 15, color: active ? "#C8E600" : "#999" }} />}
                 </button>
               );
             })}
@@ -7053,11 +7082,11 @@ function ScreenOutfits({
 
           <button
             onClick={() => onGenerate(direction)}
-            disabled={!direction}
+            disabled={!direction || generatedDirections.includes(direction)}
             style={{
               width: "100%",
-              background: direction ? "#C8E600" : "#E0E0DA",
-              color: direction ? "#0D0D0D" : "#999",
+              background: direction && !generatedDirections.includes(direction) ? "#C8E600" : "#E0E0DA",
+              color: direction && !generatedDirections.includes(direction) ? "#0D0D0D" : "#999",
               border: 0,
               fontFamily: '"Space Grotesk", sans-serif',
               fontWeight: 700,
@@ -7065,7 +7094,7 @@ function ScreenOutfits({
               letterSpacing: "0.1em",
               textTransform: "uppercase",
               padding: "14px 18px",
-              cursor: direction ? "pointer" : "not-allowed",
+              cursor: direction && !generatedDirections.includes(direction) ? "pointer" : "not-allowed",
               display: "inline-flex",
               alignItems: "center",
               justifyContent: "center",
