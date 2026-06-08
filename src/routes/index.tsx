@@ -5227,6 +5227,9 @@ async function renderProductImage(
     if (!imageBase64) throw new Error("empty png");
 
     const prompt = buildProductPrompt(item);
+    // TODO: remove after confirming colour accuracy across test items
+    console.log('[img-gen] visualDescription:', item.visualDescription);
+    console.log('[img-gen] colour:', item.colour, item.colourHex);
     console.log('[img-gen] Prompt:', prompt);
 
     const body = JSON.stringify({
