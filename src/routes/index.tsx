@@ -5061,8 +5061,8 @@ function ItemCard({ item, onRemove, userKibbeType, onCategoryChange, onRefresh, 
           </span>
         ) : <span />}
         <span style={{ display: "inline-flex", gap: 4, flexShrink: 0 }}>
-          <ScoreIconBadge icon="ti-palette" tier={scoreTier(item.paletteScore)} />
-          <ScoreIconBadge icon="ti-shirt" tier={toneToTier(tone)} />
+          <ScoreIconBadge icon="ti-palette" tier={itemIsScoring(item) ? "pending" : scoreTier(item.paletteScore)} />
+          <ScoreIconBadge icon="ti-shirt" tier={itemIsScoring(item) ? "pending" : toneToTier(tone)} />
         </span>
       </div>
     </div>
