@@ -1481,7 +1481,7 @@ function App() {
   const onboardingBackMap: Partial<Record<Screen, "dark" | "light">> = {
     "02": "dark",
     "04a": "light", "04b": "light", "04c": "light", "04d": "light",
-    "05": "dark", "06": "dark", "06b": "dark", "07": "dark",
+    "06": "dark", "06b": "dark", "07": "dark",
     "08": "light", "09": "light", "10": "light",
   };
   const backTheme = onboardingBackMap[screen];
