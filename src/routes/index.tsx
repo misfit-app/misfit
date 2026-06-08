@@ -87,11 +87,18 @@ type Screen =
   | "results"
   | "meaning";
 
+type OutfitDirection = "Everyday" | "Polished" | "Weekend" | "Going out";
+type WeatherCategory = "cold" | "mild" | "warm";
+
 type OutfitSuggestion = {
   id: string;
   name: string;
   category: string;
   prompt: string;
+  seasonReason?: string;
+  trendReason?: string;
+  profileReason?: string;
+  reason?: string;
   imageDataUrl?: string;
   rendering?: boolean;
   failed?: boolean;
@@ -99,10 +106,14 @@ type OutfitSuggestion = {
 
 type Outfit = {
   id: string;
-  wardrobeItemIds: string[];
+  direction: OutfitDirection;
+  anchorItemId: string;
+  anchorName: string;
+  anchorScore: number;
+  weatherCategory: WeatherCategory;
   suggestions: OutfitSuggestion[];
   score: number;
-  rationale?: string;
+  explanation?: string;
   saved?: boolean;
 };
 
