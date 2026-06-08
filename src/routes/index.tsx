@@ -6590,10 +6590,10 @@ function OutfitCard({ outfit, wardrobe, onSave }: { outfit: Outfit; wardrobe: Wa
   return (
     <div style={{ background: "#FFFFFF", display: "flex", flexDirection: "column", border: "1px solid #E8E8E2" }}>
       {/* Meta strip */}
-      <div style={{ padding: "10px 14px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+      <div style={{ padding: "8px 12px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
         <span style={{
           background: "#0D0D0D", color: "#C8E600", fontFamily: "var(--font-mono)",
-          fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", padding: "4px 8px",
+          fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", padding: "3px 7px",
         }}>{outfit.direction}</span>
         <span style={{ fontFamily: "var(--font-mono)", fontSize: 9, letterSpacing: "0.12em", textTransform: "uppercase", color: "#666" }}>
           {outfit.weatherCategory} weather
@@ -6601,7 +6601,7 @@ function OutfitCard({ outfit, wardrobe, onSave }: { outfit: Outfit; wardrobe: Wa
       </div>
 
       {/* HERO outfit board image */}
-      <div style={{ position: "relative", width: "100%", aspectRatio: "4 / 5", background: "#F0F0EB", overflow: "hidden" }}>
+      <div style={{ position: "relative", width: "100%", aspectRatio: "1 / 1", background: "#F0F0EB", overflow: "hidden" }}>
         {outfit.boardRendering ? (
           <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10 }}>
             <div style={{ width: 28, height: 28, border: "3px solid #0D0D0D", borderTopColor: "transparent", borderRadius: "50%", animation: "outfit-spin 0.9s linear infinite" }} />
@@ -6623,7 +6623,7 @@ function OutfitCard({ outfit, wardrobe, onSave }: { outfit: Outfit; wardrobe: Wa
               position: "absolute", top: 10, right: 10,
               background: outfit.saved ? "#0D0D0D" : "#FFFFFF",
               color: outfit.saved ? "#C8E600" : "#0D0D0D",
-              border: 0, width: 38, height: 38, borderRadius: "50%",
+              border: 0, width: 36, height: 36, borderRadius: "50%",
               display: "flex", alignItems: "center", justifyContent: "center",
               cursor: outfit.saved ? "default" : "pointer",
               boxShadow: "0 2px 8px rgba(0,0,0,0.18)",
@@ -6635,44 +6635,44 @@ function OutfitCard({ outfit, wardrobe, onSave }: { outfit: Outfit; wardrobe: Wa
       </div>
 
       {/* Anchor strip */}
-      <div style={{ padding: "12px 14px", borderBottom: "1px solid #E8E8E2", display: "flex", gap: 10, alignItems: "center" }}>
-        <div style={{ width: 44, height: 44, background: "#F0F0EB", border: "1px solid #E8E8E2", overflow: "hidden", flexShrink: 0 }}>
+      <div style={{ padding: "8px 12px", borderBottom: "1px solid #E8E8E2", display: "flex", gap: 10, alignItems: "center" }}>
+        <div style={{ width: 32, height: 32, background: "#F0F0EB", border: "1px solid #E8E8E2", overflow: "hidden", flexShrink: 0 }}>
           {anchor?.thumb ? (
             <img src={anchor.thumb} alt={outfit.anchorName} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
           ) : (
             <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <i className="ti ti-shirt" style={{ fontSize: 16, color: "#999" }} />
+              <i className="ti ti-shirt" style={{ fontSize: 14, color: "#999" }} />
             </div>
           )}
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, letterSpacing: "0.12em", textTransform: "uppercase", color: "#888", marginBottom: 2 }}>Anchor piece</div>
-          <div style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 13, color: "#0D0D0D", lineHeight: 1.25, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+          <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, letterSpacing: "0.12em", textTransform: "uppercase", color: "#888" }}>Anchor</div>
+          <div style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 12, color: "#0D0D0D", lineHeight: 1.25, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             {outfit.anchorName}
           </div>
         </div>
-        <div style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 14, color: "#0D0D0D" }}>
+        <div style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 13, color: "#0D0D0D" }}>
           {outfit.anchorScore}%
         </div>
       </div>
 
       {/* Suggested pieces — image + name only */}
-      <div style={{ padding: 12 }}>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8 }}>
+      <div style={{ padding: 8 }}>
+        <div style={{ display: "grid", gridTemplateColumns: `repeat(${Math.max(outfit.suggestions.length, 3)}, 1fr)`, gap: 6 }}>
           {outfit.suggestions.map((s) => (
-            <div key={s.id} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            <div key={s.id} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
               <div style={{ width: "100%", aspectRatio: "1 / 1", background: "#F0F0EB", border: "1px solid #E8E8E2", overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center" }}>
                 {s.rendering ? (
-                  <div style={{ width: 16, height: 16, border: "2px solid #0D0D0D", borderTopColor: "transparent", borderRadius: "50%", animation: "outfit-spin 0.9s linear infinite" }} />
+                  <div style={{ width: 14, height: 14, border: "2px solid #0D0D0D", borderTopColor: "transparent", borderRadius: "50%", animation: "outfit-spin 0.9s linear infinite" }} />
                 ) : s.imageDataUrl ? (
                   <img src={s.imageDataUrl} alt={s.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                 ) : s.failed ? (
-                  <i className="ti ti-photo-off" style={{ fontSize: 16, color: "#999" }} />
+                  <i className="ti ti-photo-off" style={{ fontSize: 14, color: "#999" }} />
                 ) : (
-                  <i className="ti ti-shirt" style={{ fontSize: 16, color: "#999" }} />
+                  <i className="ti ti-shirt" style={{ fontSize: 14, color: "#999" }} />
                 )}
               </div>
-              <div style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 600, fontSize: 11, lineHeight: 1.3, color: "#0D0D0D" }}>
+              <div style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 600, fontSize: 10, lineHeight: 1.25, color: "#0D0D0D", overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }}>
                 {s.name}
               </div>
             </div>
