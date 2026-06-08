@@ -1586,6 +1586,38 @@ function App() {
           {content}
         </ScreenErrorBoundary>
       )}
+      {showBackButton && (
+        <button
+          type="button"
+          aria-label="Back"
+          onClick={handleBack}
+          style={{
+            position: "fixed",
+            top: 16,
+            left: "max(16px, calc(50vw - 199px))",
+            zIndex: 10000,
+            minWidth: 44,
+            minHeight: 44,
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "flex-start",
+            background: "transparent",
+            border: 0,
+            padding: 0,
+            color: backTheme === "dark" ? "#F0F0EB" : "#0D0D0D",
+            fontFamily: "var(--font-mono)",
+            fontSize: 11,
+            letterSpacing: "0.06em",
+            gap: 8,
+          }}
+        >
+          {screen === "08" && backConfirm ? (
+            <span style={{ paddingLeft: 4 }}>Re-upload photos? Tap again to confirm.</span>
+          ) : (
+            <i className="ti ti-arrow-left" style={{ fontSize: 20 }} />
+          )}
+        </button>
+      )}
       {showNav && (
         <BottomNav
           tab={navTab}
