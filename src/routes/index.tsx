@@ -2486,6 +2486,29 @@ function ItemReviewScreen({
       <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "#555", marginTop: 8 }}>
         {items.length} detected · tap to edit
       </div>
+      <div style={{ marginLeft: -20, marginRight: -20, marginTop: 8, background: "#F0F0EB", borderBottom: "0.5px solid #E0E0DB", padding: "6px 12px", display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontFamily: "'Space Mono', monospace", fontSize: 8, color: "#888" }}>
+          <i className="ti ti-palette" style={{ fontSize: 11, color: "#888" }} />
+          colour
+        </span>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontFamily: "'Space Mono', monospace", fontSize: 8, color: "#888" }}>
+          <i className="ti ti-shirt" style={{ fontSize: 11, color: "#888" }} />
+          shape
+        </span>
+        <span style={{ width: 1, height: 12, background: "#E0E0DB", margin: "0 4px" }} />
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontFamily: "'Space Mono', monospace", fontSize: 8, color: "#888" }}>
+          <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#7AC040", display: "inline-block" }} />
+          yours
+        </span>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontFamily: "'Space Mono', monospace", fontSize: 8, color: "#888" }}>
+          <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#E6A817", display: "inline-block" }} />
+          neutral
+        </span>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontFamily: "'Space Mono', monospace", fontSize: 8, color: "#888" }}>
+          <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#E24B4A", display: "inline-block" }} />
+          not for you
+        </span>
+      </div>
       {note && (
         <div style={{ marginTop: 10, fontFamily: "var(--font-main)", fontSize: 12, color: "#FFC107" }}>{note}</div>
       )}
@@ -2496,10 +2519,8 @@ function ItemReviewScreen({
           {items.map((it) => {
             const tone = kibbeMatchTone(userKibbeType, it.kibbeMatch);
             const isScoring = !it.scored && (!it.paletteScore || it.paletteScore === 0);
-            const paletteBg = isScoring ? "#1A1A1A" : it.paletteScore >= 75 ? "#1A3A00" : it.paletteScore >= 40 ? "#3A2800" : "#1A1A1A";
-            const paletteFg = isScoring ? "#555" : it.paletteScore >= 75 ? "#C8E600" : it.paletteScore >= 40 ? "#FFC107" : "#555";
-            const kibbeBg = isScoring ? "#1A1A1A" : tone === "match" ? "#1A3A00" : tone === "adjacent" ? "#3A2800" : "#1A1A1A";
-            const kibbeFg = isScoring ? "#555" : tone === "match" ? "#C8E600" : tone === "adjacent" ? "#FFC107" : "#555";
+            const cTier = scoreTier(it.paletteScore);
+            const sTier = toneToTier(tone);
             return (
               <div key={it.id} style={{ background: "#111", border: "1px solid #222", borderRadius: 0, padding: 10, position: "relative" }}>
                 {showRemoveButton && setItems && (
@@ -2522,22 +2543,16 @@ function ItemReviewScreen({
                   )}
                   <span>{formatItemName(it).split(/\s+/).slice(0, 4).join(" ")}</span>
                 </div>
-                {displayGarmentType(it) && (
-                  <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#555", marginTop: 2 }}>{displayGarmentType(it)}</div>
-                )}
-                <div style={{ display: "flex", gap: 4, marginTop: 6, flexWrap: "wrap" }}>
-                  <span style={{ fontSize: 10, padding: "2px 6px", fontWeight: 700, background: paletteBg, color: paletteFg, display: "inline-flex", alignItems: "center", gap: 5 }}>
-                    {!isScoring && (
-                      <span style={{ width: 7, height: 7, borderRadius: "50%", background: it.colourHex || "#666", display: "inline-block", flexShrink: 0 }} />
-                    )}
-                    {isScoring ? "Scoring…" : `${it.paletteScore}%`}
-                  </span>
-                  <span style={{ fontSize: 10, padding: "2px 6px", fontWeight: 700, background: kibbeBg, color: kibbeFg, display: "inline-flex", alignItems: "center", gap: 5 }}>
-                    {!isScoring && (
-                      <span style={{ color: kibbeFg, display: "inline-flex" }}><KibbeSilhouette type={it.kibbeMatch} /></span>
-                    )}
-                    {isScoring ? "…" : kibbeAbbr(it.kibbeMatch)}
-                  </span>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6, marginTop: 6 }}>
+                  <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#555", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    {displayGarmentType(it) || ""}
+                  </div>
+                  {!isScoring && (
+                    <div style={{ display: "inline-flex", gap: 4, flexShrink: 0 }}>
+                      <ScoreIconBadge icon="ti-palette" tier={cTier} />
+                      <ScoreIconBadge icon="ti-shirt" tier={sTier} />
+                    </div>
+                  )}
                 </div>
               </div>
             );
