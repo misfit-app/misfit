@@ -6746,27 +6746,40 @@ function OutfitsSwipe({ outfits, wardrobe, onSave, onShowMore, allExplored }: {
         ))}
       </div>
       {/* CTA */}
-      <button
-        onClick={onShowMore}
-        style={{
-          background: "#C8E600",
-          border: "1px solid #0D0D0D",
-          fontFamily: '"Space Grotesk", sans-serif',
-          fontWeight: 700,
-          fontSize: 11,
-          color: "#0D0D0D",
-          letterSpacing: "0.08em",
-          textTransform: "uppercase",
-          padding: "14px 20px",
-          cursor: "pointer",
-          display: "block",
-          width: "100%",
+      {allExplored ? (
+        <p style={{
+          fontFamily: '"Space Mono", monospace',
+          fontSize: 12,
+          color: "#666",
           textAlign: "center",
           marginTop: 14,
-        }}
-      >
-        SHOW ME SOMETHING ELSE
-      </button>
+          lineHeight: 1.5,
+        }}>
+          You've explored all four styling directions.
+        </p>
+      ) : (
+        <button
+          onClick={onShowMore}
+          style={{
+            background: "#C8E600",
+            border: "1px solid #0D0D0D",
+            fontFamily: '"Space Grotesk", sans-serif',
+            fontWeight: 700,
+            fontSize: 11,
+            color: "#0D0D0D",
+            letterSpacing: "0.08em",
+            textTransform: "uppercase",
+            padding: "14px 20px",
+            cursor: "pointer",
+            display: "block",
+            width: "100%",
+            textAlign: "center",
+            marginTop: 14,
+          }}
+        >
+          SHOW ME SOMETHING ELSE
+        </button>
+      )}
     </div>
   );
 }
