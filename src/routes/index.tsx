@@ -4813,6 +4813,7 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
               <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#E24B4A", display: "inline-block" }} />
               not for you
             </span>
+          </div>
           {legendVisible && (
             <div
               onClick={() => { setLegendVisible(false); onDismissBadgeLegend?.(); }}
