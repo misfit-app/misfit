@@ -2488,61 +2488,72 @@ function ItemReviewScreen({
 }) {
   const removeItem = (id: string) => setItems?.((arr) => arr.filter((it) => it.id !== id));
   return (
-    <div className="screen" style={{ background: "#0D0D0D", color: "#F0F0EB", minHeight: "100vh" }}>
+    <div className="screen" style={{ background: "#0D0D0D", color: "#F0F0EB", minHeight: "100vh", padding: "10px 12px 32px" }}>
       {onBack && <BackBar onBack={onBack} dark />}
-      <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, letterSpacing: "0.12em", color: "#C8E600", textTransform: "uppercase" }}>
+      <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, letterSpacing: "0.12em", color: "#C8E600", textTransform: "uppercase", marginBottom: 4 }}>
         Review items
       </div>
-      <h1 style={{ fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 24, color: "#F0F0EB", letterSpacing: "-0.03em", margin: "8px 0 6px" }}>
+      <h1 style={{ fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 20, color: "#F0F0EB", letterSpacing: "-0.03em", margin: 0, marginBottom: 4 }}>
         {headline}
       </h1>
       {subtext && (
-        <div style={{ fontFamily: "var(--font-main)", fontSize: 13, color: "#888" }}>{subtext}</div>
+        <div style={{ fontFamily: "var(--font-main)", fontSize: 12, color: "#888", marginBottom: 4 }}>{subtext}</div>
       )}
-      <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "#555", marginTop: 8 }}>
+      <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "#555", marginBottom: 8 }}>
         {items.length} detected · tap to edit
       </div>
       {note && (
-        <div style={{ marginTop: 10, fontFamily: "var(--font-main)", fontSize: 12, color: "#FFC107" }}>{note}</div>
+        <div style={{ marginTop: 4, marginBottom: 8, fontFamily: "var(--font-main)", fontSize: 12, color: "#FFC107" }}>{note}</div>
       )}
       {items.length === 0 ? (
         <div style={{ marginTop: 32, color: "#888", fontSize: 13, textAlign: "center" }}>All items removed.</div>
       ) : (
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 16 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
           {items.map((it) => {
             const tone = kibbeMatchTone(userKibbeType, it.kibbeMatch);
             const isScoring = !it.scored && (!it.paletteScore || it.paletteScore === 0);
             const cTier = scoreTier(it.paletteScore);
             const sTier = toneToTier(tone);
             return (
-              <div key={it.id} style={{ background: "#111", border: "1px solid #222", borderRadius: 0, padding: 10, position: "relative" }}>
+              <div key={it.id} style={{ background: "#111", border: "1px solid #222", borderRadius: 0, position: "relative" }}>
                 {showRemoveButton && setItems && (
                   <button
                     onClick={() => removeItem(it.id)}
                     aria-label="Remove"
-                    style={{ position: "absolute", top: 6, right: 6, width: 20, height: 20, background: "#222", color: "#888", fontSize: 14, lineHeight: 1, display: "flex", alignItems: "center", justifyContent: "center", zIndex: 2, borderRadius: 0, padding: 0 }}
+                    style={{ position: "absolute", top: 4, right: 4, width: 20, height: 20, background: "#222", color: "#888", fontSize: 14, lineHeight: 1, display: "flex", alignItems: "center", justifyContent: "center", zIndex: 2, borderRadius: 0, padding: 0 }}
                   >×</button>
                 )}
-                <div style={{ background: it.colourHex || "#444", aspectRatio: "3 / 4", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", position: "relative" }}>
+                <div style={{ background: it.colourHex || "#444", width: "100%", height: 120, display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", position: "relative" }}>
                   {it.thumb && !it.imageFailed ? (
-                    <img src={it.thumb} alt={formatItemName(it)} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+                    <img src={it.thumb} alt={formatItemName(it)} style={{ width: "100%", height: 120, objectFit: "cover", objectPosition: "center top", display: "block" }} />
                   ) : (
-                    <i className={`ti ${(it.category || "").toLowerCase().includes("dress") ? "ti-dress" : "ti-shirt"}${it.rendering ? " animate-pulse" : ""}`} style={{ fontSize: 48, color: "#fff", opacity: 0.95 }} />
+                    <i className={`ti ${(it.category || "").toLowerCase().includes("dress") ? "ti-dress" : "ti-shirt"}${it.rendering ? " animate-pulse" : ""}`} style={{ fontSize: 36, color: "#fff", opacity: 0.95 }} />
                   )}
                 </div>
-                <div style={{ fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 12, color: "#F0F0EB", marginTop: 8, display: "flex", alignItems: "center", gap: 6 }}>
-                  {it.colourHex && (
-                    <span title={it.colourHex} style={{ width: 10, height: 10, borderRadius: "50%", background: it.colourHex, border: "1px solid rgba(255,255,255,0.2)", flexShrink: 0, display: "inline-block" }} />
-                  )}
-                  <span>{formatItemName(it).split(/\s+/).slice(0, 4).join(" ")}</span>
-                </div>
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6, marginTop: 6 }}>
-                  <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#555", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                    {displayGarmentType(it) || ""}
+                <div style={{ padding: "6px 7px 7px" }}>
+                  <div
+                    style={{
+                      fontFamily: "var(--font-main)",
+                      fontWeight: 700,
+                      fontSize: 10,
+                      lineHeight: 1.2,
+                      color: "#F0F0EB",
+                      display: "-webkit-box",
+                      WebkitLineClamp: 2,
+                      WebkitBoxOrient: "vertical",
+                      overflow: "hidden",
+                    }}
+                  >
+                    {formatItemName(it).split(/\s+/).slice(0, 4).join(" ")}
                   </div>
-                  <div style={{ display: "inline-flex", gap: 4, flexShrink: 0 }}>
-                    <ScoreIconBadge icon="ti-palette" tier={isScoring ? "pending" : cTier} />
-                    <ScoreIconBadge icon="ti-shirt" tier={isScoring ? "pending" : sTier} />
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 4, marginTop: 4 }}>
+                    <div style={{ fontFamily: "var(--font-mono)", fontSize: 8, color: "#888", minWidth: 0, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      {displayGarmentType(it) || ""}
+                    </div>
+                    <div style={{ display: "inline-flex", gap: 3, flexShrink: 0 }}>
+                      <ScoreIconBadge icon="ti-palette" tier={isScoring ? "pending" : cTier} size={22} />
+                      <ScoreIconBadge icon="ti-shirt" tier={isScoring ? "pending" : sTier} size={22} />
+                    </div>
                   </div>
                 </div>
               </div>
@@ -2550,7 +2561,7 @@ function ItemReviewScreen({
           })}
         </div>
       )}
-      <div style={{ marginTop: "auto", paddingTop: 24, display: "flex", flexDirection: "column", gap: 10 }}>
+      <div style={{ marginTop: "auto", paddingTop: 16, display: "flex", flexDirection: "column", gap: 10 }}>
         <button onClick={onPrimary} style={{ width: "100%", padding: "16px 20px", background: "#C8E600", color: "#0D0D0D", fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 11, letterSpacing: "0.08em", textTransform: "uppercase", border: 0, borderRadius: 0 }}>
           {primaryCTA}
         </button>
@@ -4442,11 +4453,12 @@ function scoreTierColors(tier: ScoreTier): { bg: string; fg: string } {
 function itemIsScoring(item: { scored?: boolean; paletteScore?: number }): boolean {
   return !item.scored && (!item.paletteScore || item.paletteScore === 0);
 }
-function ScoreIconBadge({ icon, tier }: { icon: string; tier: ScoreTier }) {
+function ScoreIconBadge({ icon, tier, size = 24 }: { icon: string; tier: ScoreTier; size?: number }) {
   const { bg, fg } = scoreTierColors(tier);
+  const iconSize = Math.round(size * 0.55);
   return (
-    <span style={{ width: 24, height: 24, background: bg, display: "inline-flex", alignItems: "center", justifyContent: "center", borderRadius: 0, flexShrink: 0 }}>
-      <i className={`ti ${icon}`} style={{ fontSize: 13, color: fg }} />
+    <span style={{ width: size, height: size, background: bg, display: "inline-flex", alignItems: "center", justifyContent: "center", borderRadius: 0, flexShrink: 0 }}>
+      <i className={`ti ${icon}`} style={{ fontSize: iconSize, color: fg }} />
     </span>
   );
 }
