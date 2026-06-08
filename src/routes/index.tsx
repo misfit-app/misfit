@@ -570,6 +570,9 @@ function App() {
   const [colour, setColour] = useState<ColourResult | null>(null);
   const [colourAnalysisComplete, setColourAnalysisComplete] = useState(false);
   const colourAnalysisInFlightRef = useRef(false);
+  const analysisCancelledRef = useRef(false);
+  const [backConfirm, setBackConfirm] = useState(false);
+  const backConfirmTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [kibbe, setKibbe] = useState<KibbeResult | null>(null);
   const [meaning, setMeaning] = useState<StyleMeaning | null>(null);
 
@@ -779,6 +782,7 @@ function App() {
       return;
     }
     colourAnalysisInFlightRef.current = true;
+    analysisCancelledRef.current = false;
     goto("05");
     try {
       const tasks: Promise<unknown>[] = [];
@@ -829,6 +833,10 @@ function App() {
         );
       }
       const [c, k] = (await Promise.all(tasks)) as [ColourResult, KibbeResult];
+      if (analysisCancelledRef.current) {
+        console.log("[analysis] cancelled by back button — discarding results");
+        return;
+      }
       if (typeof window !== "undefined") {
         // eslint-disable-next-line no-console
         console.log("[colour-parse] Full API response:", JSON.stringify(c));
@@ -850,6 +858,7 @@ function App() {
       if (fullbody && !kibbeKnown) void startOutfitDetection(fullbody);
       routeAfterAnalysis(resolvedColour, k);
     } catch (e) {
+      if (analysisCancelledRef.current) return;
       const msg = (e as Error).message || "Unknown error";
       toast(msg.slice(0, 100), {
         action: { label: "Retry", onClick: () => { setColourAnalysisComplete(false); fireAnalysis(); } },
@@ -1468,6 +1477,104 @@ function App() {
   const isWardrobeFlowScreen = ["11", "12", "12s", "13", "14", "15", "16"].includes(screen);
   const wardrobeRecoveryTarget: Screen = pendingItems.length > 0 ? "15" : "16";
 
+  // ── Onboarding back navigation ──────────────────────────────────────────
+  const onboardingBackMap: Partial<Record<Screen, "dark" | "light">> = {
+    "02": "dark",
+    "04a": "light", "04b": "light", "04c": "light", "04d": "light",
+    "05": "dark", "06": "dark", "06b": "dark", "07": "dark",
+    "08": "light", "09": "light", "10": "light",
+  };
+  const backTheme = onboardingBackMap[screen];
+  const showBackButton = !!backTheme;
+
+  const resetUploadFlowState = () => {
+    setColour(null);
+    setKibbe(null);
+    setColourAnalysisComplete(false);
+    setSelfie(null);
+    setFullbody(null);
+    setDrapingChoice(null);
+    setAiDrapingChoice(null);
+    setColourConfirmed({});
+    setKibbeConfirmed({});
+    setColourOverrides({});
+    setKibbeOverrides({});
+    setMeaning(null);
+    setMeaningError(null);
+  };
+
+  const clearBackConfirm = () => {
+    if (backConfirmTimerRef.current) {
+      clearTimeout(backConfirmTimerRef.current);
+      backConfirmTimerRef.current = null;
+    }
+    setBackConfirm(false);
+  };
+
+  const handleBack = () => {
+    switch (screen) {
+      case "02":
+        goto("01");
+        return;
+      case "04a":
+      case "04b":
+      case "04c":
+      case "04d":
+        goto("02");
+        return;
+      case "05":
+        analysisCancelledRef.current = true;
+        colourAnalysisInFlightRef.current = false;
+        resetUploadFlowState();
+        goto("04a");
+        return;
+      case "06":
+        setColour(null);
+        setColourOverrides({});
+        setColourConfirmed({});
+        goto("04a");
+        return;
+      case "06b":
+        goto("06");
+        return;
+      case "07":
+        if (analysisFlow === "kibbeOnly" || !colour) goto("04a");
+        else goto("06");
+        return;
+      case "08": {
+        if (backConfirm) {
+          clearBackConfirm();
+          resetUploadFlowState();
+          goto("04a");
+          return;
+        }
+        setBackConfirm(true);
+        if (backConfirmTimerRef.current) clearTimeout(backConfirmTimerRef.current);
+        backConfirmTimerRef.current = setTimeout(() => {
+          setBackConfirm(false);
+          backConfirmTimerRef.current = null;
+        }, 3000);
+        return;
+      }
+      case "09":
+        goto("08");
+        return;
+      case "10":
+        goto("09");
+        return;
+    }
+  };
+
+  // Clear the 08 confirmation timer when leaving Screen 08
+  useEffect(() => {
+    if (screen !== "08" && backConfirmTimerRef.current) {
+      clearTimeout(backConfirmTimerRef.current);
+      backConfirmTimerRef.current = null;
+      setBackConfirm(false);
+    }
+  }, [screen]);
+
+
   return (
     <div className={hasNavClass ? "" : ""}>
       {isWardrobeFlowScreen ? (
@@ -1478,6 +1585,38 @@ function App() {
         <ScreenErrorBoundary screenKey={screen} onRecover={() => goto("01")}>
           {content}
         </ScreenErrorBoundary>
+      )}
+      {showBackButton && (
+        <button
+          type="button"
+          aria-label="Back"
+          onClick={handleBack}
+          style={{
+            position: "fixed",
+            top: 16,
+            left: "max(16px, calc(50vw - 199px))",
+            zIndex: 10000,
+            minWidth: 44,
+            minHeight: 44,
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "flex-start",
+            background: "transparent",
+            border: 0,
+            padding: 0,
+            color: backTheme === "dark" ? "#F0F0EB" : "#0D0D0D",
+            fontFamily: "var(--font-mono)",
+            fontSize: 11,
+            letterSpacing: "0.06em",
+            gap: 8,
+          }}
+        >
+          {screen === "08" && backConfirm ? (
+            <span style={{ paddingLeft: 4 }}>Re-upload photos? Tap again to confirm.</span>
+          ) : (
+            <i className="ti ti-arrow-left" style={{ fontSize: 20 }} />
+          )}
+        </button>
       )}
       {showNav && (
         <BottomNav
