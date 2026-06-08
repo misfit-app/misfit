@@ -1477,6 +1477,104 @@ function App() {
   const isWardrobeFlowScreen = ["11", "12", "12s", "13", "14", "15", "16"].includes(screen);
   const wardrobeRecoveryTarget: Screen = pendingItems.length > 0 ? "15" : "16";
 
+  // ── Onboarding back navigation ──────────────────────────────────────────
+  const onboardingBackMap: Partial<Record<Screen, "dark" | "light">> = {
+    "02": "dark",
+    "04a": "light", "04b": "light", "04c": "light", "04d": "light",
+    "05": "dark", "06": "dark", "06b": "dark", "07": "dark",
+    "08": "light", "09": "light", "10": "light",
+  };
+  const backTheme = onboardingBackMap[screen];
+  const showBackButton = !!backTheme;
+
+  const resetUploadFlowState = () => {
+    setColour(null);
+    setKibbe(null);
+    setColourAnalysisComplete(false);
+    setSelfie(null);
+    setFullbody(null);
+    setDrapingChoice(null);
+    setAiDrapingChoice(null);
+    setColourConfirmed({});
+    setKibbeConfirmed({});
+    setColourOverrides({});
+    setKibbeOverrides({});
+    setMeaning(null);
+    setMeaningError(null);
+  };
+
+  const clearBackConfirm = () => {
+    if (backConfirmTimerRef.current) {
+      clearTimeout(backConfirmTimerRef.current);
+      backConfirmTimerRef.current = null;
+    }
+    setBackConfirm(false);
+  };
+
+  const handleBack = () => {
+    switch (screen) {
+      case "02":
+        goto("01");
+        return;
+      case "04a":
+      case "04b":
+      case "04c":
+      case "04d":
+        goto("02");
+        return;
+      case "05":
+        analysisCancelledRef.current = true;
+        colourAnalysisInFlightRef.current = false;
+        resetUploadFlowState();
+        goto("04a");
+        return;
+      case "06":
+        setColour(null);
+        setColourOverrides({});
+        setColourConfirmed({});
+        goto("04a");
+        return;
+      case "06b":
+        goto("06");
+        return;
+      case "07":
+        if (analysisFlow === "kibbeOnly" || !colour) goto("04a");
+        else goto("06");
+        return;
+      case "08": {
+        if (backConfirm) {
+          clearBackConfirm();
+          resetUploadFlowState();
+          goto("04a");
+          return;
+        }
+        setBackConfirm(true);
+        if (backConfirmTimerRef.current) clearTimeout(backConfirmTimerRef.current);
+        backConfirmTimerRef.current = setTimeout(() => {
+          setBackConfirm(false);
+          backConfirmTimerRef.current = null;
+        }, 3000);
+        return;
+      }
+      case "09":
+        goto("08");
+        return;
+      case "10":
+        goto("09");
+        return;
+    }
+  };
+
+  // Clear the 08 confirmation timer when leaving Screen 08
+  useEffect(() => {
+    if (screen !== "08" && backConfirmTimerRef.current) {
+      clearTimeout(backConfirmTimerRef.current);
+      backConfirmTimerRef.current = null;
+      setBackConfirm(false);
+    }
+  }, [screen]);
+
+
   return (
     <div className={hasNavClass ? "" : ""}>
       {isWardrobeFlowScreen ? (
