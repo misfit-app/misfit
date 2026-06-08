@@ -5717,17 +5717,17 @@ function Screen12Photo({
 
 
 function Screen12Single({
-  colour, kibbe, onDone, onCancel,
+  colour, kibbe, onAdd, patchItem, onCancel,
 }: {
   colour: ColourResult | null;
   kibbe: KibbeResult | null;
-  onDone: (item: WardrobeItem) => void;
+  onAdd: (item: WardrobeItem) => void;
+  patchItem: (id: string, patch: Partial<WardrobeItem>) => void;
   onCancel: () => void;
 }) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [img, setImg] = useState<{ data: string; mime: string; url: string } | null>(null);
   const [category, setCategory] = useState("Top");
-  const [loading, setLoading] = useState(false);
   const categories = ["Top", "Bottom", "Dress", "One-piece", "Outerwear", "Shoes", "Accessories"];
 
   const onPick = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -5736,36 +5736,52 @@ function Screen12Single({
     setImg(await fileToBase64(f));
   };
 
-  const onAnalyse = async () => {
+  const onConfirm = () => {
     if (!img || !colour || !kibbe) return;
-    setLoading(true);
-    try {
-      const r = await callClaude<Omit<WardrobeItem, "id" | "thumb">>({
-        system: `You are a fashion analyst expert in colour theory and Kibbe styling. Analyse the clothing item photo in precise visual detail. Return ONLY valid JSON, no other text:\n{\n  "category": "Top" | "Bottom" | "Dress" | "Outerwear" | "Shoes" | "Accessories",\n  "colour": string (specific colour name, e.g. "camel", "dusty rose", "charcoal grey" — never just "grey"),\n  "colourHex": string,\n  "visualDescription": string (one detailed sentence describing the item's exact appearance: colour, fabric texture, cut, neckline, length, fit, any distinctive details — written as a product description, minimum 20 words),\n  "paletteScore": number (0–100),\n  "kibbeScore": number (0–100),\n  "paletteNote": string,\n  "kibbeNote": string\n}\n\nExamples of good visualDescription values:\n"Light beige ribbed cotton cropped t-shirt with a round neckline, short sleeves, and a boxy relaxed fit ending at the waist."\n"Dark charcoal high-waist skinny jeans with a straight waistband, five-pocket construction, and a fitted leg tapering to the ankle."\n"Camel chunky knit jumper with a crew neck, dropped shoulders, long sleeves, and a relaxed mid-hip length."\n\nThe user already labelled the category as "${category}" — use it. kibbeMatch must be the Kibbe type the garment itself naturally belongs to (silhouette, structure, fabric weight) — not the user's type. paletteNote and kibbeNote: maximum 2 short sentences each.`,
-        user: `User colour season: ${colour.season}. Kibbe type: ${kibbe.type} (for reference only — kibbeMatch must describe the ITEM, not the user). Category: ${category}. Analyse this item in precise visual detail and score it critically.`,
-        imageBase64: img.data,
-        imageMediaType: img.mime,
+    const id = crypto.randomUUID();
+    const placeholder: WardrobeItem = {
+      id,
+      thumb: "",
+      sourceThumb: img.url,
+      category: normaliseCategory(category),
+      garmentType: category.toLowerCase(),
+      colour: "",
+      colourHex: "#888",
+      paletteScore: 0,
+      kibbeMatch: "—",
+      paletteNote: "Scoring…",
+      kibbeNote: "Scoring…",
+      visualDescription: "",
+      rendering: true,
+      imageFailed: false,
+      scored: false,
+    };
+    onAdd(placeholder);
+    // Background analysis — patch item in place when result resolves.
+    void callClaude<Omit<WardrobeItem, "id" | "thumb">>({
+      system: `You are a fashion analyst expert in colour theory and Kibbe styling. Analyse the clothing item photo in precise visual detail. Return ONLY valid JSON, no other text:\n{\n  "category": "Top" | "Bottom" | "Dress" | "Outerwear" | "Shoes" | "Accessories",\n  "colour": string (specific colour name, e.g. "camel", "dusty rose", "charcoal grey" — never just "grey"),\n  "colourHex": string,\n  "visualDescription": string (one detailed sentence describing the item's exact appearance: colour, fabric texture, cut, neckline, length, fit, any distinctive details — written as a product description, minimum 20 words),\n  "paletteScore": number (0–100),\n  "kibbeScore": number (0–100),\n  "kibbeMatch": string,\n  "paletteNote": string,\n  "kibbeNote": string\n}\n\nThe user already labelled the category as "${category}" — use it. kibbeMatch must be the Kibbe type the garment itself naturally belongs to (silhouette, structure, fabric weight) — not the user's type. paletteNote and kibbeNote: maximum 2 short sentences each.`,
+      user: `User colour season: ${colour.season}. Kibbe type: ${kibbe.type} (for reference only — kibbeMatch must describe the ITEM, not the user). Category: ${category}. Analyse this item in precise visual detail and score it critically.`,
+      imageBase64: img.data,
+      imageMediaType: img.mime,
+    })
+      .then((r) => {
+        patchItem(id, {
+          colour: r.colour || "",
+          colourHex: r.colourHex || "#888",
+          garmentType: r.garmentType || category.toLowerCase(),
+          visualDescription: r.visualDescription || "",
+          paletteScore: r.paletteScore ?? 0,
+          kibbeMatch: r.kibbeMatch || "—",
+          paletteNote: trimNote(r.paletteNote),
+          kibbeNote: trimNote(r.kibbeNote),
+          scored: true,
+        });
+      })
+      .catch((e) => {
+        console.warn("[Screen12Single bg scoring] failed", e);
       });
-      onDone({ ...r, id: crypto.randomUUID(), thumb: "", sourceThumb: img.url, category: normaliseCategory(category), colourHex: r.colourHex || "#888", visualDescription: r.visualDescription || "", paletteNote: trimNote(r.paletteNote), kibbeNote: trimNote(r.kibbeNote), rendering: true, imageFailed: false });
-    } catch (e) {
-      toast(((e as Error).message || "Unknown error").slice(0, 100));
-      setLoading(false);
-    }
   };
 
-  if (loading) {
-    return (
-      <LoadingScreen
-        eyebrow="ANALYSING ITEM"
-        title="Scoring this piece…"
-        steps={[
-          { label: "Reading item colour", status: "active" },
-          { label: "Checking palette match", status: "pending" },
-          { label: "Checking Kibbe fit", status: "pending" },
-        ]}
-      />
-    );
-  }
   return (
     <div className="screen">
       <BackBar onBack={onCancel} />
