@@ -7085,8 +7085,8 @@ function ScreenOutfits({
             disabled={!direction || generatedDirections.includes(direction)}
             style={{
               width: "100%",
-              background: direction ? "#C8E600" : "#E0E0DA",
-              color: direction ? "#0D0D0D" : "#999",
+              background: direction && !generatedDirections.includes(direction) ? "#C8E600" : "#E0E0DA",
+              color: direction && !generatedDirections.includes(direction) ? "#0D0D0D" : "#999",
               border: 0,
               fontFamily: '"Space Grotesk", sans-serif',
               fontWeight: 700,
@@ -7094,7 +7094,7 @@ function ScreenOutfits({
               letterSpacing: "0.1em",
               textTransform: "uppercase",
               padding: "14px 18px",
-              cursor: direction ? "pointer" : "not-allowed",
+              cursor: direction && !generatedDirections.includes(direction) ? "pointer" : "not-allowed",
               display: "inline-flex",
               alignItems: "center",
               justifyContent: "center",
