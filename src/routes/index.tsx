@@ -1505,11 +1505,27 @@ function App() {
         />
       );
       break;
+    case "outfits":
+      content = (
+        <ScreenOutfits
+          wardrobe={wardrobe}
+          colour={colour}
+          kibbe={kibbe}
+          outfits={outfits}
+          status={outfitStatus}
+          error={outfitError}
+          onGenerate={() => { void runOutfitGeneration(); }}
+          onRegenerate={() => { setOutfits(null); void runOutfitGeneration(); }}
+          onSave={(id) => setOutfits((prev) => prev ? prev.map((o) => o.id === id ? { ...o, saved: true } : o) : prev)}
+          onAddItems={() => { setNavTab("wardrobe"); goto(wardrobe.length === 0 ? "11" : "16"); }}
+        />
+      );
+      break;
   }
 
-  const showNav = ["11", "16", "17", "results"].includes(screen) || (screen === "11" && wardrobe.length === 0);
+  const showNav = ["11", "16", "17", "results", "outfits"].includes(screen) || (screen === "11" && wardrobe.length === 0);
   // include nav padding on these screens
-  const hasNavClass = ["11", "16", "17", "results"].includes(screen);
+  const hasNavClass = ["11", "16", "17", "results", "outfits"].includes(screen);
   const isWardrobeFlowScreen = ["11", "12", "12s", "13", "14", "15", "16"].includes(screen);
   const wardrobeRecoveryTarget: Screen = "16";
 
