@@ -5823,9 +5823,9 @@ function Screen12Single({
         <button
           className={`btn ${img ? "btn-primary-light" : "btn-disabled"}`}
           disabled={!img}
-          onClick={onAnalyse}
+          onClick={onConfirm}
         >
-          Analyse this item
+          Add to wardrobe
         </button>
       </div>
     </div>
