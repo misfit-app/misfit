@@ -6961,21 +6961,23 @@ function ScreenOutfits({
               <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 12 }}>
                 {DIRECTIONS.map((d) => {
                   const active = d === pickerChoice;
+                  const used = generatedDirections.includes(d);
                   return (
                     <button
                       key={d}
-                      onClick={() => setPickerChoice(d)}
+                      onClick={() => { if (!used) setPickerChoice(d); }}
+                      disabled={used}
                       style={{
-                        background: active ? "#0D0D0D" : "#FFFFFF",
-                        color: active ? "#C8E600" : "#0D0D0D",
+                        background: active ? "#0D0D0D" : used ? "#F5F5F5" : "#FFFFFF",
+                        color: active ? "#C8E600" : used ? "#999" : "#0D0D0D",
                         border: active ? "1px solid #0D0D0D" : "1px solid #D8D8D2",
-                        padding: "10px 14px", textAlign: "left", cursor: "pointer",
+                        padding: "10px 14px", textAlign: "left", cursor: used ? "not-allowed" : "pointer",
                         fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 13,
                         letterSpacing: "0.04em", display: "flex", alignItems: "center", justifyContent: "space-between",
                       }}
                     >
                       <span>{d}</span>
-                      {active && <i className="ti ti-check" style={{ fontSize: 15 }} />}
+                      {(active || used) && <i className="ti ti-check" style={{ fontSize: 15, color: active ? "#C8E600" : "#999" }} />}
                     </button>
                   );
                 })}
