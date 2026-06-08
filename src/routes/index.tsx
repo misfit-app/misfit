@@ -1373,9 +1373,9 @@ Return ONLY valid JSON:
       type RawOutfit = {
         direction?: string;
         anchorItem?: { id?: string; name?: string; score?: number; weatherCategory?: string };
-        suggestedItems?: Array<{ name?: string; category?: string; seasonReason?: string; trendReason?: string; profileReason?: string; imagePrompt?: string }>;
+        suggestedItems?: Array<{ name?: string; category?: string; imagePrompt?: string }>;
+        boardImagePrompt?: string;
         outfitScore?: number;
-        explanation?: string;
       };
       const data = await callClaude<{ outfits: RawOutfit[] }>({ system, user });
       if (runId !== outfitRunIdRef.current) return;
@@ -1399,14 +1399,11 @@ Return ONLY valid JSON:
             name: s.name || "Item",
             category: s.category || "",
             prompt: s.imagePrompt || s.name || "",
-            seasonReason: s.seasonReason,
-            trendReason: s.trendReason,
-            profileReason: s.profileReason,
-            reason: s.profileReason || s.seasonReason || s.trendReason,
             rendering: true,
           })),
           score: Math.max(0, Math.min(100, Math.round(Number(o.outfitScore) || 0))),
-          explanation: o.explanation,
+          boardPrompt: o.boardImagePrompt || "",
+          boardRendering: !!o.boardImagePrompt,
         };
       });
 
@@ -1421,6 +1418,23 @@ Return ONLY valid JSON:
       setOutfitStatus("ready");
 
       parsed.forEach((outfit) => {
+        // hero board image
+        if (outfit.boardPrompt) {
+          void fetch("/api/generate-product-image", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ prompt: outfit.boardPrompt, itemName: `${outfit.direction} board` }),
+          })
+            .then(async (r) => r.ok ? (await r.json()) as { dataUrl?: string } : null)
+            .then((res) => {
+              if (runId !== outfitRunIdRef.current) return;
+              setOutfits((prev) => prev ? prev.map((o) => o.id === outfit.id ? { ...o, boardRendering: false, boardImageDataUrl: res?.dataUrl, boardFailed: !res?.dataUrl } : o) : prev);
+            })
+            .catch(() => {
+              if (runId !== outfitRunIdRef.current) return;
+              setOutfits((prev) => prev ? prev.map((o) => o.id === outfit.id ? { ...o, boardRendering: false, boardFailed: true } : o) : prev);
+            });
+        }
         outfit.suggestions.forEach((sug) => {
           void fetch("/api/generate-product-image", {
             method: "POST",
