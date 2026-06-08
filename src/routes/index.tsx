@@ -4814,21 +4814,6 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
               not for you
             </span>
           </div>
-          {legendVisible && (
-            <div
-              onClick={() => { setLegendVisible(false); onDismissBadgeLegend?.(); }}
-              style={{ marginTop: 8, marginLeft: -20, marginRight: -20, height: 24, padding: "0 10px", background: "#F0F0EA", display: "flex", alignItems: "center", gap: 16, fontFamily: "var(--font-main)", fontSize: 11, color: "#888", cursor: "pointer" }}
-            >
-              <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
-                <span style={{ width: 7, height: 7, borderRadius: "50%", background: "#C19A6B", display: "inline-block" }} />
-                = colour match
-              </span>
-              <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
-                <span style={{ color: "#3A5200", display: "inline-flex" }}><KibbeSilhouette type={userKibbeType || "Classic"} width={9} height={12} /></span>
-                = body type fit
-              </span>
-            </div>
-          )}
           {isFull && (
             <div style={{ marginTop: 10, paddingTop: 10, borderTop: "1px solid #E8E8E2", fontFamily: "'Space Mono', monospace", fontSize: 11, color: "#888", textAlign: "center" }}>
               You've reached the 10 item limit for the beta.
