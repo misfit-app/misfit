@@ -6569,52 +6569,79 @@ function OutfitCard({ outfit, wardrobe, onSave }: { outfit: Outfit; wardrobe: Wa
   const anchor = wardrobe.find((w) => w.id === outfit.anchorItemId);
   return (
     <div style={{ background: "#FFFFFF", display: "flex", flexDirection: "column", border: "1px solid #E8E8E2" }}>
-      <div style={{ padding: "12px 14px", borderBottom: "1px solid #E8E8E2", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+      {/* Meta strip */}
+      <div style={{ padding: "10px 14px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
         <span style={{
           background: "#0D0D0D", color: "#C8E600", fontFamily: "var(--font-mono)",
           fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", padding: "4px 8px",
         }}>{outfit.direction}</span>
-        <span style={{ fontFamily: "var(--font-mono)", fontSize: 9, letterSpacing: "0.1em", textTransform: "uppercase", color: "#666" }}>
+        <span style={{ fontFamily: "var(--font-mono)", fontSize: 9, letterSpacing: "0.12em", textTransform: "uppercase", color: "#666" }}>
           {outfit.weatherCategory} weather
         </span>
       </div>
 
-      <div style={{ padding: 14, borderBottom: "1px solid #E8E8E2", background: "#F0F0EB" }}>
-        <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, letterSpacing: "0.14em", textTransform: "uppercase", color: "#0D0D0D", marginBottom: 2 }}>
-          Anchor piece
-        </div>
-        <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, letterSpacing: "0.06em", color: "#888", marginBottom: 10 }}>
-          lowest-scoring wardrobe item
-        </div>
-        <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-          <div style={{ width: 72, height: 72, background: "#FFFFFF", border: "1px solid #E8E8E2", overflow: "hidden", flexShrink: 0 }}>
-            {anchor?.thumb ? (
-              <img src={anchor.thumb} alt={outfit.anchorName} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-            ) : (
-              <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                <i className="ti ti-shirt" style={{ fontSize: 20, color: "#999" }} />
-              </div>
-            )}
+      {/* HERO outfit board image */}
+      <div style={{ position: "relative", width: "100%", aspectRatio: "4 / 5", background: "#F0F0EB", overflow: "hidden" }}>
+        {outfit.boardRendering ? (
+          <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10 }}>
+            <div style={{ width: 28, height: 28, border: "3px solid #0D0D0D", borderTopColor: "transparent", borderRadius: "50%", animation: "outfit-spin 0.9s linear infinite" }} />
+            <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, letterSpacing: "0.1em", textTransform: "uppercase", color: "#666" }}>Styling your look…</div>
           </div>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 15, color: "#0D0D0D", marginBottom: 4 }}>
-              {outfit.anchorName}
-            </div>
-            <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "#666" }}>
-              Wardrobe score · {outfit.anchorScore}%
-            </div>
+        ) : outfit.boardImageDataUrl ? (
+          <img src={outfit.boardImageDataUrl} alt={`${outfit.direction} outfit board`} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+        ) : (
+          <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <i className="ti ti-hanger" style={{ fontSize: 36, color: "#bbb" }} />
           </div>
+        )}
+        {onSave && (
+          <button
+            onClick={() => onSave(outfit.id)}
+            disabled={!!outfit.saved}
+            aria-label={outfit.saved ? "Saved" : "Save outfit"}
+            style={{
+              position: "absolute", top: 10, right: 10,
+              background: outfit.saved ? "#0D0D0D" : "#FFFFFF",
+              color: outfit.saved ? "#C8E600" : "#0D0D0D",
+              border: 0, width: 38, height: 38, borderRadius: "50%",
+              display: "flex", alignItems: "center", justifyContent: "center",
+              cursor: outfit.saved ? "default" : "pointer",
+              boxShadow: "0 2px 8px rgba(0,0,0,0.18)",
+            }}
+          >
+            <i className={outfit.saved ? "ti ti-bookmark-filled" : "ti ti-bookmark"} style={{ fontSize: 18 }} />
+          </button>
+        )}
+      </div>
+
+      {/* Anchor strip */}
+      <div style={{ padding: "12px 14px", borderBottom: "1px solid #E8E8E2", display: "flex", gap: 10, alignItems: "center" }}>
+        <div style={{ width: 44, height: 44, background: "#F0F0EB", border: "1px solid #E8E8E2", overflow: "hidden", flexShrink: 0 }}>
+          {anchor?.thumb ? (
+            <img src={anchor.thumb} alt={outfit.anchorName} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+          ) : (
+            <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <i className="ti ti-shirt" style={{ fontSize: 16, color: "#999" }} />
+            </div>
+          )}
+        </div>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, letterSpacing: "0.12em", textTransform: "uppercase", color: "#888", marginBottom: 2 }}>Anchor piece</div>
+          <div style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 13, color: "#0D0D0D", lineHeight: 1.25, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+            {outfit.anchorName}
+          </div>
+        </div>
+        <div style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 14, color: "#0D0D0D" }}>
+          {outfit.anchorScore}%
         </div>
       </div>
 
-      <div style={{ padding: 14 }}>
-        <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, letterSpacing: "0.14em", textTransform: "uppercase", color: "#0D0D0D", marginBottom: 10 }}>
-          Suggested to complete the look
-        </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      {/* Suggested pieces — image + name only */}
+      <div style={{ padding: 12 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8 }}>
           {outfit.suggestions.map((s) => (
-            <div key={s.id} style={{ display: "flex", gap: 10 }}>
-              <div style={{ width: 64, height: 64, background: "#F0F0EB", border: "1px solid #E8E8E2", overflow: "hidden", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <div key={s.id} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+              <div style={{ width: "100%", aspectRatio: "1 / 1", background: "#F0F0EB", border: "1px solid #E8E8E2", overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center" }}>
                 {s.rendering ? (
                   <div style={{ width: 16, height: 16, border: "2px solid #0D0D0D", borderTopColor: "transparent", borderRadius: "50%", animation: "outfit-spin 0.9s linear infinite" }} />
                 ) : s.imageDataUrl ? (
@@ -6625,48 +6652,12 @@ function OutfitCard({ outfit, wardrobe, onSave }: { outfit: Outfit; wardrobe: Wa
                   <i className="ti ti-shirt" style={{ fontSize: 16, color: "#999" }} />
                 )}
               </div>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 13, color: "#0D0D0D", marginBottom: 3 }}>
-                  {s.name}
-                </div>
-                {s.reason && (
-                  <div style={{ fontFamily: '"Space Mono", monospace', fontSize: 11, lineHeight: 1.45, color: "#444" }}>
-                    {s.reason}
-                  </div>
-                )}
+              <div style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 600, fontSize: 11, lineHeight: 1.3, color: "#0D0D0D" }}>
+                {s.name}
               </div>
             </div>
           ))}
         </div>
-      </div>
-
-      {outfit.explanation && (
-        <div style={{ padding: "12px 14px", borderTop: "1px solid #E8E8E2", background: "#F7F7F2" }}>
-          <div style={{ fontFamily: '"Space Mono", monospace', fontSize: 11, lineHeight: 1.5, color: "#0D0D0D" }}>
-            {outfit.explanation}
-          </div>
-        </div>
-      )}
-
-      <div style={{ background: "#0D0D0D", color: "#F0F0EB", padding: "16px 18px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-        <div style={{ display: "flex", flexDirection: "column" }}>
-          <div style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 32, lineHeight: 1, color: "#C8E600" }}>{outfit.score}%</div>
-          <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, letterSpacing: "0.1em", textTransform: "uppercase", color: "#888", marginTop: 4 }}>Outfit score</div>
-        </div>
-        {onSave && (
-          <button
-            onClick={() => onSave(outfit.id)}
-            disabled={!!outfit.saved}
-            style={{
-              background: outfit.saved ? "#333" : "#C8E600", color: outfit.saved ? "#888" : "#0D0D0D", border: 0,
-              fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 12,
-              letterSpacing: "0.1em", textTransform: "uppercase",
-              padding: "12px 22px", cursor: outfit.saved ? "default" : "pointer",
-            }}
-          >
-            {outfit.saved ? "Saved ✓" : "Save"}
-          </button>
-        )}
       </div>
     </div>
   );
