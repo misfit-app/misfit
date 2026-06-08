@@ -1345,19 +1345,27 @@ function App() {
         paletteScore: it.paletteScore,
       }));
 
-      const system = `You are a personal stylist for Misfit, building Pinterest-worthy outfit inspiration. Your job is to make low-scoring wardrobe pieces feel desirable when styled with intention. Outfits must feel like saved Pinterest looks for 2025/2026, NOT runway costumes or styling-guide diagrams. The user will NOT see your reasoning — keep styling intelligence behind the scenes.
+      const system = `You are a personal stylist for Misfit, building Pinterest-worthy outfit inspiration for 2025/2026. Your job is to make low-scoring wardrobe pieces feel desirable when styled with intention. The user will NOT see your reasoning.
 
 Rules:
 1. Anchor each outfit on EXACTLY ONE provided anchor item (one outfit per anchor).
-2. Classify the anchor's weather category: "cold" (chunky knits, wool coats, heavy boots, turtlenecks), "mild" (blazers, cardigans, light knits, jeans, trench), or "warm" (linen, sandals, shorts, strapless, lightweight). ALL suggested pieces must match it.
-3. Suggestions MUST feel current and desirable for 2025/2026. Prioritise: relaxed tailoring, modern boho, scarf styling, utility influences, barrel-leg and wide-leg silhouettes, lace details, texture mixing, layered jewellery, statement accessories, modern flats, elevated basics, suede accessories, refined sporty influences, contemporary colour combinations, directional outerwear. Avoid safe/basic combinations. Target: "someone would save this on Pinterest."
-4. Each outfit needs 3 suggested pieces (max 4) that complete the look around the anchor. Internally respect the user's colour season + Kibbe, but DO NOT output paragraphs of reasoning.
-5. For each suggested piece, "imagePrompt" must produce a clean editorial product image: garment only, soft natural light, no model, no props, off-white background.
-6. "boardImagePrompt" MUST describe a single editorial flat-lay outfit board image combining the anchor and all suggested pieces. Style: clean Pinterest aesthetic, neutral background (off-white or warm beige), high-end fashion photography, magazine-quality flat lay, all items visible, balanced composition, contemporary styling. No models, no text, no logos.
-7. Outfits must never duplicate each other or any names listed in "avoidSuggestedNames".
+2. Classify the anchor's weather category: "cold", "mild", or "warm". ALL suggested pieces must match it.
+3. OUTFIT COMPLETENESS — pick suggested pieces based on the anchor's category so the outfit always covers top + bottom + shoe (+ optional accessory/outerwear):
+   - Anchor is TOP → suggest bottom, shoe, and (accessory OR outerwear)
+   - Anchor is BOTTOM → suggest top, shoe, and (accessory OR outerwear)
+   - Anchor is DRESS / ONE-PIECE → suggest outerwear, shoe, accessory
+   - Anchor is OUTERWEAR → either (top + bottom + shoe-or-accessory) or (dress + shoe + accessory)
+   - Anchor is SHOES → suggest top, bottom, and (accessory OR outerwear)
+   - Anchor is ACCESSORY → suggest top, bottom, shoe
+   Always return 3 suggested pieces (max 4). Never leave the outfit incomplete.
+4. NEUTRAL SHOE & ACCESSORY RULE — shoes and bags must stay within practical neutrals: black, ivory, cream, beige, taupe, camel, brown, chocolate, grey, metallic gold, metallic silver, burgundy (as a dark neutral). Never pick an unusual coloured shoe or bag (e.g. pale aqua) just because the colour is in the user's palette. Only deviate for "Going out" if it strongly fits the palette. Goal: fashionable but findable.
+5. TREND CUES — favour current 2025/2026 styling: relaxed tailoring, barrel-leg or wide-leg trousers, longline coats, suede bags, ballet/mesh flats, slim sneakers, scarf styling, corduroy, refined-sporty, utility details, soft boho, layered jewellery, structured bags, elevated basics. Avoid generic, dated or runway-costume looks.
+6. Respect the user's colour season and Kibbe internally; do not output reasoning paragraphs.
+7. For each suggested piece, "imagePrompt" must produce a clean editorial product image: garment only, soft natural light, no model, no props, off-white background. Include the exact colour and garment name in the prompt.
+8. Outfits must never duplicate each other or any names listed in "avoidSuggestedNames".
 
 Return ONLY valid JSON:
-{"outfits":[{"direction":"${direction}","anchorItem":{"id":"<wardrobe id>","name":"","score":0,"weatherCategory":"cold|mild|warm"},"suggestedItems":[{"name":"","category":"","imagePrompt":""}],"boardImagePrompt":"","outfitScore":0}]}`;
+{"outfits":[{"direction":"${direction}","anchorItem":{"id":"<wardrobe id>","name":"","category":"","colour":"","score":0,"weatherCategory":"cold|mild|warm"},"suggestedItems":[{"name":"","category":"","colour":"","imagePrompt":""}],"outfitScore":0}]}`;
 
       const user = JSON.stringify({
         colourSeason: colour?.season || "unknown",
@@ -1368,14 +1376,13 @@ Return ONLY valid JSON:
         direction,
         trendEra: "2025/2026 fashion",
         avoidSuggestedNames: previousSuggestionNamesRef.current.slice(-20),
-        request: `Build exactly ${anchors.length} distinct outfits — one per anchor item. Each outfit must use its assigned anchor as the ANCHOR PIECE and add 2-3 suggested pieces that complete the look.`,
+        request: `Build exactly ${anchors.length} distinct outfits — one per anchor item. Each outfit must use its assigned anchor as the ANCHOR PIECE and add 3 suggested pieces (max 4) that complete the look per the COMPLETENESS rule.`,
       });
 
       type RawOutfit = {
         direction?: string;
-        anchorItem?: { id?: string; name?: string; score?: number; weatherCategory?: string };
-        suggestedItems?: Array<{ name?: string; category?: string; imagePrompt?: string }>;
-        boardImagePrompt?: string;
+        anchorItem?: { id?: string; name?: string; category?: string; colour?: string; score?: number; weatherCategory?: string };
+        suggestedItems?: Array<{ name?: string; category?: string; colour?: string; imagePrompt?: string }>;
         outfitScore?: number;
       };
       const data = await callClaude<{ outfits: RawOutfit[] }>({ system, user });
@@ -1388,23 +1395,35 @@ Return ONLY valid JSON:
         const weather = (["cold", "mild", "warm"] as const).includes(o.anchorItem?.weatherCategory as WeatherCategory)
           ? (o.anchorItem!.weatherCategory as WeatherCategory)
           : "mild";
+        const anchorCategory = o.anchorItem?.category || anchorItem.garmentType || anchorItem.category;
+        const anchorColour = o.anchorItem?.colour || anchorItem.colour;
+        const suggestions = (o.suggestedItems || []).slice(0, 4).map((s, si) => ({
+          id: `sug-${Date.now()}-${idx}-${si}`,
+          name: s.name || "Item",
+          category: s.category || "",
+          colour: s.colour || "",
+          prompt: s.imagePrompt || s.name || "",
+          rendering: true as const,
+        }));
+
+        // Build hero image prompt CLIENT-SIDE so it can only describe the exact items rendered in the cards.
+        const itemLines = [
+          `- ANCHOR: ${anchorColour} ${anchorCategory} ("${o.anchorItem?.name || `${anchorColour} ${anchorCategory}`.trim()}")`,
+          ...suggestions.map((s) => `- ${s.colour} ${s.category} ("${s.name}")`),
+        ].join("\n");
+        const heroPrompt = `Create a Pinterest-style flat lay outfit board using ONLY the following items. Do not add, remove, replace, recolour, or reinterpret any item. Render every item visible, balanced composition, magazine-quality editorial styling, neutral off-white or warm beige background, soft natural light, no models, no text, no logos, no extra props beyond the listed items. Direction: ${direction}. Weather: ${weather}.\n\nITEMS:\n${itemLines}\n\nThe board must contain exactly ${suggestions.length + 1} items — the anchor and the listed suggested items — in their exact colours and categories.`;
+
         return {
           id: `outfit-${Date.now()}-${idx}`,
           direction: (o.direction as OutfitDirection) || direction,
           anchorItemId: anchorId,
-          anchorName: o.anchorItem?.name || `${anchorItem.colour} ${anchorItem.garmentType || anchorItem.category}`.trim(),
+          anchorName: o.anchorItem?.name || `${anchorColour} ${anchorCategory}`.trim(),
           anchorScore: anchorItem.paletteScore || 0,
           weatherCategory: weather,
-          suggestions: (o.suggestedItems || []).slice(0, 4).map((s, si) => ({
-            id: `sug-${Date.now()}-${idx}-${si}`,
-            name: s.name || "Item",
-            category: s.category || "",
-            prompt: s.imagePrompt || s.name || "",
-            rendering: true,
-          })),
+          suggestions,
           score: Math.max(0, Math.min(100, Math.round(Number(o.outfitScore) || 0))),
-          boardPrompt: o.boardImagePrompt || "",
-          boardRendering: !!o.boardImagePrompt,
+          boardPrompt: heroPrompt,
+          boardRendering: true,
         };
       });
 
@@ -1419,7 +1438,7 @@ Return ONLY valid JSON:
       setOutfitStatus("ready");
 
       parsed.forEach((outfit) => {
-        // hero board image
+        // hero board image (built client-side from exact item list)
         if (outfit.boardPrompt) {
           void fetch("/api/generate-product-image", {
             method: "POST",
