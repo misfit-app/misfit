@@ -6421,3 +6421,232 @@ function EmailCaptureSheet({ onClose }: { onClose: () => void }) {
   );
 }
 
+// ──────────────────────────────────────────────────────────────────────────
+function ScreenOutfits({
+  wardrobe, colour, kibbe, outfits, status, error,
+  onGenerate, onRegenerate, onSave, onAddItems,
+}: {
+  wardrobe: WardrobeItem[];
+  colour: ColourResult | null;
+  kibbe: KibbeResult | null;
+  outfits: Outfit[] | null;
+  status: "idle" | "loading" | "ready" | "error";
+  error: string | null;
+  onGenerate: () => void;
+  onRegenerate: () => void;
+  onSave: (id: string) => void;
+  onAddItems: () => void;
+}) {
+  const [activeIdx, setActiveIdx] = useState(0);
+  const [savedToast, setSavedToast] = useState<string | null>(null);
+  useEffect(() => { setActiveIdx(0); }, [outfits?.length]);
+  useEffect(() => {
+    if (!savedToast) return;
+    const t = setTimeout(() => setSavedToast(null), 2000);
+    return () => clearTimeout(t);
+  }, [savedToast]);
+
+  // STATE 1 — no wardrobe items
+  if (wardrobe.length === 0) {
+    return (
+      <div className="screen has-nav" style={{ background: "#F0F0EB" }}>
+        <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, letterSpacing: "0.1em", textTransform: "uppercase", color: "#0D0D0D" }}>My outfits</div>
+        <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", padding: "0 20px" }}>
+          <div style={{ width: 56, height: 56, background: "#0D0D0D", display: "inline-flex", alignItems: "center", justifyContent: "center", marginBottom: 24 }}>
+            <div style={{ width: 22, height: 22, border: "2px solid #C8E600" }} />
+          </div>
+          <h1 style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 28, lineHeight: 1.15, letterSpacing: "-0.02em", margin: "0 0 12px", color: "#0D0D0D" }}>No wardrobe,<br />no outfits.</h1>
+          <p style={{ fontFamily: '"Space Mono", monospace', fontSize: 13, lineHeight: 1.55, color: "#0D0D0D", maxWidth: 280, margin: "0 0 28px" }}>
+            Add items to your wardrobe first. We'll build outfits from what you actually own.
+          </p>
+          <button
+            onClick={onAddItems}
+            style={{
+              background: "#0D0D0D", color: "#F0F0EB", border: 0,
+              fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 13,
+              letterSpacing: "0.08em", textTransform: "uppercase",
+              padding: "16px 22px", cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 10,
+            }}
+          >
+            Add items to wardrobe <span>→</span>
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // STATE 3 — generating
+  if (status === "loading") {
+    return (
+      <div className="screen has-nav" style={{ background: "#F0F0EB", pointerEvents: "none" }}>
+        <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, letterSpacing: "0.1em", textTransform: "uppercase", color: "#0D0D0D" }}>My outfits</div>
+        <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", padding: "0 20px" }}>
+          <div style={{ width: 36, height: 36, border: "3px solid #0D0D0D", borderTopColor: "transparent", borderRadius: "50%", animation: "outfit-spin 0.9s linear infinite", marginBottom: 24 }} />
+          <h2 style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 24, margin: "0 0 12px", color: "#0D0D0D" }}>Building your outfits…</h2>
+          <p style={{ fontFamily: '"Space Mono", monospace', fontSize: 13, lineHeight: 1.55, color: "#0D0D0D", maxWidth: 280 }}>
+            Picking your best pieces and finding what completes them.
+          </p>
+        </div>
+        <style>{`@keyframes outfit-spin{to{transform:rotate(360deg)}}`}</style>
+      </div>
+    );
+  }
+
+  // STATE 4 — outfits ready
+  if (status === "ready" && outfits && outfits.length > 0) {
+    const active = outfits[Math.min(activeIdx, outfits.length - 1)];
+    return (
+      <div className="screen has-nav" style={{ background: "#F0F0EB" }}>
+        <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, letterSpacing: "0.1em", textTransform: "uppercase", color: "#0D0D0D" }}>My outfits</div>
+        <div
+          style={{ marginTop: 16, overflowX: "auto", scrollSnapType: "x mandatory", display: "flex", gap: 12, scrollbarWidth: "none", marginLeft: -20, marginRight: -20, padding: "0 20px" }}
+          onScroll={(e) => {
+            const el = e.currentTarget;
+            const w = el.clientWidth;
+            const i = Math.round(el.scrollLeft / w);
+            if (i !== activeIdx) setActiveIdx(i);
+          }}
+        >
+          {outfits.map((outfit) => {
+            const wItems = outfit.wardrobeItemIds.map((id) => wardrobe.find((w) => w.id === id)).filter(Boolean) as WardrobeItem[];
+            return (
+              <div key={outfit.id} style={{ flex: "0 0 100%", scrollSnapAlign: "start", background: "#FFFFFF", display: "flex", flexDirection: "column" }}>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1, background: "#E8E8E2", padding: 1 }}>
+                  <div style={{ background: "#F0F0EB", padding: 10 }}>
+                    <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, letterSpacing: "0.1em", textTransform: "uppercase", color: "#0D0D0D", marginBottom: 8 }}>Your wardrobe</div>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                      {wItems.length === 0 && (
+                        <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "#666" }}>—</div>
+                      )}
+                      {wItems.map((it) => (
+                        <OutfitTile key={it.id} image={it.thumb} name={`${it.colour} ${it.category}`.trim()} loading={false} />
+                      ))}
+                    </div>
+                  </div>
+                  <div style={{ background: "#F0F0EB", padding: 10 }}>
+                    <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, letterSpacing: "0.1em", textTransform: "uppercase", color: "#0D0D0D", marginBottom: 8 }}>Suggested</div>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                      {outfit.suggestions.map((s) => (
+                        <OutfitTile key={s.id} image={s.imageDataUrl} name={s.name} loading={!!s.rendering} failed={!!s.failed} />
+                      ))}
+                    </div>
+                  </div>
+                </div>
+                <div style={{ background: "#0D0D0D", color: "#F0F0EB", padding: "16px 18px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+                  <div style={{ display: "flex", flexDirection: "column" }}>
+                    <div style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 36, lineHeight: 1, color: "#C8E600" }}>{outfit.score}%</div>
+                    <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, letterSpacing: "0.1em", textTransform: "uppercase", color: "#888", marginTop: 4 }}>Outfit score</div>
+                  </div>
+                  <button
+                    onClick={() => { onSave(outfit.id); setSavedToast(outfit.id); }}
+                    disabled={!!outfit.saved}
+                    style={{
+                      background: outfit.saved ? "#333" : "#C8E600", color: outfit.saved ? "#888" : "#0D0D0D", border: 0,
+                      fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 12,
+                      letterSpacing: "0.1em", textTransform: "uppercase",
+                      padding: "12px 22px", cursor: outfit.saved ? "default" : "pointer",
+                    }}
+                  >
+                    {outfit.saved ? "Saved ✓" : "Save"}
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        <div style={{ display: "flex", justifyContent: "center", gap: 6, marginTop: 12 }}>
+          {outfits.map((_, i) => (
+            <div key={i} style={{ width: i === activeIdx ? 18 : 6, height: 6, background: i === activeIdx ? "#0D0D0D" : "#C8C8C2", transition: "width 0.2s" }} />
+          ))}
+        </div>
+        <button
+          onClick={onRegenerate}
+          style={{
+            marginTop: 18, alignSelf: "center", background: "transparent", border: "1px solid #0D0D0D",
+            fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 11, color: "#0D0D0D",
+            letterSpacing: "0.08em", textTransform: "uppercase", padding: "10px 18px",
+            cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 8,
+          }}
+        >
+          <i className="ti ti-refresh" style={{ fontSize: 13 }} /> Regenerate
+        </button>
+        {savedToast && (
+          <div role="status" style={{ position: "fixed", left: "50%", bottom: 100, transform: "translateX(-50%)", background: "#0D0D0D", color: "#C8E600", fontFamily: "var(--font-mono)", fontSize: 11, padding: "10px 14px", letterSpacing: "0.06em", zIndex: 50 }}>
+            ✓ Outfit saved
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // STATE 2 — items exist, not generated yet (also covers error retry)
+  return (
+    <div className="screen has-nav" style={{ background: "#F0F0EB" }}>
+      <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, letterSpacing: "0.1em", textTransform: "uppercase", color: "#0D0D0D" }}>My outfits</div>
+      <div style={{ marginTop: 20, background: "#0D0D0D", color: "#F0F0EB", padding: 24 }}>
+        <span style={{
+          display: "inline-block", background: "#C8E600", color: "#0D0D0D",
+          fontFamily: "var(--font-mono)", fontSize: 10, letterSpacing: "0.1em",
+          textTransform: "uppercase", padding: "3px 8px", marginBottom: 18,
+        }}>Ready</span>
+        <h1 style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 24, lineHeight: 1.2, letterSpacing: "-0.01em", margin: "0 0 16px" }}>
+          We'll build 2 outfits from your highest-scoring pieces.
+        </h1>
+        <p style={{ fontFamily: '"Space Mono", monospace', fontSize: 12, lineHeight: 1.55, color: "#BFBFB9", margin: "0 0 22px" }}>
+          Suggestions are tailored to your colour season{colour ? ` (${colour.season})` : ""} and Kibbe type{kibbe ? ` (${kibbe.type})` : ""}.
+        </p>
+        <ul style={{ listStyle: "none", padding: 0, margin: "0 0 28px", display: "flex", flexDirection: "column", gap: 10 }}>
+          {[
+            "uses your wardrobe items as anchors",
+            "suggests pieces to complete the look",
+            "scores the full outfit against your profile",
+          ].map((t, i) => (
+            <li key={i} style={{ fontFamily: '"Space Mono", monospace', fontSize: 12, color: "#F0F0EB", display: "flex", gap: 10, alignItems: "flex-start" }}>
+              <span style={{ display: "inline-block", width: 8, height: 8, background: "#C8E600", marginTop: 5, flexShrink: 0 }} />
+              <span>{t}</span>
+            </li>
+          ))}
+        </ul>
+        {error && (
+          <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#ff8888", marginBottom: 14 }}>
+            {error}
+          </div>
+        )}
+        <button
+          onClick={onGenerate}
+          style={{
+            width: "100%", background: "#C8E600", color: "#0D0D0D", border: 0,
+            fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 13,
+            letterSpacing: "0.1em", textTransform: "uppercase", padding: "16px 20px",
+            cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 10,
+          }}
+        >
+          Generate my outfits <span>→</span>
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function OutfitTile({ image, name, loading, failed }: { image?: string; name: string; loading: boolean; failed?: boolean }) {
+  return (
+    <div style={{ background: "#FFFFFF", border: "1px solid #E8E8E2", padding: 6, display: "flex", flexDirection: "column", gap: 6 }}>
+      <div style={{ width: "100%", aspectRatio: "1 / 1", background: "#F0F0EB", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+        {loading ? (
+          <div style={{ width: 18, height: 18, border: "2px solid #0D0D0D", borderTopColor: "transparent", borderRadius: "50%", animation: "outfit-spin 0.9s linear infinite" }} />
+        ) : image ? (
+          <img src={image} alt={name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+        ) : failed ? (
+          <i className="ti ti-photo-off" style={{ fontSize: 18, color: "#999" }} />
+        ) : (
+          <i className="ti ti-shirt" style={{ fontSize: 18, color: "#999" }} />
+        )}
+      </div>
+      <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, lineHeight: 1.3, color: "#0D0D0D", overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }}>
+        {name}
+      </div>
+    </div>
+  );
+}
+
+
