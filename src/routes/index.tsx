@@ -6678,12 +6678,14 @@ function ScreenOutfits({
   direction: OutfitDirection;
   onDirectionChange: (d: OutfitDirection) => void;
   onGenerate: (d: OutfitDirection) => void;
-  onRegenerate: () => void;
+  onRegenerate: (d: OutfitDirection) => void;
   onSave: (id: string) => void;
   onAddItems: () => void;
 }) {
   const [tab, setTab] = useState<"generated" | "saved">("generated");
   const [savedToast, setSavedToast] = useState<string | null>(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [pickerChoice, setPickerChoice] = useState<OutfitDirection>(direction);
   useEffect(() => {
     if (!savedToast) return;
     const t = setTimeout(() => setSavedToast(null), 2000);
