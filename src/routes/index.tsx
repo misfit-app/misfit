@@ -858,6 +858,7 @@ function App() {
       if (fullbody && !kibbeKnown) void startOutfitDetection(fullbody);
       routeAfterAnalysis(resolvedColour, k);
     } catch (e) {
+      if (analysisCancelledRef.current) return;
       const msg = (e as Error).message || "Unknown error";
       toast(msg.slice(0, 100), {
         action: { label: "Retry", onClick: () => { setColourAnalysisComplete(false); fireAnalysis(); } },
