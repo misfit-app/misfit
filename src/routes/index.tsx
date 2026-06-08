@@ -6775,6 +6775,7 @@ function ScreenOutfits({
   wardrobe, colour, kibbe, outfits, savedOutfits, status, error,
   direction, onDirectionChange,
   onGenerate, onRegenerate, onSave, onAddItems,
+  generatedDirections,
 }: {
   wardrobe: WardrobeItem[];
   colour: ColourResult | null;
