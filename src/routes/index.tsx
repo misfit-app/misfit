@@ -1287,6 +1287,84 @@ function App() {
     });
   }, [pendingItems, wardrobe]);
 
+  // Outfit generation
+  const outfitRunIdRef = useRef(0);
+  const runOutfitGeneration = async () => {
+    if (wardrobe.length === 0) return;
+    const runId = ++outfitRunIdRef.current;
+    setOutfitStatus("loading");
+    setOutfitError(null);
+    try {
+      const items = [...wardrobe].sort((a, b) => (b.paletteScore || 0) - (a.paletteScore || 0));
+      const wardrobeForPrompt = items.map((it) => ({
+        id: it.id,
+        category: it.category,
+        garmentType: it.garmentType || it.category,
+        colour: it.colour,
+        paletteScore: it.paletteScore,
+        kibbeMatch: it.kibbeMatch,
+      }));
+      const system = `You are a personal stylist. Build complete outfit recommendations from a user's wardrobe items. Respect their colour season and Kibbe body type. Use highest-scoring wardrobe items as anchors and suggest 1-3 complementary pieces (not in the wardrobe) to complete each outfit. Outfits must feel realistic and wearable, and never duplicate each other. Return ONLY valid JSON with shape:\n{"outfits":[{"wardrobeItemIds":[string,...],"suggestions":[{"name":"string","category":"string","prompt":"string"}],"score":number,"rationale":"string"}]}\nThe "prompt" field is a vivid product-photo description used to generate an image: colour, garment type, fabric, cut, length, details. Score is 0-100 reflecting fit with colour season + Kibbe + wardrobe cohesion.`;
+      const user = JSON.stringify({
+        colourSeason: colour?.season || "unknown",
+        palette: colour?.palette || [],
+        kibbeType: kibbe?.type || "unknown",
+        wardrobe: wardrobeForPrompt,
+        request: "Build exactly 2 distinct outfits.",
+      });
+      const data = await callClaude<{ outfits: Array<{ wardrobeItemIds: string[]; suggestions: Array<{ name: string; category: string; prompt: string }>; score: number; rationale?: string }> }>({ system, user });
+      if (runId !== outfitRunIdRef.current) return;
+      const validIds = new Set(wardrobe.map((w) => w.id));
+      const parsed: Outfit[] = (data.outfits || []).slice(0, 2).map((o, idx) => ({
+        id: `outfit-${Date.now()}-${idx}`,
+        wardrobeItemIds: (o.wardrobeItemIds || []).filter((id) => validIds.has(id)),
+        suggestions: (o.suggestions || []).slice(0, 4).map((s, si) => ({
+          id: `sug-${Date.now()}-${idx}-${si}`,
+          name: s.name,
+          category: s.category,
+          prompt: s.prompt,
+          rendering: true,
+        })),
+        score: Math.max(0, Math.min(100, Math.round(Number(o.score) || 0))),
+        rationale: o.rationale,
+      }));
+      setOutfits(parsed);
+      setOutfitStatus("ready");
+      // Fire image generation per suggestion
+      parsed.forEach((outfit) => {
+        outfit.suggestions.forEach((sug) => {
+          void fetch("/api/generate-product-image", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ prompt: sug.prompt, itemName: sug.name }),
+          })
+            .then(async (r) => r.ok ? (await r.json()) as { dataUrl?: string } : null)
+            .then((res) => {
+              if (runId !== outfitRunIdRef.current) return;
+              setOutfits((prev) => prev ? prev.map((o) => o.id === outfit.id ? {
+                ...o,
+                suggestions: o.suggestions.map((s) => s.id === sug.id ? { ...s, rendering: false, imageDataUrl: res?.dataUrl, failed: !res?.dataUrl } : s),
+              } : o) : prev);
+            })
+            .catch(() => {
+              if (runId !== outfitRunIdRef.current) return;
+              setOutfits((prev) => prev ? prev.map((o) => o.id === outfit.id ? {
+                ...o,
+                suggestions: o.suggestions.map((s) => s.id === sug.id ? { ...s, rendering: false, failed: true } : s),
+              } : o) : prev);
+            });
+        });
+      });
+    } catch (e) {
+      if (runId !== outfitRunIdRef.current) return;
+      console.error("[outfits] generation failed", e);
+      setOutfitError((e as Error).message || "Generation failed");
+      setOutfitStatus("error");
+    }
+  };
+
+
+
 
   // ──────────────────────────────────────────────────────────────────────
   // Render
