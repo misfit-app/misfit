@@ -540,6 +540,22 @@ function fileToBase64Flatlay(file: File) {
   return compressImage(file, 1024, 0.85);
 }
 
+// Full-resolution, no resizing/compression. Used when colour fidelity matters
+// (e.g. single-item wardrobe analysis, API Call 4).
+function fileToBase64Original(file: File): Promise<{ data: string; mime: string; url: string }> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(reader.error || new Error("read failed"));
+    reader.onload = () => {
+      const url = String(reader.result || "");
+      const data = url.split(",")[1] || "";
+      const mime = file.type === "image/png" ? "image/png" : "image/jpeg";
+      resolve({ data, mime, url });
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 // ──────────────────────────────────────────────────────────────────────────
 function App() {
   const hydrated = useHydrated();
