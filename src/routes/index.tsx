@@ -83,8 +83,28 @@ type Screen =
   | "04a" | "04b" | "04c" | "04d"
   | "05" | "06" | "06b" | "07" | "08" | "09" | "10"
   | "11" | "11b" | "12" | "12s" | "12p" | "13" | "14" | "15" | "16" | "17"
+  | "outfits"
   | "results"
   | "meaning";
+
+type OutfitSuggestion = {
+  id: string;
+  name: string;
+  category: string;
+  prompt: string;
+  imageDataUrl?: string;
+  rendering?: boolean;
+  failed?: boolean;
+};
+
+type Outfit = {
+  id: string;
+  wardrobeItemIds: string[];
+  suggestions: OutfitSuggestion[];
+  score: number;
+  rationale?: string;
+  saved?: boolean;
+};
 
 type SeasonFamily = "Spring" | "Summer" | "Autumn" | "Winter" | "Soft Autumn" | "Deep Autumn";
 
