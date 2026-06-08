@@ -1726,7 +1726,7 @@ Return ONLY valid JSON:
           direction={outfitDirection}
           onDirectionChange={setOutfitDirection}
           onGenerate={(dir) => { setOutfitDirection(dir); previousAnchorIdsRef.current = []; previousSuggestionNamesRef.current = []; void runOutfitGeneration(dir); }}
-          onRegenerate={(dir) => { setOutfitDirection(dir); setOutfits(null); void runOutfitGeneration(dir); }}
+          onRegenerate={(dir) => { setOutfitDirection(dir); void runOutfitGeneration(dir); }}
           onSave={(id) => {
             setOutfits((prev) => {
               if (!prev) return prev;
