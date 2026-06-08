@@ -7080,7 +7080,7 @@ function ScreenOutfits({
 
           <button
             onClick={() => onGenerate(direction)}
-            disabled={!direction}
+            disabled={!direction || generatedDirections.includes(direction)}
             style={{
               width: "100%",
               background: direction ? "#C8E600" : "#E0E0DA",
