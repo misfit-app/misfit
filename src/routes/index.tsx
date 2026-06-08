@@ -1470,7 +1470,7 @@ function App() {
   // include nav padding on these screens
   const hasNavClass = ["11", "16", "17", "results"].includes(screen);
   const isWardrobeFlowScreen = ["11", "12", "12s", "13", "14", "15", "16"].includes(screen);
-  const wardrobeRecoveryTarget: Screen = pendingItems.length > 0 ? "15" : "16";
+  const wardrobeRecoveryTarget: Screen = "16";
 
   // ── Onboarding back navigation ──────────────────────────────────────────
   const onboardingBackMap: Partial<Record<Screen, "dark" | "light">> = {
