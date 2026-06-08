@@ -1422,16 +1422,17 @@ function App() {
         goto("16");
       }}
     />; break;
-    case "12s": content = <Screen12Single colour={colour} kibbe={kibbe} onDone={(item) => {
+    case "12s": content = <Screen12Single colour={colour} kibbe={kibbe} onAdd={(item) => {
       setWardrobe((w) => [item, ...w].slice(0, 10));
       goto("16");
-    }} onCancel={() => goto("12")} />; break;
+    }} patchItem={patchItemById} onCancel={() => goto("12")} />; break;
     case "13": content = <Screen13 onBack={() => goto("12")} onPhoto={(img) => { setFlatlayImage(img); goto("14"); }} />; break;
-    case "14": content = <Screen14 image={flatlayImage} items={pendingItems} setItems={setPendingItems} colour={colour} kibbe={kibbe} onBack={() => goto("12")} onDone={() => goto("15")} />; break;
-    case "15": content = <Screen15 items={pendingItems} setItems={setPendingItems} wardrobeCount={wardrobe.length} userKibbeType={kibbe?.type} onBack={() => goto("12")} onSave={() => {
+    case "14": content = <Screen14 image={flatlayImage} items={pendingItems} setItems={setPendingItems} colour={colour} kibbe={kibbe} onBack={() => goto("12")} onAddToWardrobe={() => {
       const remaining = Math.max(0, 10 - wardrobe.length);
-      setWardrobe((w) => [...pendingItems.slice(0, remaining), ...w]);
+      const toAdd = pendingItems.slice(0, remaining);
+      setWardrobe((w) => [...toAdd, ...w]);
       setPendingItems([]);
+      toast(`${toAdd.length} item${toAdd.length === 1 ? "" : "s"} added. Scoring in the background…`, { duration: 3000 });
       goto("16");
     }} />; break;
     case "17":
