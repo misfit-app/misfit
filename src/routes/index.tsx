@@ -5129,7 +5129,11 @@ async function toPngBase64(imageUrl: string): Promise<string> {
   return url.split(",")[1] || "";
 }
 
-function buildProductPrompt(item: Pick<WardrobeItem, "category" | "colour" | "garmentType">): string {
+function buildProductPrompt(item: Pick<WardrobeItem, "category" | "colour" | "garmentType" | "visualDescription">): string {
+  const description = (item.visualDescription || "").trim();
+  if (description) {
+    return `Product photo of ${description}, flat lay on clean white background, natural studio lighting, no shadows, no props, photorealistic, sharp detail`;
+  }
   const colour = (item.colour || "neutral").toLowerCase();
   const garment = (item.garmentType || item.category || "garment").toLowerCase();
   const colourTrue = item.colour || "neutral";
