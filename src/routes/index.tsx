@@ -4417,6 +4417,36 @@ function displayGarmentType(item: { colour?: string; garmentType?: string }): st
   return stripLeadingColour(item.garmentType, item.colour);
 }
 
+type ScoreTier = "high" | "mid" | "low";
+function scoreTier(score: number | undefined | null): ScoreTier {
+  const s = score ?? 0;
+  if (s >= 75) return "high";
+  if (s >= 40) return "mid";
+  return "low";
+}
+function toneToTier(tone: "match" | "adjacent" | "conflict"): ScoreTier {
+  return tone === "match" ? "high" : tone === "adjacent" ? "mid" : "low";
+}
+function scoreTierColors(tier: ScoreTier): { bg: string; fg: string } {
+  if (tier === "high") return { bg: "#E8F5D0", fg: "#3A6010" };
+  if (tier === "mid") return { bg: "#FFF3C0", fg: "#7A5500" };
+  return { bg: "#FFE8E8", fg: "#8B2020" };
+}
+function ScoreIconBadge({ icon, tier }: { icon: string; tier: ScoreTier }) {
+  const { bg, fg } = scoreTierColors(tier);
+  return (
+    <span style={{ width: 24, height: 24, background: bg, display: "inline-flex", alignItems: "center", justifyContent: "center", borderRadius: 0, flexShrink: 0 }}>
+      <i className={`ti ${icon}`} style={{ fontSize: 13, color: fg }} />
+    </span>
+  );
+}
+function colourLabelFor(tier: ScoreTier): string {
+  return tier === "high" ? "your colour" : tier === "mid" ? "colour is neutral" : "fights your palette";
+}
+function shapeLabelFor(tier: ScoreTier): string {
+  return tier === "high" ? "your shape" : tier === "mid" ? "shape is neutral" : "fights your type";
+}
+
 function ItemDetailSheet({ item, userKibbeType, onClose, onDelete }: { item: WardrobeItem; userKibbeType?: string; onClose: () => void; onDelete?: () => void }) {
   const [confirming, setConfirming] = useState(false);
   const tone = kibbeMatchTone(userKibbeType, item.kibbeMatch);
@@ -4444,19 +4474,28 @@ function ItemDetailSheet({ item, userKibbeType, onClose, onDelete }: { item: War
         {gtLabel && (
           <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "#888", textTransform: "lowercase", marginTop: 2 }}>{gtLabel}</div>
         )}
-        <div style={{ marginTop: 18, paddingTop: 14, borderTop: "1px solid #ececeb" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <PaletteScoreBadge score={item.paletteScore} colourHex={item.colourHex} />
-          </div>
-          {item.paletteNote && <div style={{ marginTop: 8, fontSize: 13, lineHeight: 1.5, color: "#333" }}>{item.paletteNote}</div>}
-        </div>
-        <div style={{ marginTop: 14, paddingTop: 14, borderTop: "1px solid #ececeb" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <KibbeFitBadge type={item.kibbeMatch} tone={tone} />
-            <span style={{ fontSize: 11, color: "#888", fontFamily: "var(--font-mono)", textTransform: "lowercase" }}>{sanitizeKibbeMatch(item.kibbeMatch)}</span>
-          </div>
-          {item.kibbeNote && <div style={{ marginTop: 8, fontSize: 13, lineHeight: 1.5, color: "#333" }}>{item.kibbeNote}</div>}
-        </div>
+        {(() => {
+          const cTier = scoreTier(item.paletteScore);
+          const sTier = toneToTier(tone);
+          return (
+            <>
+              <div style={{ marginTop: 18, paddingTop: 14, borderTop: "1px solid #ececeb" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <ScoreIconBadge icon="ti-palette" tier={cTier} />
+                  <span style={{ fontFamily: "var(--font-main)", fontSize: 12, color: "#333" }}>{colourLabelFor(cTier)}</span>
+                </div>
+                {item.paletteNote && <div style={{ marginTop: 8, fontSize: 13, lineHeight: 1.5, color: "#333" }}>{item.paletteNote}</div>}
+              </div>
+              <div style={{ marginTop: 14, paddingTop: 14, borderTop: "1px solid #ececeb" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <ScoreIconBadge icon="ti-shirt" tier={sTier} />
+                  <span style={{ fontFamily: "var(--font-main)", fontSize: 12, color: "#333" }}>{shapeLabelFor(sTier)}</span>
+                </div>
+                {item.kibbeNote && <div style={{ marginTop: 8, fontSize: 13, lineHeight: 1.5, color: "#333" }}>{item.kibbeNote}</div>}
+              </div>
+            </>
+          );
+        })()}
         {onDelete && (
           <div style={{ marginTop: 22 }}>
             {!confirming ? (
@@ -4752,6 +4791,29 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
               </button>
             ))}
           </div>
+          <div style={{ marginLeft: -20, marginRight: -20, marginTop: 8, background: "#F0F0EB", borderBottom: "0.5px solid #E0E0DB", padding: "6px 12px", display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontFamily: "'Space Mono', monospace", fontSize: 8, color: "#888" }}>
+              <i className="ti ti-palette" style={{ fontSize: 11, color: "#888" }} />
+              colour
+            </span>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontFamily: "'Space Mono', monospace", fontSize: 8, color: "#888" }}>
+              <i className="ti ti-shirt" style={{ fontSize: 11, color: "#888" }} />
+              shape
+            </span>
+            <span style={{ width: 1, height: 12, background: "#E0E0DB", margin: "0 4px" }} />
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontFamily: "'Space Mono', monospace", fontSize: 8, color: "#888" }}>
+              <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#7AC040", display: "inline-block" }} />
+              yours
+            </span>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontFamily: "'Space Mono', monospace", fontSize: 8, color: "#888" }}>
+              <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#E6A817", display: "inline-block" }} />
+              neutral
+            </span>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontFamily: "'Space Mono', monospace", fontSize: 8, color: "#888" }}>
+              <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#E24B4A", display: "inline-block" }} />
+              not for you
+            </span>
+          </div>
           {legendVisible && (
             <div
               onClick={() => { setLegendVisible(false); onDismissBadgeLegend?.(); }}
@@ -4808,9 +4870,6 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
               ))}
             </div>
           )}
-          <div style={{ marginTop: 16, fontSize: 11, color: "#888", textAlign: "center" }}>
-            Palette % · Kibbe type
-          </div>
         </>
       );
       })()}
@@ -4997,7 +5056,7 @@ function ItemCard({ item, onRemove, userKibbeType, onCategoryChange, onRefresh, 
           {gtLabel}
         </div>
       )}
-      <div style={{ display: "flex", gap: 4, marginTop: 6, flexWrap: "wrap", alignItems: "center" }}>
+      <div style={{ display: "flex", gap: 6, marginTop: 6, alignItems: "center", justifyContent: "space-between" }}>
         {onCategoryChange ? (
           <span style={{ position: "relative", display: "inline-block" }}>
             <span style={{
@@ -5022,9 +5081,11 @@ function ItemCard({ item, onRemove, userKibbeType, onCategoryChange, onRefresh, 
               ))}
             </select>
           </span>
-        ) : null}
-        <PaletteScoreBadge score={item.paletteScore} colourHex={item.colourHex} />
-        <KibbeFitBadge type={item.kibbeMatch} tone={tone} />
+        ) : <span />}
+        <span style={{ display: "inline-flex", gap: 4, flexShrink: 0 }}>
+          <ScoreIconBadge icon="ti-palette" tier={scoreTier(item.paletteScore)} />
+          <ScoreIconBadge icon="ti-shirt" tier={toneToTier(tone)} />
+        </span>
       </div>
     </div>
   );
