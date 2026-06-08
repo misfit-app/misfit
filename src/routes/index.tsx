@@ -616,6 +616,11 @@ function App() {
   const [pendingItems, setPendingItems] = useState<WardrobeItem[]>([]);
   const [flatlayImage, setFlatlayImage] = useState<{ data: string; mime: string; url: string } | null>(null);
 
+  // Outfits
+  const [outfits, setOutfits] = useState<Outfit[] | null>(null);
+  const [outfitStatus, setOutfitStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
+  const [outfitError, setOutfitError] = useState<string | null>(null);
+
   // Outfit detection (background, from full-body Kibbe photo)
   const [detectedItems, setDetectedItems] = useState<WardrobeItem[]>([]);
   const [detectionStatus, setDetectionStatus] = useState<"idle" | "running" | "ready" | "empty" | "failed">("idle");
