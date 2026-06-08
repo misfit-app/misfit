@@ -94,6 +94,7 @@ type OutfitSuggestion = {
   id: string;
   name: string;
   category: string;
+  colour: string;
   prompt: string;
   seasonReason?: string;
   trendReason?: string;
@@ -1344,19 +1345,27 @@ function App() {
         paletteScore: it.paletteScore,
       }));
 
-      const system = `You are a personal stylist for Misfit, building Pinterest-worthy outfit inspiration. Your job is to make low-scoring wardrobe pieces feel desirable when styled with intention. Outfits must feel like saved Pinterest looks for 2025/2026, NOT runway costumes or styling-guide diagrams. The user will NOT see your reasoning — keep styling intelligence behind the scenes.
+      const system = `You are a personal stylist for Misfit, building Pinterest-worthy outfit inspiration for 2025/2026. Your job is to make low-scoring wardrobe pieces feel desirable when styled with intention. The user will NOT see your reasoning.
 
 Rules:
 1. Anchor each outfit on EXACTLY ONE provided anchor item (one outfit per anchor).
-2. Classify the anchor's weather category: "cold" (chunky knits, wool coats, heavy boots, turtlenecks), "mild" (blazers, cardigans, light knits, jeans, trench), or "warm" (linen, sandals, shorts, strapless, lightweight). ALL suggested pieces must match it.
-3. Suggestions MUST feel current and desirable for 2025/2026. Prioritise: relaxed tailoring, modern boho, scarf styling, utility influences, barrel-leg and wide-leg silhouettes, lace details, texture mixing, layered jewellery, statement accessories, modern flats, elevated basics, suede accessories, refined sporty influences, contemporary colour combinations, directional outerwear. Avoid safe/basic combinations. Target: "someone would save this on Pinterest."
-4. Each outfit needs 3 suggested pieces (max 4) that complete the look around the anchor. Internally respect the user's colour season + Kibbe, but DO NOT output paragraphs of reasoning.
-5. For each suggested piece, "imagePrompt" must produce a clean editorial product image: garment only, soft natural light, no model, no props, off-white background.
-6. "boardImagePrompt" MUST describe a single editorial flat-lay outfit board image combining the anchor and all suggested pieces. Style: clean Pinterest aesthetic, neutral background (off-white or warm beige), high-end fashion photography, magazine-quality flat lay, all items visible, balanced composition, contemporary styling. No models, no text, no logos.
-7. Outfits must never duplicate each other or any names listed in "avoidSuggestedNames".
+2. Classify the anchor's weather category: "cold", "mild", or "warm". ALL suggested pieces must match it.
+3. OUTFIT COMPLETENESS — pick suggested pieces based on the anchor's category so the outfit always covers top + bottom + shoe (+ optional accessory/outerwear):
+   - Anchor is TOP → suggest bottom, shoe, and (accessory OR outerwear)
+   - Anchor is BOTTOM → suggest top, shoe, and (accessory OR outerwear)
+   - Anchor is DRESS / ONE-PIECE → suggest outerwear, shoe, accessory
+   - Anchor is OUTERWEAR → either (top + bottom + shoe-or-accessory) or (dress + shoe + accessory)
+   - Anchor is SHOES → suggest top, bottom, and (accessory OR outerwear)
+   - Anchor is ACCESSORY → suggest top, bottom, shoe
+   Always return 3 suggested pieces (max 4). Never leave the outfit incomplete.
+4. NEUTRAL SHOE & ACCESSORY RULE — shoes and bags must stay within practical neutrals: black, ivory, cream, beige, taupe, camel, brown, chocolate, grey, metallic gold, metallic silver, burgundy (as a dark neutral). Never pick an unusual coloured shoe or bag (e.g. pale aqua) just because the colour is in the user's palette. Only deviate for "Going out" if it strongly fits the palette. Goal: fashionable but findable.
+5. TREND CUES — favour current 2025/2026 styling: relaxed tailoring, barrel-leg or wide-leg trousers, longline coats, suede bags, ballet/mesh flats, slim sneakers, scarf styling, corduroy, refined-sporty, utility details, soft boho, layered jewellery, structured bags, elevated basics. Avoid generic, dated or runway-costume looks.
+6. Respect the user's colour season and Kibbe internally; do not output reasoning paragraphs.
+7. For each suggested piece, "imagePrompt" must produce a clean editorial product image: garment only, soft natural light, no model, no props, off-white background. Include the exact colour and garment name in the prompt.
+8. Outfits must never duplicate each other or any names listed in "avoidSuggestedNames".
 
 Return ONLY valid JSON:
-{"outfits":[{"direction":"${direction}","anchorItem":{"id":"<wardrobe id>","name":"","score":0,"weatherCategory":"cold|mild|warm"},"suggestedItems":[{"name":"","category":"","imagePrompt":""}],"boardImagePrompt":"","outfitScore":0}]}`;
+{"outfits":[{"direction":"${direction}","anchorItem":{"id":"<wardrobe id>","name":"","category":"","colour":"","score":0,"weatherCategory":"cold|mild|warm"},"suggestedItems":[{"name":"","category":"","colour":"","imagePrompt":""}],"outfitScore":0}]}`;
 
       const user = JSON.stringify({
         colourSeason: colour?.season || "unknown",
@@ -1367,14 +1376,13 @@ Return ONLY valid JSON:
         direction,
         trendEra: "2025/2026 fashion",
         avoidSuggestedNames: previousSuggestionNamesRef.current.slice(-20),
-        request: `Build exactly ${anchors.length} distinct outfits — one per anchor item. Each outfit must use its assigned anchor as the ANCHOR PIECE and add 2-3 suggested pieces that complete the look.`,
+        request: `Build exactly ${anchors.length} distinct outfits — one per anchor item. Each outfit must use its assigned anchor as the ANCHOR PIECE and add 3 suggested pieces (max 4) that complete the look per the COMPLETENESS rule.`,
       });
 
       type RawOutfit = {
         direction?: string;
-        anchorItem?: { id?: string; name?: string; score?: number; weatherCategory?: string };
-        suggestedItems?: Array<{ name?: string; category?: string; imagePrompt?: string }>;
-        boardImagePrompt?: string;
+        anchorItem?: { id?: string; name?: string; category?: string; colour?: string; score?: number; weatherCategory?: string };
+        suggestedItems?: Array<{ name?: string; category?: string; colour?: string; imagePrompt?: string }>;
         outfitScore?: number;
       };
       const data = await callClaude<{ outfits: RawOutfit[] }>({ system, user });
@@ -1387,23 +1395,35 @@ Return ONLY valid JSON:
         const weather = (["cold", "mild", "warm"] as const).includes(o.anchorItem?.weatherCategory as WeatherCategory)
           ? (o.anchorItem!.weatherCategory as WeatherCategory)
           : "mild";
+        const anchorCategory = o.anchorItem?.category || anchorItem.garmentType || anchorItem.category;
+        const anchorColour = o.anchorItem?.colour || anchorItem.colour;
+        const suggestions = (o.suggestedItems || []).slice(0, 4).map((s, si) => ({
+          id: `sug-${Date.now()}-${idx}-${si}`,
+          name: s.name || "Item",
+          category: s.category || "",
+          colour: s.colour || "",
+          prompt: s.imagePrompt || s.name || "",
+          rendering: true as const,
+        }));
+
+        // Build hero image prompt CLIENT-SIDE so it can only describe the exact items rendered in the cards.
+        const itemLines = [
+          `- ANCHOR: ${anchorColour} ${anchorCategory} ("${o.anchorItem?.name || `${anchorColour} ${anchorCategory}`.trim()}")`,
+          ...suggestions.map((s) => `- ${s.colour} ${s.category} ("${s.name}")`),
+        ].join("\n");
+        const heroPrompt = `Create a Pinterest-style flat lay outfit board using ONLY the following items. Do not add, remove, replace, recolour, or reinterpret any item. Render every item visible, balanced composition, magazine-quality editorial styling, neutral off-white or warm beige background, soft natural light, no models, no text, no logos, no extra props beyond the listed items. Direction: ${direction}. Weather: ${weather}.\n\nITEMS:\n${itemLines}\n\nThe board must contain exactly ${suggestions.length + 1} items — the anchor and the listed suggested items — in their exact colours and categories.`;
+
         return {
           id: `outfit-${Date.now()}-${idx}`,
           direction: (o.direction as OutfitDirection) || direction,
           anchorItemId: anchorId,
-          anchorName: o.anchorItem?.name || `${anchorItem.colour} ${anchorItem.garmentType || anchorItem.category}`.trim(),
+          anchorName: o.anchorItem?.name || `${anchorColour} ${anchorCategory}`.trim(),
           anchorScore: anchorItem.paletteScore || 0,
           weatherCategory: weather,
-          suggestions: (o.suggestedItems || []).slice(0, 4).map((s, si) => ({
-            id: `sug-${Date.now()}-${idx}-${si}`,
-            name: s.name || "Item",
-            category: s.category || "",
-            prompt: s.imagePrompt || s.name || "",
-            rendering: true,
-          })),
+          suggestions,
           score: Math.max(0, Math.min(100, Math.round(Number(o.outfitScore) || 0))),
-          boardPrompt: o.boardImagePrompt || "",
-          boardRendering: !!o.boardImagePrompt,
+          boardPrompt: heroPrompt,
+          boardRendering: true,
         };
       });
 
@@ -1418,7 +1438,7 @@ Return ONLY valid JSON:
       setOutfitStatus("ready");
 
       parsed.forEach((outfit) => {
-        // hero board image
+        // hero board image (built client-side from exact item list)
         if (outfit.boardPrompt) {
           void fetch("/api/generate-product-image", {
             method: "POST",
@@ -6570,10 +6590,10 @@ function OutfitCard({ outfit, wardrobe, onSave }: { outfit: Outfit; wardrobe: Wa
   return (
     <div style={{ background: "#FFFFFF", display: "flex", flexDirection: "column", border: "1px solid #E8E8E2" }}>
       {/* Meta strip */}
-      <div style={{ padding: "10px 14px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+      <div style={{ padding: "8px 12px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
         <span style={{
           background: "#0D0D0D", color: "#C8E600", fontFamily: "var(--font-mono)",
-          fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", padding: "4px 8px",
+          fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", padding: "3px 7px",
         }}>{outfit.direction}</span>
         <span style={{ fontFamily: "var(--font-mono)", fontSize: 9, letterSpacing: "0.12em", textTransform: "uppercase", color: "#666" }}>
           {outfit.weatherCategory} weather
@@ -6581,7 +6601,7 @@ function OutfitCard({ outfit, wardrobe, onSave }: { outfit: Outfit; wardrobe: Wa
       </div>
 
       {/* HERO outfit board image */}
-      <div style={{ position: "relative", width: "100%", aspectRatio: "4 / 5", background: "#F0F0EB", overflow: "hidden" }}>
+      <div style={{ position: "relative", width: "100%", aspectRatio: "1 / 1", background: "#F0F0EB", overflow: "hidden" }}>
         {outfit.boardRendering ? (
           <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10 }}>
             <div style={{ width: 28, height: 28, border: "3px solid #0D0D0D", borderTopColor: "transparent", borderRadius: "50%", animation: "outfit-spin 0.9s linear infinite" }} />
@@ -6603,7 +6623,7 @@ function OutfitCard({ outfit, wardrobe, onSave }: { outfit: Outfit; wardrobe: Wa
               position: "absolute", top: 10, right: 10,
               background: outfit.saved ? "#0D0D0D" : "#FFFFFF",
               color: outfit.saved ? "#C8E600" : "#0D0D0D",
-              border: 0, width: 38, height: 38, borderRadius: "50%",
+              border: 0, width: 36, height: 36, borderRadius: "50%",
               display: "flex", alignItems: "center", justifyContent: "center",
               cursor: outfit.saved ? "default" : "pointer",
               boxShadow: "0 2px 8px rgba(0,0,0,0.18)",
@@ -6615,44 +6635,44 @@ function OutfitCard({ outfit, wardrobe, onSave }: { outfit: Outfit; wardrobe: Wa
       </div>
 
       {/* Anchor strip */}
-      <div style={{ padding: "12px 14px", borderBottom: "1px solid #E8E8E2", display: "flex", gap: 10, alignItems: "center" }}>
-        <div style={{ width: 44, height: 44, background: "#F0F0EB", border: "1px solid #E8E8E2", overflow: "hidden", flexShrink: 0 }}>
+      <div style={{ padding: "8px 12px", borderBottom: "1px solid #E8E8E2", display: "flex", gap: 10, alignItems: "center" }}>
+        <div style={{ width: 32, height: 32, background: "#F0F0EB", border: "1px solid #E8E8E2", overflow: "hidden", flexShrink: 0 }}>
           {anchor?.thumb ? (
             <img src={anchor.thumb} alt={outfit.anchorName} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
           ) : (
             <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <i className="ti ti-shirt" style={{ fontSize: 16, color: "#999" }} />
+              <i className="ti ti-shirt" style={{ fontSize: 14, color: "#999" }} />
             </div>
           )}
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, letterSpacing: "0.12em", textTransform: "uppercase", color: "#888", marginBottom: 2 }}>Anchor piece</div>
-          <div style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 13, color: "#0D0D0D", lineHeight: 1.25, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+          <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, letterSpacing: "0.12em", textTransform: "uppercase", color: "#888" }}>Anchor</div>
+          <div style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 12, color: "#0D0D0D", lineHeight: 1.25, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             {outfit.anchorName}
           </div>
         </div>
-        <div style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 14, color: "#0D0D0D" }}>
+        <div style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 13, color: "#0D0D0D" }}>
           {outfit.anchorScore}%
         </div>
       </div>
 
       {/* Suggested pieces — image + name only */}
-      <div style={{ padding: 12 }}>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8 }}>
+      <div style={{ padding: 8 }}>
+        <div style={{ display: "grid", gridTemplateColumns: `repeat(${Math.max(outfit.suggestions.length, 3)}, 1fr)`, gap: 6 }}>
           {outfit.suggestions.map((s) => (
-            <div key={s.id} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            <div key={s.id} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
               <div style={{ width: "100%", aspectRatio: "1 / 1", background: "#F0F0EB", border: "1px solid #E8E8E2", overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center" }}>
                 {s.rendering ? (
-                  <div style={{ width: 16, height: 16, border: "2px solid #0D0D0D", borderTopColor: "transparent", borderRadius: "50%", animation: "outfit-spin 0.9s linear infinite" }} />
+                  <div style={{ width: 14, height: 14, border: "2px solid #0D0D0D", borderTopColor: "transparent", borderRadius: "50%", animation: "outfit-spin 0.9s linear infinite" }} />
                 ) : s.imageDataUrl ? (
                   <img src={s.imageDataUrl} alt={s.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                 ) : s.failed ? (
-                  <i className="ti ti-photo-off" style={{ fontSize: 16, color: "#999" }} />
+                  <i className="ti ti-photo-off" style={{ fontSize: 14, color: "#999" }} />
                 ) : (
-                  <i className="ti ti-shirt" style={{ fontSize: 16, color: "#999" }} />
+                  <i className="ti ti-shirt" style={{ fontSize: 14, color: "#999" }} />
                 )}
               </div>
-              <div style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 600, fontSize: 11, lineHeight: 1.3, color: "#0D0D0D" }}>
+              <div style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 600, fontSize: 10, lineHeight: 1.25, color: "#0D0D0D", overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }}>
                 {s.name}
               </div>
             </div>
@@ -6662,6 +6682,80 @@ function OutfitCard({ outfit, wardrobe, onSave }: { outfit: Outfit; wardrobe: Wa
     </div>
   );
 }
+function OutfitsSwipe({ outfits, wardrobe, onSave, onShowMore }: {
+  outfits: Outfit[];
+  wardrobe: WardrobeItem[];
+  onSave: (id: string) => void;
+  onShowMore: () => void;
+}) {
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const [index, setIndex] = useState(0);
+  const handleScroll = () => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const i = Math.round(el.scrollLeft / el.clientWidth);
+    if (i !== index) setIndex(i);
+  };
+  const goTo = (i: number) => {
+    const el = scrollRef.current;
+    if (!el) return;
+    el.scrollTo({ left: i * el.clientWidth, behavior: "smooth" });
+  };
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 10, paddingBottom: 12 }}>
+      <div
+        ref={scrollRef}
+        onScroll={handleScroll}
+        style={{
+          display: "flex",
+          overflowX: "auto",
+          scrollSnapType: "x mandatory",
+          scrollbarWidth: "none",
+          WebkitOverflowScrolling: "touch",
+          gap: 0,
+        }}
+      >
+        {outfits.map((outfit) => (
+          <div key={outfit.id} style={{ flex: "0 0 100%", scrollSnapAlign: "center", width: "100%" }}>
+            <OutfitCard outfit={outfit} wardrobe={wardrobe} onSave={onSave} />
+          </div>
+        ))}
+      </div>
+      {/* Pagination + CTA */}
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 4px" }}>
+        <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+          {outfits.map((_, i) => (
+            <button
+              key={i}
+              onClick={() => goTo(i)}
+              aria-label={`Outfit ${i + 1}`}
+              style={{
+                width: i === index ? 18 : 6, height: 6, borderRadius: 3,
+                background: i === index ? "#0D0D0D" : "#C8C8C0",
+                border: 0, cursor: "pointer", padding: 0, transition: "width 160ms ease",
+              }}
+            />
+          ))}
+          <span style={{ marginLeft: 8, fontFamily: "var(--font-mono)", fontSize: 10, letterSpacing: "0.1em", color: "#666" }}>
+            {index + 1} / {outfits.length}
+          </span>
+        </div>
+        <button
+          onClick={onShowMore}
+          style={{
+            background: "transparent", border: "1px solid #0D0D0D",
+            fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 10, color: "#0D0D0D",
+            letterSpacing: "0.08em", textTransform: "uppercase", padding: "8px 12px",
+            cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 6,
+          }}
+        >
+          <i className="ti ti-refresh" style={{ fontSize: 12 }} /> Show me something else
+        </button>
+      </div>
+    </div>
+  );
+}
+
 
 function ScreenOutfits({
   wardrobe, colour, kibbe, outfits, savedOutfits, status, error,
@@ -6797,27 +6891,12 @@ function ScreenOutfits({
       <div className="screen has-nav" style={{ background: "#F0F0EB" }}>
         <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, letterSpacing: "0.1em", textTransform: "uppercase", color: "#0D0D0D" }}>My outfits</div>
         {SubTabs}
-        <div style={{ display: "flex", flexDirection: "column", gap: 16, paddingBottom: 12 }}>
-          {outfits.map((outfit) => (
-            <OutfitCard
-              key={outfit.id}
-              outfit={outfit}
-              wardrobe={wardrobe}
-              onSave={(id) => { onSave(id); setSavedToast(id); }}
-            />
-          ))}
-        </div>
-        <button
-          onClick={() => { setPickerChoice(direction); setPickerOpen(true); }}
-          style={{
-            marginTop: 8, marginBottom: 20, alignSelf: "center", background: "transparent", border: "1px solid #0D0D0D",
-            fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 11, color: "#0D0D0D",
-            letterSpacing: "0.08em", textTransform: "uppercase", padding: "12px 20px",
-            cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 8,
-          }}
-        >
-          <i className="ti ti-refresh" style={{ fontSize: 13 }} /> Show me something else
-        </button>
+        <OutfitsSwipe
+          outfits={outfits}
+          wardrobe={wardrobe}
+          onSave={(id) => { onSave(id); setSavedToast(id); }}
+          onShowMore={() => { setPickerChoice(direction); setPickerOpen(true); }}
+        />
         {savedToast && (
           <div role="status" style={{ position: "fixed", left: "50%", bottom: 100, transform: "translateX(-50%)", background: "#0D0D0D", color: "#C8E600", fontFamily: "var(--font-mono)", fontSize: 11, padding: "10px 14px", letterSpacing: "0.06em", zIndex: 50 }}>
             ✓ Saved to outfits
