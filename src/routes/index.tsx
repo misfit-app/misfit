@@ -5817,7 +5817,7 @@ function Screen12Single({
 }
 
 function Screen14({
-  image, items, setItems, colour, kibbe, onBack, onDone,
+  image, items, setItems, colour, kibbe, onBack, onAddToWardrobe,
 }: {
   image: { data: string; mime: string; url: string } | null;
   items: WardrobeItem[];
@@ -5825,7 +5825,7 @@ function Screen14({
   colour: ColourResult | null;
   kibbe: KibbeResult | null;
   onBack?: () => void;
-  onDone: () => void;
+  onAddToWardrobe: () => void;
 }) {
   type Detected = {
     id: number;
@@ -5836,11 +5836,9 @@ function Screen14({
     position: string;
     bbox?: { x: number; y: number; w: number; h: number };
   };
-  type Phase = "detect" | "review" | "manual" | "score" | "done";
+  type Phase = "detect" | "review" | "manual";
   const [phase, setPhase] = useState<Phase>("detect");
   const [manualCount, setManualCount] = useState("");
-  const [confirmCancel, setConfirmCancel] = useState(false);
-  const detectedByIdRef = useRef<Map<string, Detected>>(new Map());
   const startedRef = useRef(false);
 
   const generateThumb = (item: WardrobeItem) => {
@@ -5876,10 +5874,8 @@ function Screen14({
 
       const detected = r.items || [];
       const provisional: WardrobeItem[] = [];
-      const map = new Map<string, Detected>();
       for (const d of detected) {
         const id = crypto.randomUUID();
-        map.set(id, d);
         let thumbSrc = makeColourImageDataUrl(d.colourHex || "#888");
         if (image && d.bbox && typeof d.bbox.x === "number" && typeof d.bbox.w === "number") {
           try { thumbSrc = await cropFromImage(image.url, d.bbox); } catch { /* keep fallback */ }
@@ -5898,9 +5894,9 @@ function Screen14({
           kibbeNote: "Scoring…",
           rendering: true,
           imageFailed: false,
+          scored: false,
         });
       }
-      detectedByIdRef.current = map;
       setItems(provisional);
       setPhase("review");
       provisional.forEach(generateThumb);
@@ -5910,54 +5906,11 @@ function Screen14({
     }
   };
 
-  const runScoring = async () => {
-    if (!colour || !kibbe || !image) return;
-    setPhase("score");
-    const current = items;
-    try {
-      for (const item of current) {
-        const d = detectedByIdRef.current.get(item.id);
-        if (!d) continue;
-        try {
-          const r = await callClaude<Omit<WardrobeItem, "id" | "thumb">>({
-            system: `${STRICT_SCORING_PROMPT}\n\nScore one specific item from a flat-lay photo. Return ONLY valid JSON:\n{\n  "category": "${d.category}",\n  "garmentType": string (one of the exact values from the garment type list above for category "${d.category}"),\n  "colour": "${d.colour}",\n  "colourHex": "${d.colourHex}",\n  "paletteScore": number (0-100),\n  "kibbeMatch": string (the Kibbe type this item itself represents),\n  "paletteNote": string (one short sentence),\n  "kibbeNote": string (one short sentence)\n}`,
-            user: `User colour season: ${colour.season}. Kibbe type: ${kibbe.type}. Score the item described as "${d.description}" (${d.category}, ${d.colour}) located at ${d.position}.`,
-            imageBase64: image.data,
-            imageMediaType: image.mime,
-          });
-          setItems((arr) => arr.map((it) => it.id === item.id ? {
-            ...it,
-            paletteScore: r.paletteScore ?? 0,
-            kibbeMatch: r.kibbeMatch || "—",
-            paletteNote: r.paletteNote || "",
-            kibbeNote: r.kibbeNote || "",
-            colourHex: r.colourHex || it.colourHex,
-            scored: true,
-          } : it));
-        } catch (e) {
-          console.warn("[runScoring] item failed, continuing", e);
-        }
-      }
-    } catch (e) {
-      console.error("[runScoring] unexpected failure, degrading gracefully", e);
-      toast("Some items could not be processed.");
-    } finally {
-      setPhase("done");
-      onDone();
-    }
-  };
-
-  const handleBack = () => {
-    if (!onBack) return;
-    if (phase === "score") { setConfirmCancel(true); return; }
-    onBack();
-  };
-
   useEffect(() => {
     if (startedRef.current) return;
     startedRef.current = true;
     if (!colour || !kibbe || !image) {
-      const t = setTimeout(onDone, 1200);
+      const t = setTimeout(onAddToWardrobe, 1200);
       return () => clearTimeout(t);
     }
     runDetection();
@@ -5966,27 +5919,25 @@ function Screen14({
 
   if (phase === "review") {
     return (
-      <>
-        <ItemReviewScreen
-          headline={`We found ${items.length} item${items.length === 1 ? "" : "s"}`}
-          subtext="Does that look right?"
-          items={items}
-          setItems={setItems}
-          primaryCTA="Yes, continue"
-          secondaryCTA="I can see more"
-          onPrimary={runScoring}
-          onSecondary={() => setPhase("manual")}
-          userKibbeType={kibbe?.type}
-          onBack={handleBack}
-        />
-      </>
+      <ItemReviewScreen
+        headline={`We found ${items.length} item${items.length === 1 ? "" : "s"}`}
+        subtext="Remove anything you don't want to add."
+        items={items}
+        setItems={setItems}
+        primaryCTA="Add these to my wardrobe →"
+        secondaryCTA="I can see more"
+        onPrimary={onAddToWardrobe}
+        onSecondary={() => setPhase("manual")}
+        userKibbeType={kibbe?.type}
+        onBack={onBack}
+      />
     );
   }
 
   if (phase === "manual") {
     return (
       <div className="screen dark">
-        {onBack && <BackBar onBack={handleBack} dark />}
+        {onBack && <BackBar onBack={onBack} dark />}
         <div className="eyebrow">Recount</div>
         <h1 className="h1">How many items are in the photo?</h1>
         <input
@@ -6011,31 +5962,13 @@ function Screen14({
     );
   }
 
-  // Loading phases — use unified LoadingScreen
-  const totalDetected = items.length || 0;
-  const scoredCount = items.filter((i) => i.scored).length;
+  // Detect phase — loading
   const steps: LoadingStep[] = [
-    { label: "Detecting items in photo", status: phase === "detect" ? "active" : "done" },
-    { label: "Cropping each item", status: phase === "detect" ? "pending" : "done" },
-    { label: `Scoring palette & Kibbe fit${totalDetected ? ` (${scoredCount}/${totalDetected})` : ""}`, status: phase === "score" ? "active" : phase === "done" ? "done" : "pending" },
-    { label: "Saving to wardrobe", status: phase === "done" ? "active" : "pending" },
+    { label: "Detecting items in photo", status: "active" },
+    { label: "Cropping each item", status: "pending" },
   ];
   return (
-    <>
-      <LoadingScreen eyebrow="DETECTING ITEMS" title="Detecting & scoring your wardrobe" steps={steps} onBack={onBack ? handleBack : undefined} />
-      {confirmCancel && (
-        <div role="dialog" aria-modal="true" style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", zIndex: 10001, display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>
-          <div style={{ background: "#1a1a1a", padding: 20, maxWidth: 360, width: "100%", border: "1px solid #333" }}>
-            <div style={{ fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 16, color: "#F0F0EB" }}>Cancel upload?</div>
-            <div style={{ fontFamily: "var(--font-main)", fontSize: 13, color: "#aaa", marginTop: 8 }}>Items detected so far will be lost.</div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 18 }}>
-              <button onClick={() => { setConfirmCancel(false); onBack?.(); }} style={{ padding: "14px 16px", background: "#C8E600", color: "#0D0D0D", fontWeight: 700, fontSize: 12, letterSpacing: "0.08em", textTransform: "uppercase", border: 0 }}>Yes, cancel</button>
-              <button onClick={() => setConfirmCancel(false)} style={{ padding: "14px 16px", background: "transparent", color: "#F0F0EB", border: "1px solid #333", fontSize: 12, letterSpacing: "0.08em", textTransform: "uppercase" }}>Keep going</button>
-            </div>
-          </div>
-        </div>
-      )}
-    </>
+    <LoadingScreen eyebrow="DETECTING ITEMS" title="Detecting items in your photo" steps={steps} onBack={onBack} />
   );
 }
 
