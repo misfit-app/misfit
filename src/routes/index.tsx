@@ -6702,7 +6702,22 @@ function OutfitsSwipe({ outfits, wardrobe, onSave, onShowMore }: {
     el.scrollTo({ left: i * el.clientWidth, behavior: "smooth" });
   };
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 10, paddingBottom: 12 }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 0, paddingBottom: 12 }}>
+      {/* Pagination dots */}
+      <div style={{ display: "flex", justifyContent: "center", gap: 8, marginBottom: 14 }}>
+        {outfits.map((_, i) => (
+          <button
+            key={i}
+            onClick={() => goTo(i)}
+            aria-label={`Outfit ${i + 1}`}
+            style={{
+              width: 8, height: 8, borderRadius: "50%",
+              background: i === index ? "#C8E600" : "#C8C8C0",
+              border: 0, cursor: "pointer", padding: 0, transition: "background 160ms ease",
+            }}
+          />
+        ))}
+      </div>
       <div
         ref={scrollRef}
         onScroll={handleScroll}
@@ -6721,37 +6736,28 @@ function OutfitsSwipe({ outfits, wardrobe, onSave, onShowMore }: {
           </div>
         ))}
       </div>
-      {/* Pagination + CTA */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 4px" }}>
-        <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-          {outfits.map((_, i) => (
-            <button
-              key={i}
-              onClick={() => goTo(i)}
-              aria-label={`Outfit ${i + 1}`}
-              style={{
-                width: i === index ? 18 : 6, height: 6, borderRadius: 3,
-                background: i === index ? "#0D0D0D" : "#C8C8C0",
-                border: 0, cursor: "pointer", padding: 0, transition: "width 160ms ease",
-              }}
-            />
-          ))}
-          <span style={{ marginLeft: 8, fontFamily: "var(--font-mono)", fontSize: 10, letterSpacing: "0.1em", color: "#666" }}>
-            {index + 1} / {outfits.length}
-          </span>
-        </div>
-        <button
-          onClick={onShowMore}
-          style={{
-            background: "transparent", border: "1px solid #0D0D0D",
-            fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 10, color: "#0D0D0D",
-            letterSpacing: "0.08em", textTransform: "uppercase", padding: "8px 12px",
-            cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 6,
-          }}
-        >
-          <i className="ti ti-refresh" style={{ fontSize: 12 }} /> Show me something else
-        </button>
-      </div>
+      {/* CTA */}
+      <button
+        onClick={onShowMore}
+        style={{
+          background: "#C8E600",
+          border: "1px solid #0D0D0D",
+          fontFamily: '"Space Grotesk", sans-serif',
+          fontWeight: 700,
+          fontSize: 11,
+          color: "#0D0D0D",
+          letterSpacing: "0.08em",
+          textTransform: "uppercase",
+          padding: "14px 20px",
+          cursor: "pointer",
+          display: "block",
+          width: "100%",
+          textAlign: "center",
+          marginTop: 14,
+        }}
+      >
+        SHOW ME SOMETHING ELSE
+      </button>
     </div>
   );
 }
