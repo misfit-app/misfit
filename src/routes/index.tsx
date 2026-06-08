@@ -6210,7 +6210,7 @@ function BottomNav({
 }) {
   const tabs: { k: "wardrobe" | "outfits" | "results" | "profile"; i: string; l: string; lockable: boolean; soonBadge?: "soon" | "locked" }[] = [
     { k: "wardrobe", i: "ti-hanger", l: "Wardrobe", lockable: false },
-    { k: "outfits", i: "ti-shirt-sport", l: "Outfits", lockable: true, soonBadge: "soon" },
+    { k: "outfits", i: "ti-shirt-sport", l: "Outfits", lockable: true, soonBadge: "locked" },
     { k: "results", i: "ti-sparkles", l: "Results", lockable: true, soonBadge: "locked" },
     { k: "profile", i: "ti-user", l: "Profile", lockable: false },
   ];
