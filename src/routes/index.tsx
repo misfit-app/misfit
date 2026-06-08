@@ -1676,11 +1676,23 @@ Return ONLY valid JSON:
           colour={colour}
           kibbe={kibbe}
           outfits={outfits}
+          savedOutfits={savedOutfits}
           status={outfitStatus}
           error={outfitError}
-          onGenerate={() => { void runOutfitGeneration(); }}
-          onRegenerate={() => { setOutfits(null); void runOutfitGeneration(); }}
-          onSave={(id) => setOutfits((prev) => prev ? prev.map((o) => o.id === id ? { ...o, saved: true } : o) : prev)}
+          direction={outfitDirection}
+          onDirectionChange={setOutfitDirection}
+          onGenerate={(dir) => { setOutfitDirection(dir); previousAnchorIdsRef.current = []; previousSuggestionNamesRef.current = []; void runOutfitGeneration(dir); }}
+          onRegenerate={() => { setOutfits(null); void runOutfitGeneration(outfitDirection); }}
+          onSave={(id) => {
+            setOutfits((prev) => {
+              if (!prev) return prev;
+              const target = prev.find((o) => o.id === id);
+              if (target && !target.saved) {
+                setSavedOutfits((s) => s.find((x) => x.id === id) ? s : [...s, { ...target, saved: true }]);
+              }
+              return prev.map((o) => o.id === id ? { ...o, saved: true } : o);
+            });
+          }}
           onAddItems={() => { setNavTab("wardrobe"); goto(wardrobe.length === 0 ? "11" : "16"); }}
         />
       );
