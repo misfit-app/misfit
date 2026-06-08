@@ -1304,14 +1304,27 @@ function App() {
 
   // Outfit generation
   const outfitRunIdRef = useRef(0);
-  const runOutfitGeneration = async () => {
+  const runOutfitGeneration = async (direction: OutfitDirection = outfitDirection) => {
     if (wardrobe.length === 0) return;
     const runId = ++outfitRunIdRef.current;
     setOutfitStatus("loading");
     setOutfitError(null);
     try {
-      const items = [...wardrobe].sort((a, b) => (b.paletteScore || 0) - (a.paletteScore || 0));
-      const wardrobeForPrompt = items.map((it) => ({
+      // Anchor on LOWEST-scoring items. Rotate if previous anchors were used.
+      const sortedAsc = [...wardrobe].sort((a, b) => (a.paletteScore || 0) - (b.paletteScore || 0));
+      const prevAnchors = new Set(previousAnchorIdsRef.current);
+      const rotated = [
+        ...sortedAsc.filter((it) => !prevAnchors.has(it.id)),
+        ...sortedAsc.filter((it) => prevAnchors.has(it.id)),
+      ];
+      const anchors = rotated.slice(0, 2);
+      if (anchors.length === 0) {
+        setOutfitError("Need at least one wardrobe item to anchor an outfit.");
+        setOutfitStatus("error");
+        return;
+      }
+
+      const wardrobeForPrompt = wardrobe.map((it) => ({
         id: it.id,
         category: it.category,
         garmentType: it.garmentType || it.category,
@@ -1319,33 +1332,91 @@ function App() {
         paletteScore: it.paletteScore,
         kibbeMatch: it.kibbeMatch,
       }));
-      const system = `You are a personal stylist. Build complete outfit recommendations from a user's wardrobe items. Respect their colour season and Kibbe body type. Use highest-scoring wardrobe items as anchors and suggest 1-3 complementary pieces (not in the wardrobe) to complete each outfit. Outfits must feel realistic and wearable, and never duplicate each other. Return ONLY valid JSON with shape:\n{"outfits":[{"wardrobeItemIds":[string,...],"suggestions":[{"name":"string","category":"string","prompt":"string"}],"score":number,"rationale":"string"}]}\nThe "prompt" field is a vivid product-photo description used to generate an image: colour, garment type, fabric, cut, length, details. Score is 0-100 reflecting fit with colour season + Kibbe + wardrobe cohesion.`;
+      const anchorsForPrompt = anchors.map((it) => ({
+        id: it.id,
+        name: `${it.colour} ${it.garmentType || it.category}`.trim(),
+        garmentType: it.garmentType || it.category,
+        colour: it.colour,
+        paletteScore: it.paletteScore,
+      }));
+
+      const system = `You are a personal stylist for Misfit. Your job is to prove that low-scoring wardrobe pieces can work when styled intentionally. Build outfits ANCHORED on the user's lowest-scoring wardrobe items — never around their best pieces. Each outfit must support the difficult anchor with better colour, texture, silhouette and trend choices that respect the user's colour season and Kibbe type.
+
+Rules:
+1. Anchor each outfit on EXACTLY ONE provided anchor item (one outfit per anchor).
+2. Classify the anchor's weather/season category: "cold" (chunky knits, wool coats, heavy boots, turtlenecks), "mild" (blazers, cardigans, light knits, jeans, trench), or "warm" (linen, sandals, shorts, strapless, lightweight).
+3. ALL suggested pieces must match the anchor's weather category. Never pair sandals with heavy knitwear, or shearling/wool with hot-weather pieces.
+4. Suggestions must feel current for 2025/2026 fashion. Draw from: utility dressing, sporty silhouettes, relaxed tailoring, scarf details, boho touches, lace trims, colour blocking, fluid dresses, Bermuda shorts, layered necklaces, textured accessories, modern flats, summer boots (warm), creative layering / shearling / corduroy / leopard print (cold).
+5. Respect the selected outfit direction.
+6. Each suggestion: short profileReason (why it supports the anchor for the user's season + Kibbe), seasonReason (why it fits the weather category), trendReason (which 2025/26 trend it taps).
+7. The "imagePrompt" must produce a clean product-style image on a neutral background, consistent with Misfit's minimal visual style: garment only, soft natural light, no model, no props, off-white background.
+8. Outfits must never duplicate each other. Avoid any suggested item names listed in "avoidSuggestedNames".
+
+Return ONLY valid JSON:
+{"outfits":[{"direction":"${direction}","anchorItem":{"id":"<wardrobe id>","name":"","score":0,"weatherCategory":"cold|mild|warm"},"suggestedItems":[{"name":"","category":"","seasonReason":"","trendReason":"","profileReason":"","imagePrompt":""}],"outfitScore":0,"explanation":""}]}`;
+
       const user = JSON.stringify({
         colourSeason: colour?.season || "unknown",
         palette: colour?.palette || [],
         kibbeType: kibbe?.type || "unknown",
         wardrobe: wardrobeForPrompt,
-        request: "Build exactly 2 distinct outfits.",
+        anchorItems: anchorsForPrompt,
+        direction,
+        trendEra: "2025/2026 fashion",
+        avoidSuggestedNames: previousSuggestionNamesRef.current.slice(-20),
+        request: `Build exactly ${anchors.length} distinct outfits — one per anchor item. Each outfit must use its assigned anchor as the ANCHOR PIECE and add 2-3 suggested pieces that complete the look.`,
       });
-      const data = await callClaude<{ outfits: Array<{ wardrobeItemIds: string[]; suggestions: Array<{ name: string; category: string; prompt: string }>; score: number; rationale?: string }> }>({ system, user });
+
+      type RawOutfit = {
+        direction?: string;
+        anchorItem?: { id?: string; name?: string; score?: number; weatherCategory?: string };
+        suggestedItems?: Array<{ name?: string; category?: string; seasonReason?: string; trendReason?: string; profileReason?: string; imagePrompt?: string }>;
+        outfitScore?: number;
+        explanation?: string;
+      };
+      const data = await callClaude<{ outfits: RawOutfit[] }>({ system, user });
       if (runId !== outfitRunIdRef.current) return;
+
       const validIds = new Set(wardrobe.map((w) => w.id));
-      const parsed: Outfit[] = (data.outfits || []).slice(0, 2).map((o, idx) => ({
-        id: `outfit-${Date.now()}-${idx}`,
-        wardrobeItemIds: (o.wardrobeItemIds || []).filter((id) => validIds.has(id)),
-        suggestions: (o.suggestions || []).slice(0, 4).map((s, si) => ({
-          id: `sug-${Date.now()}-${idx}-${si}`,
-          name: s.name,
-          category: s.category,
-          prompt: s.prompt,
-          rendering: true,
-        })),
-        score: Math.max(0, Math.min(100, Math.round(Number(o.score) || 0))),
-        rationale: o.rationale,
-      }));
+      const parsed: Outfit[] = (data.outfits || []).slice(0, 2).map((o, idx) => {
+        const anchorId = (o.anchorItem?.id && validIds.has(o.anchorItem.id)) ? o.anchorItem!.id! : anchors[idx]?.id || anchors[0].id;
+        const anchorItem = wardrobe.find((w) => w.id === anchorId) || anchors[0];
+        const weather = (["cold", "mild", "warm"] as const).includes(o.anchorItem?.weatherCategory as WeatherCategory)
+          ? (o.anchorItem!.weatherCategory as WeatherCategory)
+          : "mild";
+        return {
+          id: `outfit-${Date.now()}-${idx}`,
+          direction: (o.direction as OutfitDirection) || direction,
+          anchorItemId: anchorId,
+          anchorName: o.anchorItem?.name || `${anchorItem.colour} ${anchorItem.garmentType || anchorItem.category}`.trim(),
+          anchorScore: anchorItem.paletteScore || 0,
+          weatherCategory: weather,
+          suggestions: (o.suggestedItems || []).slice(0, 4).map((s, si) => ({
+            id: `sug-${Date.now()}-${idx}-${si}`,
+            name: s.name || "Item",
+            category: s.category || "",
+            prompt: s.imagePrompt || s.name || "",
+            seasonReason: s.seasonReason,
+            trendReason: s.trendReason,
+            profileReason: s.profileReason,
+            reason: s.profileReason || s.seasonReason || s.trendReason,
+            rendering: true,
+          })),
+          score: Math.max(0, Math.min(100, Math.round(Number(o.outfitScore) || 0))),
+          explanation: o.explanation,
+        };
+      });
+
+      // Track for repetition-avoidance on next regenerate
+      previousAnchorIdsRef.current = [...new Set([...previousAnchorIdsRef.current, ...parsed.map((p) => p.anchorItemId)])].slice(-6);
+      previousSuggestionNamesRef.current = [
+        ...previousSuggestionNamesRef.current,
+        ...parsed.flatMap((p) => p.suggestions.map((s) => s.name)),
+      ].slice(-40);
+
       setOutfits(parsed);
       setOutfitStatus("ready");
-      // Fire image generation per suggestion
+
       parsed.forEach((outfit) => {
         outfit.suggestions.forEach((sug) => {
           void fetch("/api/generate-product-image", {
