@@ -638,6 +638,7 @@ function App() {
   const [outfitError, setOutfitError] = useState<string | null>(null);
   const [outfitDirection, setOutfitDirection] = useState<OutfitDirection>("Everyday");
   const [savedOutfits, setSavedOutfits] = useState<Outfit[]>([]);
+  const [generatedDirections, setGeneratedDirections] = useState<OutfitDirection[]>([]);
   const previousSuggestionNamesRef = useRef<string[]>([]);
   const previousAnchorIdsRef = useRef<string[]>([]);
 
