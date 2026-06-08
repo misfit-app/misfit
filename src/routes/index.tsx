@@ -6689,11 +6689,12 @@ function OutfitCard({ outfit, wardrobe, onSave }: { outfit: Outfit; wardrobe: Wa
     </div>
   );
 }
-function OutfitsSwipe({ outfits, wardrobe, onSave, onShowMore }: {
+function OutfitsSwipe({ outfits, wardrobe, onSave, onShowMore, allExplored }: {
   outfits: Outfit[];
   wardrobe: WardrobeItem[];
   onSave: (id: string) => void;
   onShowMore: () => void;
+  allExplored: boolean;
 }) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const [index, setIndex] = useState(0);
