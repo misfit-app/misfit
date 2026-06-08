@@ -5749,7 +5749,7 @@ function Screen12Single({
   const onPick = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     if (!f) return;
-    setImg(await fileToBase64(f));
+    setImg(await fileToBase64Original(f));
   };
 
   const onConfirm = () => {
