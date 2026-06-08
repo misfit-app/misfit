@@ -1678,7 +1678,6 @@ function App() {
             else if (t === "results") goto("results");
             else if (t === "profile") goto("17");
             else if (t === "outfits") goto("outfits");
-            }
           }}
         />
       )}
