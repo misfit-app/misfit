@@ -87,11 +87,18 @@ type Screen =
   | "results"
   | "meaning";
 
+type OutfitDirection = "Everyday" | "Polished" | "Weekend" | "Going out";
+type WeatherCategory = "cold" | "mild" | "warm";
+
 type OutfitSuggestion = {
   id: string;
   name: string;
   category: string;
   prompt: string;
+  seasonReason?: string;
+  trendReason?: string;
+  profileReason?: string;
+  reason?: string;
   imageDataUrl?: string;
   rendering?: boolean;
   failed?: boolean;
@@ -99,10 +106,14 @@ type OutfitSuggestion = {
 
 type Outfit = {
   id: string;
-  wardrobeItemIds: string[];
+  direction: OutfitDirection;
+  anchorItemId: string;
+  anchorName: string;
+  anchorScore: number;
+  weatherCategory: WeatherCategory;
   suggestions: OutfitSuggestion[];
   score: number;
-  rationale?: string;
+  explanation?: string;
   saved?: boolean;
 };
 
@@ -620,6 +631,10 @@ function App() {
   const [outfits, setOutfits] = useState<Outfit[] | null>(null);
   const [outfitStatus, setOutfitStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
   const [outfitError, setOutfitError] = useState<string | null>(null);
+  const [outfitDirection, setOutfitDirection] = useState<OutfitDirection>("Everyday");
+  const [savedOutfits, setSavedOutfits] = useState<Outfit[]>([]);
+  const previousSuggestionNamesRef = useRef<string[]>([]);
+  const previousAnchorIdsRef = useRef<string[]>([]);
 
   // Outfit detection (background, from full-body Kibbe photo)
   const [detectedItems, setDetectedItems] = useState<WardrobeItem[]>([]);
@@ -1289,14 +1304,27 @@ function App() {
 
   // Outfit generation
   const outfitRunIdRef = useRef(0);
-  const runOutfitGeneration = async () => {
+  const runOutfitGeneration = async (direction: OutfitDirection = outfitDirection) => {
     if (wardrobe.length === 0) return;
     const runId = ++outfitRunIdRef.current;
     setOutfitStatus("loading");
     setOutfitError(null);
     try {
-      const items = [...wardrobe].sort((a, b) => (b.paletteScore || 0) - (a.paletteScore || 0));
-      const wardrobeForPrompt = items.map((it) => ({
+      // Anchor on LOWEST-scoring items. Rotate if previous anchors were used.
+      const sortedAsc = [...wardrobe].sort((a, b) => (a.paletteScore || 0) - (b.paletteScore || 0));
+      const prevAnchors = new Set(previousAnchorIdsRef.current);
+      const rotated = [
+        ...sortedAsc.filter((it) => !prevAnchors.has(it.id)),
+        ...sortedAsc.filter((it) => prevAnchors.has(it.id)),
+      ];
+      const anchors = rotated.slice(0, 2);
+      if (anchors.length === 0) {
+        setOutfitError("Need at least one wardrobe item to anchor an outfit.");
+        setOutfitStatus("error");
+        return;
+      }
+
+      const wardrobeForPrompt = wardrobe.map((it) => ({
         id: it.id,
         category: it.category,
         garmentType: it.garmentType || it.category,
@@ -1304,33 +1332,91 @@ function App() {
         paletteScore: it.paletteScore,
         kibbeMatch: it.kibbeMatch,
       }));
-      const system = `You are a personal stylist. Build complete outfit recommendations from a user's wardrobe items. Respect their colour season and Kibbe body type. Use highest-scoring wardrobe items as anchors and suggest 1-3 complementary pieces (not in the wardrobe) to complete each outfit. Outfits must feel realistic and wearable, and never duplicate each other. Return ONLY valid JSON with shape:\n{"outfits":[{"wardrobeItemIds":[string,...],"suggestions":[{"name":"string","category":"string","prompt":"string"}],"score":number,"rationale":"string"}]}\nThe "prompt" field is a vivid product-photo description used to generate an image: colour, garment type, fabric, cut, length, details. Score is 0-100 reflecting fit with colour season + Kibbe + wardrobe cohesion.`;
+      const anchorsForPrompt = anchors.map((it) => ({
+        id: it.id,
+        name: `${it.colour} ${it.garmentType || it.category}`.trim(),
+        garmentType: it.garmentType || it.category,
+        colour: it.colour,
+        paletteScore: it.paletteScore,
+      }));
+
+      const system = `You are a personal stylist for Misfit. Your job is to prove that low-scoring wardrobe pieces can work when styled intentionally. Build outfits ANCHORED on the user's lowest-scoring wardrobe items — never around their best pieces. Each outfit must support the difficult anchor with better colour, texture, silhouette and trend choices that respect the user's colour season and Kibbe type.
+
+Rules:
+1. Anchor each outfit on EXACTLY ONE provided anchor item (one outfit per anchor).
+2. Classify the anchor's weather/season category: "cold" (chunky knits, wool coats, heavy boots, turtlenecks), "mild" (blazers, cardigans, light knits, jeans, trench), or "warm" (linen, sandals, shorts, strapless, lightweight).
+3. ALL suggested pieces must match the anchor's weather category. Never pair sandals with heavy knitwear, or shearling/wool with hot-weather pieces.
+4. Suggestions must feel current for 2025/2026 fashion. Draw from: utility dressing, sporty silhouettes, relaxed tailoring, scarf details, boho touches, lace trims, colour blocking, fluid dresses, Bermuda shorts, layered necklaces, textured accessories, modern flats, summer boots (warm), creative layering / shearling / corduroy / leopard print (cold).
+5. Respect the selected outfit direction.
+6. Each suggestion: short profileReason (why it supports the anchor for the user's season + Kibbe), seasonReason (why it fits the weather category), trendReason (which 2025/26 trend it taps).
+7. The "imagePrompt" must produce a clean product-style image on a neutral background, consistent with Misfit's minimal visual style: garment only, soft natural light, no model, no props, off-white background.
+8. Outfits must never duplicate each other. Avoid any suggested item names listed in "avoidSuggestedNames".
+
+Return ONLY valid JSON:
+{"outfits":[{"direction":"${direction}","anchorItem":{"id":"<wardrobe id>","name":"","score":0,"weatherCategory":"cold|mild|warm"},"suggestedItems":[{"name":"","category":"","seasonReason":"","trendReason":"","profileReason":"","imagePrompt":""}],"outfitScore":0,"explanation":""}]}`;
+
       const user = JSON.stringify({
         colourSeason: colour?.season || "unknown",
         palette: colour?.palette || [],
         kibbeType: kibbe?.type || "unknown",
         wardrobe: wardrobeForPrompt,
-        request: "Build exactly 2 distinct outfits.",
+        anchorItems: anchorsForPrompt,
+        direction,
+        trendEra: "2025/2026 fashion",
+        avoidSuggestedNames: previousSuggestionNamesRef.current.slice(-20),
+        request: `Build exactly ${anchors.length} distinct outfits — one per anchor item. Each outfit must use its assigned anchor as the ANCHOR PIECE and add 2-3 suggested pieces that complete the look.`,
       });
-      const data = await callClaude<{ outfits: Array<{ wardrobeItemIds: string[]; suggestions: Array<{ name: string; category: string; prompt: string }>; score: number; rationale?: string }> }>({ system, user });
+
+      type RawOutfit = {
+        direction?: string;
+        anchorItem?: { id?: string; name?: string; score?: number; weatherCategory?: string };
+        suggestedItems?: Array<{ name?: string; category?: string; seasonReason?: string; trendReason?: string; profileReason?: string; imagePrompt?: string }>;
+        outfitScore?: number;
+        explanation?: string;
+      };
+      const data = await callClaude<{ outfits: RawOutfit[] }>({ system, user });
       if (runId !== outfitRunIdRef.current) return;
+
       const validIds = new Set(wardrobe.map((w) => w.id));
-      const parsed: Outfit[] = (data.outfits || []).slice(0, 2).map((o, idx) => ({
-        id: `outfit-${Date.now()}-${idx}`,
-        wardrobeItemIds: (o.wardrobeItemIds || []).filter((id) => validIds.has(id)),
-        suggestions: (o.suggestions || []).slice(0, 4).map((s, si) => ({
-          id: `sug-${Date.now()}-${idx}-${si}`,
-          name: s.name,
-          category: s.category,
-          prompt: s.prompt,
-          rendering: true,
-        })),
-        score: Math.max(0, Math.min(100, Math.round(Number(o.score) || 0))),
-        rationale: o.rationale,
-      }));
+      const parsed: Outfit[] = (data.outfits || []).slice(0, 2).map((o, idx) => {
+        const anchorId = (o.anchorItem?.id && validIds.has(o.anchorItem.id)) ? o.anchorItem!.id! : anchors[idx]?.id || anchors[0].id;
+        const anchorItem = wardrobe.find((w) => w.id === anchorId) || anchors[0];
+        const weather = (["cold", "mild", "warm"] as const).includes(o.anchorItem?.weatherCategory as WeatherCategory)
+          ? (o.anchorItem!.weatherCategory as WeatherCategory)
+          : "mild";
+        return {
+          id: `outfit-${Date.now()}-${idx}`,
+          direction: (o.direction as OutfitDirection) || direction,
+          anchorItemId: anchorId,
+          anchorName: o.anchorItem?.name || `${anchorItem.colour} ${anchorItem.garmentType || anchorItem.category}`.trim(),
+          anchorScore: anchorItem.paletteScore || 0,
+          weatherCategory: weather,
+          suggestions: (o.suggestedItems || []).slice(0, 4).map((s, si) => ({
+            id: `sug-${Date.now()}-${idx}-${si}`,
+            name: s.name || "Item",
+            category: s.category || "",
+            prompt: s.imagePrompt || s.name || "",
+            seasonReason: s.seasonReason,
+            trendReason: s.trendReason,
+            profileReason: s.profileReason,
+            reason: s.profileReason || s.seasonReason || s.trendReason,
+            rendering: true,
+          })),
+          score: Math.max(0, Math.min(100, Math.round(Number(o.outfitScore) || 0))),
+          explanation: o.explanation,
+        };
+      });
+
+      // Track for repetition-avoidance on next regenerate
+      previousAnchorIdsRef.current = [...new Set([...previousAnchorIdsRef.current, ...parsed.map((p) => p.anchorItemId)])].slice(-6);
+      previousSuggestionNamesRef.current = [
+        ...previousSuggestionNamesRef.current,
+        ...parsed.flatMap((p) => p.suggestions.map((s) => s.name)),
+      ].slice(-40);
+
       setOutfits(parsed);
       setOutfitStatus("ready");
-      // Fire image generation per suggestion
+
       parsed.forEach((outfit) => {
         outfit.suggestions.forEach((sug) => {
           void fetch("/api/generate-product-image", {
@@ -1590,11 +1676,23 @@ function App() {
           colour={colour}
           kibbe={kibbe}
           outfits={outfits}
+          savedOutfits={savedOutfits}
           status={outfitStatus}
           error={outfitError}
-          onGenerate={() => { void runOutfitGeneration(); }}
-          onRegenerate={() => { setOutfits(null); void runOutfitGeneration(); }}
-          onSave={(id) => setOutfits((prev) => prev ? prev.map((o) => o.id === id ? { ...o, saved: true } : o) : prev)}
+          direction={outfitDirection}
+          onDirectionChange={setOutfitDirection}
+          onGenerate={(dir) => { setOutfitDirection(dir); previousAnchorIdsRef.current = []; previousSuggestionNamesRef.current = []; void runOutfitGeneration(dir); }}
+          onRegenerate={() => { setOutfits(null); void runOutfitGeneration(outfitDirection); }}
+          onSave={(id) => {
+            setOutfits((prev) => {
+              if (!prev) return prev;
+              const target = prev.find((o) => o.id === id);
+              if (target && !target.saved) {
+                setSavedOutfits((s) => s.find((x) => x.id === id) ? s : [...s, { ...target, saved: true }]);
+              }
+              return prev.map((o) => o.id === id ? { ...o, saved: true } : o);
+            });
+          }}
           onAddItems={() => { setNavTab("wardrobe"); goto(wardrobe.length === 0 ? "11" : "16"); }}
         />
       );
@@ -6422,24 +6520,162 @@ function EmailCaptureSheet({ onClose }: { onClose: () => void }) {
 }
 
 // ──────────────────────────────────────────────────────────────────────────
+const DIRECTIONS: OutfitDirection[] = ["Everyday", "Polished", "Weekend", "Going out"];
+
+function DirectionChips({ value, onChange }: { value: OutfitDirection; onChange: (d: OutfitDirection) => void }) {
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 16 }}>
+      {DIRECTIONS.map((d) => {
+        const active = d === value;
+        return (
+          <button
+            key={d}
+            onClick={() => onChange(d)}
+            style={{
+              background: active ? "#C8E600" : "transparent",
+              color: active ? "#0D0D0D" : "#F0F0EB",
+              border: active ? "1px solid #C8E600" : "1px solid #555",
+              fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 11,
+              letterSpacing: "0.08em", textTransform: "uppercase",
+              padding: "8px 12px", cursor: "pointer",
+            }}
+          >
+            {d}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function OutfitCard({ outfit, wardrobe, onSave }: { outfit: Outfit; wardrobe: WardrobeItem[]; onSave?: (id: string) => void }) {
+  const anchor = wardrobe.find((w) => w.id === outfit.anchorItemId);
+  return (
+    <div style={{ background: "#FFFFFF", display: "flex", flexDirection: "column", border: "1px solid #E8E8E2" }}>
+      <div style={{ padding: "12px 14px", borderBottom: "1px solid #E8E8E2", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <span style={{
+          background: "#0D0D0D", color: "#C8E600", fontFamily: "var(--font-mono)",
+          fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", padding: "4px 8px",
+        }}>{outfit.direction}</span>
+        <span style={{ fontFamily: "var(--font-mono)", fontSize: 9, letterSpacing: "0.1em", textTransform: "uppercase", color: "#666" }}>
+          {outfit.weatherCategory} weather
+        </span>
+      </div>
+
+      <div style={{ padding: 14, borderBottom: "1px solid #E8E8E2", background: "#F0F0EB" }}>
+        <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, letterSpacing: "0.14em", textTransform: "uppercase", color: "#0D0D0D", marginBottom: 2 }}>
+          Anchor piece
+        </div>
+        <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, letterSpacing: "0.06em", color: "#888", marginBottom: 10 }}>
+          lowest-scoring wardrobe item
+        </div>
+        <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+          <div style={{ width: 72, height: 72, background: "#FFFFFF", border: "1px solid #E8E8E2", overflow: "hidden", flexShrink: 0 }}>
+            {anchor?.thumb ? (
+              <img src={anchor.thumb} alt={outfit.anchorName} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+            ) : (
+              <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                <i className="ti ti-shirt" style={{ fontSize: 20, color: "#999" }} />
+              </div>
+            )}
+          </div>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 15, color: "#0D0D0D", marginBottom: 4 }}>
+              {outfit.anchorName}
+            </div>
+            <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "#666" }}>
+              Wardrobe score · {outfit.anchorScore}%
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style={{ padding: 14 }}>
+        <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, letterSpacing: "0.14em", textTransform: "uppercase", color: "#0D0D0D", marginBottom: 10 }}>
+          Suggested to complete the look
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          {outfit.suggestions.map((s) => (
+            <div key={s.id} style={{ display: "flex", gap: 10 }}>
+              <div style={{ width: 64, height: 64, background: "#F0F0EB", border: "1px solid #E8E8E2", overflow: "hidden", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                {s.rendering ? (
+                  <div style={{ width: 16, height: 16, border: "2px solid #0D0D0D", borderTopColor: "transparent", borderRadius: "50%", animation: "outfit-spin 0.9s linear infinite" }} />
+                ) : s.imageDataUrl ? (
+                  <img src={s.imageDataUrl} alt={s.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                ) : s.failed ? (
+                  <i className="ti ti-photo-off" style={{ fontSize: 16, color: "#999" }} />
+                ) : (
+                  <i className="ti ti-shirt" style={{ fontSize: 16, color: "#999" }} />
+                )}
+              </div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 13, color: "#0D0D0D", marginBottom: 3 }}>
+                  {s.name}
+                </div>
+                {s.reason && (
+                  <div style={{ fontFamily: '"Space Mono", monospace', fontSize: 11, lineHeight: 1.45, color: "#444" }}>
+                    {s.reason}
+                  </div>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {outfit.explanation && (
+        <div style={{ padding: "12px 14px", borderTop: "1px solid #E8E8E2", background: "#F7F7F2" }}>
+          <div style={{ fontFamily: '"Space Mono", monospace', fontSize: 11, lineHeight: 1.5, color: "#0D0D0D" }}>
+            {outfit.explanation}
+          </div>
+        </div>
+      )}
+
+      <div style={{ background: "#0D0D0D", color: "#F0F0EB", padding: "16px 18px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+        <div style={{ display: "flex", flexDirection: "column" }}>
+          <div style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 32, lineHeight: 1, color: "#C8E600" }}>{outfit.score}%</div>
+          <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, letterSpacing: "0.1em", textTransform: "uppercase", color: "#888", marginTop: 4 }}>Outfit score</div>
+        </div>
+        {onSave && (
+          <button
+            onClick={() => onSave(outfit.id)}
+            disabled={!!outfit.saved}
+            style={{
+              background: outfit.saved ? "#333" : "#C8E600", color: outfit.saved ? "#888" : "#0D0D0D", border: 0,
+              fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 12,
+              letterSpacing: "0.1em", textTransform: "uppercase",
+              padding: "12px 22px", cursor: outfit.saved ? "default" : "pointer",
+            }}
+          >
+            {outfit.saved ? "Saved ✓" : "Save"}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function ScreenOutfits({
-  wardrobe, colour, kibbe, outfits, status, error,
+  wardrobe, colour, kibbe, outfits, savedOutfits, status, error,
+  direction, onDirectionChange,
   onGenerate, onRegenerate, onSave, onAddItems,
 }: {
   wardrobe: WardrobeItem[];
   colour: ColourResult | null;
   kibbe: KibbeResult | null;
   outfits: Outfit[] | null;
+  savedOutfits: Outfit[];
   status: "idle" | "loading" | "ready" | "error";
   error: string | null;
-  onGenerate: () => void;
+  direction: OutfitDirection;
+  onDirectionChange: (d: OutfitDirection) => void;
+  onGenerate: (d: OutfitDirection) => void;
   onRegenerate: () => void;
   onSave: (id: string) => void;
   onAddItems: () => void;
 }) {
-  const [activeIdx, setActiveIdx] = useState(0);
+  const [tab, setTab] = useState<"generated" | "saved">("generated");
   const [savedToast, setSavedToast] = useState<string | null>(null);
-  useEffect(() => { setActiveIdx(0); }, [outfits?.length]);
   useEffect(() => {
     if (!savedToast) return;
     const t = setTimeout(() => setSavedToast(null), 2000);
@@ -6457,7 +6693,7 @@ function ScreenOutfits({
           </div>
           <h1 style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 28, lineHeight: 1.15, letterSpacing: "-0.02em", margin: "0 0 12px", color: "#0D0D0D" }}>No wardrobe,<br />no outfits.</h1>
           <p style={{ fontFamily: '"Space Mono", monospace', fontSize: 13, lineHeight: 1.55, color: "#0D0D0D", maxWidth: 280, margin: "0 0 28px" }}>
-            Add items to your wardrobe first. We'll build outfits from what you actually own.
+            Add items to your wardrobe first. We'll style your trickiest pieces from what you actually own.
           </p>
           <button
             onClick={onAddItems}
@@ -6475,16 +6711,64 @@ function ScreenOutfits({
     );
   }
 
-  // STATE 3 — generating
+  const SubTabs = (
+    <div style={{ display: "flex", gap: 0, marginTop: 14, marginBottom: 16, borderBottom: "1px solid #D8D8D2" }}>
+      {(["generated", "saved"] as const).map((t) => {
+        const active = tab === t;
+        return (
+          <button
+            key={t}
+            onClick={() => setTab(t)}
+            style={{
+              background: "transparent", border: 0,
+              fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 12,
+              letterSpacing: "0.1em", textTransform: "uppercase",
+              padding: "10px 16px", marginRight: 4, cursor: "pointer",
+              color: active ? "#0D0D0D" : "#888",
+              borderBottom: active ? "2px solid #0D0D0D" : "2px solid transparent",
+              marginBottom: -1,
+            }}
+          >
+            {t === "generated" ? "Generated" : `Saved${savedOutfits.length ? ` (${savedOutfits.length})` : ""}`}
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  // SAVED tab
+  if (tab === "saved") {
+    return (
+      <div className="screen has-nav" style={{ background: "#F0F0EB" }}>
+        <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, letterSpacing: "0.1em", textTransform: "uppercase", color: "#0D0D0D" }}>My outfits</div>
+        {SubTabs}
+        {savedOutfits.length === 0 ? (
+          <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", padding: "40px 20px" }}>
+            <h2 style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 22, margin: "0 0 10px", color: "#0D0D0D" }}>No saved outfits yet.</h2>
+            <p style={{ fontFamily: '"Space Mono", monospace', fontSize: 12, lineHeight: 1.55, color: "#444", maxWidth: 260 }}>
+              Save a look when one feels like you.
+            </p>
+          </div>
+        ) : (
+          <div style={{ display: "flex", flexDirection: "column", gap: 16, paddingBottom: 20 }}>
+            {savedOutfits.map((o) => <OutfitCard key={o.id} outfit={o} wardrobe={wardrobe} />)}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // GENERATED tab — loading
   if (status === "loading") {
     return (
       <div className="screen has-nav" style={{ background: "#F0F0EB", pointerEvents: "none" }}>
         <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, letterSpacing: "0.1em", textTransform: "uppercase", color: "#0D0D0D" }}>My outfits</div>
+        {SubTabs}
         <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", padding: "0 20px" }}>
           <div style={{ width: 36, height: 36, border: "3px solid #0D0D0D", borderTopColor: "transparent", borderRadius: "50%", animation: "outfit-spin 0.9s linear infinite", marginBottom: 24 }} />
-          <h2 style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 24, margin: "0 0 12px", color: "#0D0D0D" }}>Building your outfits…</h2>
+          <h2 style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 24, margin: "0 0 12px", color: "#0D0D0D" }}>Styling your trickiest pieces…</h2>
           <p style={{ fontFamily: '"Space Mono", monospace', fontSize: 13, lineHeight: 1.55, color: "#0D0D0D", maxWidth: 280 }}>
-            Picking your best pieces and finding what completes them.
+            Building looks around your lowest-scoring items.
           </p>
         </div>
         <style>{`@keyframes outfit-spin{to{transform:rotate(360deg)}}`}</style>
@@ -6492,128 +6776,71 @@ function ScreenOutfits({
     );
   }
 
-  // STATE 4 — outfits ready
+  // GENERATED tab — ready
   if (status === "ready" && outfits && outfits.length > 0) {
-    const active = outfits[Math.min(activeIdx, outfits.length - 1)];
     return (
       <div className="screen has-nav" style={{ background: "#F0F0EB" }}>
         <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, letterSpacing: "0.1em", textTransform: "uppercase", color: "#0D0D0D" }}>My outfits</div>
-        <div
-          style={{ marginTop: 16, overflowX: "auto", scrollSnapType: "x mandatory", display: "flex", gap: 12, scrollbarWidth: "none", marginLeft: -20, marginRight: -20, padding: "0 20px" }}
-          onScroll={(e) => {
-            const el = e.currentTarget;
-            const w = el.clientWidth;
-            const i = Math.round(el.scrollLeft / w);
-            if (i !== activeIdx) setActiveIdx(i);
-          }}
-        >
-          {outfits.map((outfit) => {
-            const wItems = outfit.wardrobeItemIds.map((id) => wardrobe.find((w) => w.id === id)).filter(Boolean) as WardrobeItem[];
-            return (
-              <div key={outfit.id} style={{ flex: "0 0 100%", scrollSnapAlign: "start", background: "#FFFFFF", display: "flex", flexDirection: "column" }}>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1, background: "#E8E8E2", padding: 1 }}>
-                  <div style={{ background: "#F0F0EB", padding: 10 }}>
-                    <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, letterSpacing: "0.1em", textTransform: "uppercase", color: "#0D0D0D", marginBottom: 8 }}>Your wardrobe</div>
-                    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                      {wItems.length === 0 && (
-                        <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "#666" }}>—</div>
-                      )}
-                      {wItems.map((it) => (
-                        <OutfitTile key={it.id} image={it.thumb} name={`${it.colour} ${it.category}`.trim()} loading={false} />
-                      ))}
-                    </div>
-                  </div>
-                  <div style={{ background: "#F0F0EB", padding: 10 }}>
-                    <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, letterSpacing: "0.1em", textTransform: "uppercase", color: "#0D0D0D", marginBottom: 8 }}>Suggested</div>
-                    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                      {outfit.suggestions.map((s) => (
-                        <OutfitTile key={s.id} image={s.imageDataUrl} name={s.name} loading={!!s.rendering} failed={!!s.failed} />
-                      ))}
-                    </div>
-                  </div>
-                </div>
-                <div style={{ background: "#0D0D0D", color: "#F0F0EB", padding: "16px 18px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-                  <div style={{ display: "flex", flexDirection: "column" }}>
-                    <div style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 36, lineHeight: 1, color: "#C8E600" }}>{outfit.score}%</div>
-                    <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, letterSpacing: "0.1em", textTransform: "uppercase", color: "#888", marginTop: 4 }}>Outfit score</div>
-                  </div>
-                  <button
-                    onClick={() => { onSave(outfit.id); setSavedToast(outfit.id); }}
-                    disabled={!!outfit.saved}
-                    style={{
-                      background: outfit.saved ? "#333" : "#C8E600", color: outfit.saved ? "#888" : "#0D0D0D", border: 0,
-                      fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 12,
-                      letterSpacing: "0.1em", textTransform: "uppercase",
-                      padding: "12px 22px", cursor: outfit.saved ? "default" : "pointer",
-                    }}
-                  >
-                    {outfit.saved ? "Saved ✓" : "Save"}
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-        <div style={{ display: "flex", justifyContent: "center", gap: 6, marginTop: 12 }}>
-          {outfits.map((_, i) => (
-            <div key={i} style={{ width: i === activeIdx ? 18 : 6, height: 6, background: i === activeIdx ? "#0D0D0D" : "#C8C8C2", transition: "width 0.2s" }} />
+        {SubTabs}
+        <div style={{ display: "flex", flexDirection: "column", gap: 16, paddingBottom: 12 }}>
+          {outfits.map((outfit) => (
+            <OutfitCard
+              key={outfit.id}
+              outfit={outfit}
+              wardrobe={wardrobe}
+              onSave={(id) => { onSave(id); setSavedToast(id); }}
+            />
           ))}
         </div>
         <button
           onClick={onRegenerate}
           style={{
-            marginTop: 18, alignSelf: "center", background: "transparent", border: "1px solid #0D0D0D",
+            marginTop: 8, marginBottom: 20, alignSelf: "center", background: "transparent", border: "1px solid #0D0D0D",
             fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 11, color: "#0D0D0D",
-            letterSpacing: "0.08em", textTransform: "uppercase", padding: "10px 18px",
+            letterSpacing: "0.08em", textTransform: "uppercase", padding: "12px 20px",
             cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 8,
           }}
         >
-          <i className="ti ti-refresh" style={{ fontSize: 13 }} /> Regenerate
+          <i className="ti ti-refresh" style={{ fontSize: 13 }} /> Show me something else
         </button>
         {savedToast && (
           <div role="status" style={{ position: "fixed", left: "50%", bottom: 100, transform: "translateX(-50%)", background: "#0D0D0D", color: "#C8E600", fontFamily: "var(--font-mono)", fontSize: 11, padding: "10px 14px", letterSpacing: "0.06em", zIndex: 50 }}>
-            ✓ Outfit saved
+            ✓ Saved to outfits
           </div>
         )}
+        <style>{`@keyframes outfit-spin{to{transform:rotate(360deg)}}`}</style>
       </div>
     );
   }
 
-  // STATE 2 — items exist, not generated yet (also covers error retry)
+  // STATE 2 — items exist, not generated yet
   return (
     <div className="screen has-nav" style={{ background: "#F0F0EB" }}>
       <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, letterSpacing: "0.1em", textTransform: "uppercase", color: "#0D0D0D" }}>My outfits</div>
-      <div style={{ marginTop: 20, background: "#0D0D0D", color: "#F0F0EB", padding: 24 }}>
+      {SubTabs}
+      <div style={{ background: "#0D0D0D", color: "#F0F0EB", padding: 24 }}>
         <span style={{
           display: "inline-block", background: "#C8E600", color: "#0D0D0D",
           fontFamily: "var(--font-mono)", fontSize: 10, letterSpacing: "0.1em",
           textTransform: "uppercase", padding: "3px 8px", marginBottom: 18,
         }}>Ready</span>
-        <h1 style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 24, lineHeight: 1.2, letterSpacing: "-0.01em", margin: "0 0 16px" }}>
-          We'll build 2 outfits from your highest-scoring pieces.
+        <h1 style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 24, lineHeight: 1.2, letterSpacing: "-0.01em", margin: "0 0 12px" }}>
+          We'll style your trickiest pieces.
         </h1>
-        <p style={{ fontFamily: '"Space Mono", monospace', fontSize: 12, lineHeight: 1.55, color: "#BFBFB9", margin: "0 0 22px" }}>
-          Suggestions are tailored to your colour season{colour ? ` (${colour.season})` : ""} and Kibbe type{kibbe ? ` (${kibbe.type})` : ""}.
+        <p style={{ fontFamily: '"Space Mono", monospace', fontSize: 12, lineHeight: 1.55, color: "#BFBFB9", margin: "0 0 18px" }}>
+          Your wardrobe isn't wrong — it just needs better context. We anchor each look on a lower-scoring piece and style around it for your colour season{colour ? ` (${colour.season})` : ""} and Kibbe type{kibbe ? ` (${kibbe.type})` : ""}.
         </p>
-        <ul style={{ listStyle: "none", padding: 0, margin: "0 0 28px", display: "flex", flexDirection: "column", gap: 10 }}>
-          {[
-            "uses your wardrobe items as anchors",
-            "suggests pieces to complete the look",
-            "scores the full outfit against your profile",
-          ].map((t, i) => (
-            <li key={i} style={{ fontFamily: '"Space Mono", monospace', fontSize: 12, color: "#F0F0EB", display: "flex", gap: 10, alignItems: "flex-start" }}>
-              <span style={{ display: "inline-block", width: 8, height: 8, background: "#C8E600", marginTop: 5, flexShrink: 0 }} />
-              <span>{t}</span>
-            </li>
-          ))}
-        </ul>
+        <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: "#888", marginBottom: 10 }}>
+          Outfit direction
+        </div>
+        <DirectionChips value={direction} onChange={onDirectionChange} />
         {error && (
           <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#ff8888", marginBottom: 14 }}>
             {error}
           </div>
         )}
         <button
-          onClick={onGenerate}
+          onClick={() => onGenerate(direction)}
           style={{
             width: "100%", background: "#C8E600", color: "#0D0D0D", border: 0,
             fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 13,
