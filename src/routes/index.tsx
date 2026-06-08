@@ -1344,20 +1344,19 @@ function App() {
         paletteScore: it.paletteScore,
       }));
 
-      const system = `You are a personal stylist for Misfit. Your job is to prove that low-scoring wardrobe pieces can work when styled intentionally. Build outfits ANCHORED on the user's lowest-scoring wardrobe items — never around their best pieces. Each outfit must support the difficult anchor with better colour, texture, silhouette and trend choices that respect the user's colour season and Kibbe type.
+      const system = `You are a personal stylist for Misfit, building Pinterest-worthy outfit inspiration. Your job is to make low-scoring wardrobe pieces feel desirable when styled with intention. Outfits must feel like saved Pinterest looks for 2025/2026, NOT runway costumes or styling-guide diagrams. The user will NOT see your reasoning — keep styling intelligence behind the scenes.
 
 Rules:
 1. Anchor each outfit on EXACTLY ONE provided anchor item (one outfit per anchor).
-2. Classify the anchor's weather/season category: "cold" (chunky knits, wool coats, heavy boots, turtlenecks), "mild" (blazers, cardigans, light knits, jeans, trench), or "warm" (linen, sandals, shorts, strapless, lightweight).
-3. ALL suggested pieces must match the anchor's weather category. Never pair sandals with heavy knitwear, or shearling/wool with hot-weather pieces.
-4. Suggestions must feel current for 2025/2026 fashion. Draw from: utility dressing, sporty silhouettes, relaxed tailoring, scarf details, boho touches, lace trims, colour blocking, fluid dresses, Bermuda shorts, layered necklaces, textured accessories, modern flats, summer boots (warm), creative layering / shearling / corduroy / leopard print (cold).
-5. Respect the selected outfit direction.
-6. Each suggestion: short profileReason (why it supports the anchor for the user's season + Kibbe), seasonReason (why it fits the weather category), trendReason (which 2025/26 trend it taps).
-7. The "imagePrompt" must produce a clean product-style image on a neutral background, consistent with Misfit's minimal visual style: garment only, soft natural light, no model, no props, off-white background.
-8. Outfits must never duplicate each other. Avoid any suggested item names listed in "avoidSuggestedNames".
+2. Classify the anchor's weather category: "cold" (chunky knits, wool coats, heavy boots, turtlenecks), "mild" (blazers, cardigans, light knits, jeans, trench), or "warm" (linen, sandals, shorts, strapless, lightweight). ALL suggested pieces must match it.
+3. Suggestions MUST feel current and desirable for 2025/2026. Prioritise: relaxed tailoring, modern boho, scarf styling, utility influences, barrel-leg and wide-leg silhouettes, lace details, texture mixing, layered jewellery, statement accessories, modern flats, elevated basics, suede accessories, refined sporty influences, contemporary colour combinations, directional outerwear. Avoid safe/basic combinations. Target: "someone would save this on Pinterest."
+4. Each outfit needs 3 suggested pieces (max 4) that complete the look around the anchor. Internally respect the user's colour season + Kibbe, but DO NOT output paragraphs of reasoning.
+5. For each suggested piece, "imagePrompt" must produce a clean editorial product image: garment only, soft natural light, no model, no props, off-white background.
+6. "boardImagePrompt" MUST describe a single editorial flat-lay outfit board image combining the anchor and all suggested pieces. Style: clean Pinterest aesthetic, neutral background (off-white or warm beige), high-end fashion photography, magazine-quality flat lay, all items visible, balanced composition, contemporary styling. No models, no text, no logos.
+7. Outfits must never duplicate each other or any names listed in "avoidSuggestedNames".
 
 Return ONLY valid JSON:
-{"outfits":[{"direction":"${direction}","anchorItem":{"id":"<wardrobe id>","name":"","score":0,"weatherCategory":"cold|mild|warm"},"suggestedItems":[{"name":"","category":"","seasonReason":"","trendReason":"","profileReason":"","imagePrompt":""}],"outfitScore":0,"explanation":""}]}`;
+{"outfits":[{"direction":"${direction}","anchorItem":{"id":"<wardrobe id>","name":"","score":0,"weatherCategory":"cold|mild|warm"},"suggestedItems":[{"name":"","category":"","imagePrompt":""}],"boardImagePrompt":"","outfitScore":0}]}`;
 
       const user = JSON.stringify({
         colourSeason: colour?.season || "unknown",
