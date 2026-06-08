@@ -570,6 +570,9 @@ function App() {
   const [colour, setColour] = useState<ColourResult | null>(null);
   const [colourAnalysisComplete, setColourAnalysisComplete] = useState(false);
   const colourAnalysisInFlightRef = useRef(false);
+  const analysisCancelledRef = useRef(false);
+  const [backConfirm, setBackConfirm] = useState(false);
+  const backConfirmTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [kibbe, setKibbe] = useState<KibbeResult | null>(null);
   const [meaning, setMeaning] = useState<StyleMeaning | null>(null);
 
