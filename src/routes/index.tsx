@@ -6973,7 +6973,6 @@ function ScreenOutfits({
         >
           Generate outfits <span>→</span>
         </button>
-        <div aria-hidden style={{ height: navReserve, flexShrink: 0 }} />
       </div>
     </div>
   );
