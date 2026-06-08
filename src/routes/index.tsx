@@ -5988,33 +5988,11 @@ function Screen14({
   );
 }
 
-function Screen15({
-  items, setItems, onSave, userKibbeType, wardrobeCount, onBack,
-}: {
-  items: WardrobeItem[];
-  setItems: React.Dispatch<React.SetStateAction<WardrobeItem[]>>;
-  onSave: () => void;
-  userKibbeType?: string;
-  wardrobeCount: number;
-  onBack?: () => void;
-}) {
-  const remaining = Math.max(0, 10 - wardrobeCount);
-  const willOverflow = items.length > remaining;
-  return (
-    <ItemReviewScreen
-      headline="Review items"
-      subtext={willOverflow ? `You can only add ${remaining} more item${remaining === 1 ? "" : "s"}. The rest won't be saved.` : undefined}
-      items={items}
-      setItems={setItems}
-      primaryCTA="Save all"
-      secondaryCTA={null}
-      onPrimary={onSave}
-      onSecondary={null}
-      userKibbeType={userKibbeType}
-      onBack={onBack}
-    />
-  );
-}
+// Screen15 (post-scoring review) removed — items now land in wardrobe immediately
+// after the single Review screen (Screen14), and badges update in place as
+// background scoring resolves.
+
+
 
 function Screen17({
   colour, kibbe, wardrobe, onRetakeColour, onRetakeKibbe,
