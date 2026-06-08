@@ -4442,11 +4442,12 @@ function scoreTierColors(tier: ScoreTier): { bg: string; fg: string } {
 function itemIsScoring(item: { scored?: boolean; paletteScore?: number }): boolean {
   return !item.scored && (!item.paletteScore || item.paletteScore === 0);
 }
-function ScoreIconBadge({ icon, tier }: { icon: string; tier: ScoreTier }) {
+function ScoreIconBadge({ icon, tier, size = 24 }: { icon: string; tier: ScoreTier; size?: number }) {
   const { bg, fg } = scoreTierColors(tier);
+  const iconSize = Math.round(size * 0.55);
   return (
-    <span style={{ width: 24, height: 24, background: bg, display: "inline-flex", alignItems: "center", justifyContent: "center", borderRadius: 0, flexShrink: 0 }}>
-      <i className={`ti ${icon}`} style={{ fontSize: 13, color: fg }} />
+    <span style={{ width: size, height: size, background: bg, display: "inline-flex", alignItems: "center", justifyContent: "center", borderRadius: 0, flexShrink: 0 }}>
+      <i className={`ti ${icon}`} style={{ fontSize: iconSize, color: fg }} />
     </span>
   );
 }
