@@ -1523,9 +1523,6 @@ function App() {
         goto("02");
         return;
       case "05":
-        analysisCancelledRef.current = true;
-        colourAnalysisInFlightRef.current = false;
-        resetUploadFlowState();
         goto("04a");
         return;
       case "06":
