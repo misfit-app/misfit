@@ -6993,7 +6993,7 @@ function ScreenOutfits({
                 >Cancel</button>
                 <button
                   onClick={() => { setPickerOpen(false); onRegenerate(pickerChoice); }}
-                  disabled={!pickerChoice}
+                  disabled={!pickerChoice || generatedDirections.includes(pickerChoice)}
                   style={{
                     flex: 2, background: pickerChoice ? "#C8E600" : "#E0E0DA", color: pickerChoice ? "#0D0D0D" : "#999", border: 0,
                     fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 12,
