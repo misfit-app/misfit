@@ -68,6 +68,7 @@ type WardrobeItem = {
   garmentType?: string;
   colour: string;
   colourHex: string;
+  visualDescription?: string;
   paletteScore: number;
   kibbeMatch: string;
   paletteNote: string;
@@ -75,8 +76,6 @@ type WardrobeItem = {
   rendering?: boolean;
   imageFailed?: boolean;
   scored?: boolean;
-  
-  
 };
 
 type Screen =
