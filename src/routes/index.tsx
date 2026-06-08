@@ -833,10 +833,6 @@ function App() {
         );
       }
       const [c, k] = (await Promise.all(tasks)) as [ColourResult, KibbeResult];
-      if (analysisCancelledRef.current) {
-        console.log("[analysis] cancelled by back button — discarding results");
-        return;
-      }
       if (typeof window !== "undefined") {
         // eslint-disable-next-line no-console
         console.log("[colour-parse] Full API response:", JSON.stringify(c));
