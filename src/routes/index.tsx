@@ -2523,12 +2523,10 @@ function ItemReviewScreen({
                   <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#555", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                     {displayGarmentType(it) || ""}
                   </div>
-                  {!isScoring && (
-                    <div style={{ display: "inline-flex", gap: 4, flexShrink: 0 }}>
-                      <ScoreIconBadge icon="ti-palette" tier={cTier} />
-                      <ScoreIconBadge icon="ti-shirt" tier={sTier} />
-                    </div>
-                  )}
+                  <div style={{ display: "inline-flex", gap: 4, flexShrink: 0 }}>
+                    <ScoreIconBadge icon="ti-palette" tier={isScoring ? "pending" : cTier} />
+                    <ScoreIconBadge icon="ti-shirt" tier={isScoring ? "pending" : sTier} />
+                  </div>
                 </div>
               </div>
             );
