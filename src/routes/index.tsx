@@ -6803,7 +6803,7 @@ function ScreenOutfits({
           ))}
         </div>
         <button
-          onClick={onRegenerate}
+          onClick={() => { setPickerChoice(direction); setPickerOpen(true); }}
           style={{
             marginTop: 8, marginBottom: 20, alignSelf: "center", background: "transparent", border: "1px solid #0D0D0D",
             fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 11, color: "#0D0D0D",
@@ -6816,6 +6816,54 @@ function ScreenOutfits({
         {savedToast && (
           <div role="status" style={{ position: "fixed", left: "50%", bottom: 100, transform: "translateX(-50%)", background: "#0D0D0D", color: "#C8E600", fontFamily: "var(--font-mono)", fontSize: 11, padding: "10px 14px", letterSpacing: "0.06em", zIndex: 50 }}>
             ✓ Saved to outfits
+          </div>
+        )}
+        {pickerOpen && (
+          <div role="dialog" aria-modal="true" style={{ position: "fixed", inset: 0, background: "rgba(13,13,13,0.55)", display: "flex", alignItems: "flex-end", justifyContent: "center", zIndex: 60 }} onClick={() => setPickerOpen(false)}>
+            <div onClick={(e) => e.stopPropagation()} style={{ width: "100%", maxWidth: 480, background: "#F0F0EB", padding: 24, borderTop: "4px solid #C8E600" }}>
+              <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: "#666", marginBottom: 8 }}>Choose a direction</div>
+              <h2 style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 22, color: "#0D0D0D", margin: "0 0 16px" }}>What's the mood?</h2>
+              <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 18 }}>
+                {DIRECTIONS.map((d) => {
+                  const active = d === pickerChoice;
+                  return (
+                    <button
+                      key={d}
+                      onClick={() => setPickerChoice(d)}
+                      style={{
+                        background: active ? "#0D0D0D" : "#FFFFFF",
+                        color: active ? "#C8E600" : "#0D0D0D",
+                        border: active ? "1px solid #0D0D0D" : "1px solid #D8D8D2",
+                        padding: "14px 16px", textAlign: "left", cursor: "pointer",
+                        fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 14,
+                        letterSpacing: "0.04em", display: "flex", alignItems: "center", justifyContent: "space-between",
+                      }}
+                    >
+                      <span>{d}</span>
+                      {active && <i className="ti ti-check" style={{ fontSize: 16 }} />}
+                    </button>
+                  );
+                })}
+              </div>
+              <div style={{ display: "flex", gap: 8 }}>
+                <button
+                  onClick={() => setPickerOpen(false)}
+                  style={{
+                    flex: 1, background: "transparent", color: "#0D0D0D", border: "1px solid #0D0D0D",
+                    fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 12,
+                    letterSpacing: "0.1em", textTransform: "uppercase", padding: "14px 16px", cursor: "pointer",
+                  }}
+                >Cancel</button>
+                <button
+                  onClick={() => { setPickerOpen(false); onRegenerate(pickerChoice); }}
+                  style={{
+                    flex: 2, background: "#C8E600", color: "#0D0D0D", border: 0,
+                    fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 12,
+                    letterSpacing: "0.1em", textTransform: "uppercase", padding: "14px 16px", cursor: "pointer",
+                  }}
+                >Generate</button>
+              </div>
+            </div>
           </div>
         )}
         <style>{`@keyframes outfit-spin{to{transform:rotate(360deg)}}`}</style>
