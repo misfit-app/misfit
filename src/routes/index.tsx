@@ -4474,19 +4474,28 @@ function ItemDetailSheet({ item, userKibbeType, onClose, onDelete }: { item: War
         {gtLabel && (
           <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "#888", textTransform: "lowercase", marginTop: 2 }}>{gtLabel}</div>
         )}
-        <div style={{ marginTop: 18, paddingTop: 14, borderTop: "1px solid #ececeb" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <PaletteScoreBadge score={item.paletteScore} colourHex={item.colourHex} />
-          </div>
-          {item.paletteNote && <div style={{ marginTop: 8, fontSize: 13, lineHeight: 1.5, color: "#333" }}>{item.paletteNote}</div>}
-        </div>
-        <div style={{ marginTop: 14, paddingTop: 14, borderTop: "1px solid #ececeb" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <KibbeFitBadge type={item.kibbeMatch} tone={tone} />
-            <span style={{ fontSize: 11, color: "#888", fontFamily: "var(--font-mono)", textTransform: "lowercase" }}>{sanitizeKibbeMatch(item.kibbeMatch)}</span>
-          </div>
-          {item.kibbeNote && <div style={{ marginTop: 8, fontSize: 13, lineHeight: 1.5, color: "#333" }}>{item.kibbeNote}</div>}
-        </div>
+        {(() => {
+          const cTier = scoreTier(item.paletteScore);
+          const sTier = toneToTier(tone);
+          return (
+            <>
+              <div style={{ marginTop: 18, paddingTop: 14, borderTop: "1px solid #ececeb" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <ScoreIconBadge icon="ti-palette" tier={cTier} />
+                  <span style={{ fontFamily: "var(--font-main)", fontSize: 12, color: "#333" }}>{colourLabelFor(cTier)}</span>
+                </div>
+                {item.paletteNote && <div style={{ marginTop: 8, fontSize: 13, lineHeight: 1.5, color: "#333" }}>{item.paletteNote}</div>}
+              </div>
+              <div style={{ marginTop: 14, paddingTop: 14, borderTop: "1px solid #ececeb" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <ScoreIconBadge icon="ti-shirt" tier={sTier} />
+                  <span style={{ fontFamily: "var(--font-main)", fontSize: 12, color: "#333" }}>{shapeLabelFor(sTier)}</span>
+                </div>
+                {item.kibbeNote && <div style={{ marginTop: 8, fontSize: 13, lineHeight: 1.5, color: "#333" }}>{item.kibbeNote}</div>}
+              </div>
+            </>
+          );
+        })()}
         {onDelete && (
           <div style={{ marginTop: 22 }}>
             {!confirming ? (
