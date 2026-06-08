@@ -833,10 +833,6 @@ function App() {
         );
       }
       const [c, k] = (await Promise.all(tasks)) as [ColourResult, KibbeResult];
-      if (analysisCancelledRef.current) {
-        console.log("[analysis] cancelled by back button — discarding results");
-        return;
-      }
       if (typeof window !== "undefined") {
         // eslint-disable-next-line no-console
         console.log("[colour-parse] Full API response:", JSON.stringify(c));
@@ -858,7 +854,6 @@ function App() {
       if (fullbody && !kibbeKnown) void startOutfitDetection(fullbody);
       routeAfterAnalysis(resolvedColour, k);
     } catch (e) {
-      if (analysisCancelledRef.current) return;
       const msg = (e as Error).message || "Unknown error";
       toast(msg.slice(0, 100), {
         action: { label: "Retry", onClick: () => { setColourAnalysisComplete(false); fireAnalysis(); } },
@@ -1481,7 +1476,7 @@ function App() {
   const onboardingBackMap: Partial<Record<Screen, "dark" | "light">> = {
     "02": "dark",
     "04a": "light", "04b": "light", "04c": "light", "04d": "light",
-    "05": "dark", "06": "dark", "06b": "dark", "07": "dark",
+    "06": "dark", "06b": "dark", "07": "dark",
     "08": "light", "09": "light", "10": "light",
   };
   const backTheme = onboardingBackMap[screen];
@@ -1523,9 +1518,6 @@ function App() {
         goto("02");
         return;
       case "05":
-        analysisCancelledRef.current = true;
-        colourAnalysisInFlightRef.current = false;
-        resetUploadFlowState();
         goto("04a");
         return;
       case "06":
@@ -1594,13 +1586,13 @@ function App() {
           style={{
             position: "fixed",
             top: 16,
-            left: "max(16px, calc(50vw - 199px))",
+            right: "max(16px, calc(50vw - 199px))",
             zIndex: 10000,
             minWidth: 44,
             minHeight: 44,
             display: "inline-flex",
             alignItems: "center",
-            justifyContent: "flex-start",
+            justifyContent: "flex-end",
             background: "transparent",
             border: 0,
             padding: 0,
@@ -1612,7 +1604,7 @@ function App() {
           }}
         >
           {screen === "08" && backConfirm ? (
-            <span style={{ paddingLeft: 4 }}>Re-upload photos? Tap again to confirm.</span>
+            <span style={{ paddingRight: 4 }}>Re-upload photos? Tap again to confirm.</span>
           ) : (
             <i className="ti ti-arrow-left" style={{ fontSize: 20 }} />
           )}
