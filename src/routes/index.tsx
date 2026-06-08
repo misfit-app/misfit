@@ -631,6 +631,10 @@ function App() {
   const [outfits, setOutfits] = useState<Outfit[] | null>(null);
   const [outfitStatus, setOutfitStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
   const [outfitError, setOutfitError] = useState<string | null>(null);
+  const [outfitDirection, setOutfitDirection] = useState<OutfitDirection>("Everyday");
+  const [savedOutfits, setSavedOutfits] = useState<Outfit[]>([]);
+  const previousSuggestionNamesRef = useRef<string[]>([]);
+  const previousAnchorIdsRef = useRef<string[]>([]);
 
   // Outfit detection (background, from full-body Kibbe photo)
   const [detectedItems, setDetectedItems] = useState<WardrobeItem[]>([]);
