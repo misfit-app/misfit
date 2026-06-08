@@ -1586,13 +1586,13 @@ function App() {
           style={{
             position: "fixed",
             top: 16,
-            left: "max(16px, calc(50vw - 199px))",
+            right: "max(16px, calc(50vw - 199px))",
             zIndex: 10000,
             minWidth: 44,
             minHeight: 44,
             display: "inline-flex",
             alignItems: "center",
-            justifyContent: "flex-start",
+            justifyContent: "flex-end",
             background: "transparent",
             border: 0,
             padding: 0,
@@ -1604,7 +1604,7 @@ function App() {
           }}
         >
           {screen === "08" && backConfirm ? (
-            <span style={{ paddingLeft: 4 }}>Re-upload photos? Tap again to confirm.</span>
+            <span style={{ paddingRight: 4 }}>Re-upload photos? Tap again to confirm.</span>
           ) : (
             <i className="ti ti-arrow-left" style={{ fontSize: 20 }} />
           )}
