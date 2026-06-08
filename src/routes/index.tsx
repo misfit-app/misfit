@@ -6790,6 +6790,7 @@ function ScreenOutfits({
   onRegenerate: (d: OutfitDirection) => void;
   onSave: (id: string) => void;
   onAddItems: () => void;
+  generatedDirections: OutfitDirection[];
 }) {
   const [tab, setTab] = useState<"generated" | "saved">("generated");
   const [savedToast, setSavedToast] = useState<string | null>(null);
