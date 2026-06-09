@@ -499,6 +499,78 @@ function trimNote(s: string | undefined | null, max = 200): string {
 }
 
 // ──────────────────────────────────────────────────────────────────────────
+// Validation: enforce honest confidence after each analysis call.
+// A result cannot be CLEAR when:
+//   • photo quality is poor
+//   • a critical feature has low confidence
+//   • analysis says borderline but no alternate was named
+// Face/body must be visible — otherwise the result is forced to UNCLEAR.
+const COLOUR_CRITICAL_FEATURES = ["skinUndertone", "valueDepth", "chromaQuality", "contrastLevel"];
+const KIBBE_CRITICAL_FEATURES = ["verticalLine", "boneStructure", "bodyFlesh", "balance", "width"];
+
+function hasLowCriticalConfidence(
+  conf: Record<string, FeatureConfidence> | undefined,
+  critical: string[],
+): boolean {
+  if (!conf) return false;
+  return critical.some((k) => conf[k] === "low");
+}
+
+function validateColourResult(r: ColourResult): ColourResult {
+  const next = { ...r };
+  const pq = r.photoQuality?.overall;
+  const faceVisible = r.photoQuality?.faceVisible !== false; // default true if not provided
+
+  // Block-equivalent: no face → cannot interpret colour at all.
+  if (!faceVisible) {
+    next.confidence = "unclear";
+    next.alternateSeason = null;
+    return next;
+  }
+
+  const lowCritical = hasLowCriticalConfidence(r.featureConfidence, COLOUR_CRITICAL_FEATURES);
+
+  // Downgrade clear → borderline when photo is acceptable/poor or a critical feature is low confidence.
+  if (next.confidence === "clear" && (pq === "acceptable" || pq === "poor" || lowCritical)) {
+    next.confidence = "borderline";
+  }
+  // Poor photo can never be clear.
+  if (pq === "poor" && next.confidence === "clear") {
+    next.confidence = "borderline";
+  }
+  // Borderline must always name an alternate season. If missing, downgrade to unclear.
+  if (next.confidence === "borderline" && !next.alternateSeason) {
+    next.confidence = "unclear";
+  }
+  return next;
+}
+
+function validateKibbeResult(r: KibbeResult): KibbeResult {
+  const next = { ...r };
+  const pq = r.photoQuality?.overall;
+  const bodyVisible = r.photoQuality?.bodyVisible !== false;
+
+  if (!bodyVisible) {
+    next.confidence = "unclear";
+    next.alternateType = null;
+    return next;
+  }
+
+  const lowCritical = hasLowCriticalConfidence(r.featureConfidence, KIBBE_CRITICAL_FEATURES);
+
+  if (next.confidence === "clear" && (pq === "acceptable" || pq === "poor" || lowCritical)) {
+    next.confidence = "borderline";
+  }
+  if (pq === "poor" && next.confidence === "clear") {
+    next.confidence = "borderline";
+  }
+  if (next.confidence === "borderline" && !next.alternateType) {
+    next.confidence = "unclear";
+  }
+  return next;
+}
+
+// ──────────────────────────────────────────────────────────────────────────
 // API helper
 async function callClaude<T>(payload: {
   system: string;
