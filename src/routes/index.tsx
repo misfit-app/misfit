@@ -7090,6 +7090,20 @@ function ScreenOutfits({
           {error && (
             <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#B42318", marginBottom: 10 }}>
               {error}
+              {error.includes("everyday clothing item") && (
+                <button
+                  onClick={onAddItems}
+                  style={{
+                    display: "block", marginTop: 10, width: "100%",
+                    background: "#0D0D0D", color: "#C8E600", border: 0,
+                    fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 12,
+                    letterSpacing: "0.1em", textTransform: "uppercase",
+                    padding: "12px 16px", cursor: "pointer",
+                  }}
+                >
+                  Go to wardrobe →
+                </button>
+              )}
             </div>
           )}
 
