@@ -1321,8 +1321,14 @@ function App() {
     setOutfitStatus("loading");
     setOutfitError(null);
     try {
-      // Anchor on LOWEST-scoring items. Rotate if previous anchors were used.
-      const sortedAsc = [...wardrobe].sort((a, b) => (a.paletteScore || 0) - (b.paletteScore || 0));
+      // Exclude underwear & swimwear from anchor eligibility (still visible in wardrobe).
+      const INELIGIBLE_ANCHOR_RE = /\b(bra|sports?\s*bra|underwear|brief|briefs|panty|panties|thong|shapewear|lingerie|slip|swim(wear|suit|\s*shorts)?|bikini|one[-\s]?piece(\s*swim)?|beach\s*cover[-\s]?up|cover[-\s]?up)\b/i;
+      const isEligibleAnchor = (it: WardrobeItem) => {
+        const hay = `${it.category || ""} ${it.garmentType || ""}`.toLowerCase();
+        return !INELIGIBLE_ANCHOR_RE.test(hay);
+      };
+      // Anchor on LOWEST-scoring eligible items. Rotate if previous anchors were used.
+      const sortedAsc = [...wardrobe].filter(isEligibleAnchor).sort((a, b) => (a.paletteScore || 0) - (b.paletteScore || 0));
       const prevAnchors = new Set(previousAnchorIdsRef.current);
       const rotated = [
         ...sortedAsc.filter((it) => !prevAnchors.has(it.id)),
@@ -1330,7 +1336,7 @@ function App() {
       ];
       const anchors = rotated.slice(0, 2);
       if (anchors.length === 0) {
-        setOutfitError("Need at least one wardrobe item to anchor an outfit.");
+        setOutfitError("We need at least one everyday clothing item to create outfits.");
         setOutfitStatus("error");
         return;
       }
