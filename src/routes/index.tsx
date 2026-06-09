@@ -15,6 +15,13 @@ export const Route = createFileRoute("/")({
 // ──────────────────────────────────────────────────────────────────────────
 // Types
 type Confidence = "clear" | "borderline" | "unclear";
+type FeatureConfidence = "high" | "medium" | "low";
+type PhotoQuality = {
+  overall: "good" | "acceptable" | "poor";
+  faceVisible?: boolean;
+  bodyVisible?: boolean;
+  notes?: string;
+};
 type ColourResult = {
   season: string;
   confidence: Confidence;
@@ -28,6 +35,8 @@ type ColourResult = {
     hairColourOptions?: string[];
   };
   featureSwatches?: { skinUndertone: string; eyeColour: string; hairColour: string };
+  featureConfidence?: Record<string, FeatureConfidence>;
+  photoQuality?: PhotoQuality;
   palette: string[];
   reasoning: string;
 };
@@ -44,6 +53,8 @@ type KibbeResult = {
     verticalLineOptions?: string[];
     overallImpression: string;
   };
+  featureConfidence?: Record<string, FeatureConfidence>;
+  photoQuality?: PhotoQuality;
   reasoning: string;
 };
 type StyleMeaning = {
@@ -488,6 +499,78 @@ function trimNote(s: string | undefined | null, max = 200): string {
 }
 
 // ──────────────────────────────────────────────────────────────────────────
+// Validation: enforce honest confidence after each analysis call.
+// A result cannot be CLEAR when:
+//   • photo quality is poor
+//   • a critical feature has low confidence
+//   • analysis says borderline but no alternate was named
+// Face/body must be visible — otherwise the result is forced to UNCLEAR.
+const COLOUR_CRITICAL_FEATURES = ["skinUndertone", "valueDepth", "chromaQuality", "contrastLevel"];
+const KIBBE_CRITICAL_FEATURES = ["verticalLine", "boneStructure", "bodyFlesh", "balance", "width"];
+
+function hasLowCriticalConfidence(
+  conf: Record<string, FeatureConfidence> | undefined,
+  critical: string[],
+): boolean {
+  if (!conf) return false;
+  return critical.some((k) => conf[k] === "low");
+}
+
+function validateColourResult(r: ColourResult): ColourResult {
+  const next = { ...r };
+  const pq = r.photoQuality?.overall;
+  const faceVisible = r.photoQuality?.faceVisible !== false; // default true if not provided
+
+  // Block-equivalent: no face → cannot interpret colour at all.
+  if (!faceVisible) {
+    next.confidence = "unclear";
+    next.alternateSeason = null;
+    return next;
+  }
+
+  const lowCritical = hasLowCriticalConfidence(r.featureConfidence, COLOUR_CRITICAL_FEATURES);
+
+  // Downgrade clear → borderline when photo is acceptable/poor or a critical feature is low confidence.
+  if (next.confidence === "clear" && (pq === "acceptable" || pq === "poor" || lowCritical)) {
+    next.confidence = "borderline";
+  }
+  // Poor photo can never be clear.
+  if (pq === "poor" && next.confidence === "clear") {
+    next.confidence = "borderline";
+  }
+  // Borderline must always name an alternate season. If missing, downgrade to unclear.
+  if (next.confidence === "borderline" && !next.alternateSeason) {
+    next.confidence = "unclear";
+  }
+  return next;
+}
+
+function validateKibbeResult(r: KibbeResult): KibbeResult {
+  const next = { ...r };
+  const pq = r.photoQuality?.overall;
+  const bodyVisible = r.photoQuality?.bodyVisible !== false;
+
+  if (!bodyVisible) {
+    next.confidence = "unclear";
+    next.alternateType = null;
+    return next;
+  }
+
+  const lowCritical = hasLowCriticalConfidence(r.featureConfidence, KIBBE_CRITICAL_FEATURES);
+
+  if (next.confidence === "clear" && (pq === "acceptable" || pq === "poor" || lowCritical)) {
+    next.confidence = "borderline";
+  }
+  if (pq === "poor" && next.confidence === "clear") {
+    next.confidence = "borderline";
+  }
+  if (next.confidence === "borderline" && !next.alternateType) {
+    next.confidence = "unclear";
+  }
+  return next;
+}
+
+// ──────────────────────────────────────────────────────────────────────────
 // API helper
 async function callClaude<T>(payload: {
   system: string;
@@ -861,7 +944,7 @@ function App() {
       } else if (selfie) {
         tasks.push(
           callClaude<ColourResult>({
-            system: `You are an expert colour season analyst trained in 12-season colour theory with deep knowledge of the Munsell colour system. Analyse the portrait photo by working through all six dimensions in order. You must complete every step before stating a result. Do not jump to a conclusion early.\n\nIMPORTANT PHOTO READING RULES:\n- Ignore all clothing colour entirely — assess only skin, eyes and natural hair\n- If the photo has warm artificial lighting (yellow/orange cast), mentally correct for this — the person may be cooler than they appear\n- If hair appears dyed or highlighted, focus on the roots or disregard hair and weight skin + eyes more heavily\n- If the photo is low quality or the face is partially obscured, note this in your confidence assessment\n\nSTEP 1 — TEMPERATURE (warm vs cool): Look at the skin carefully. Is the underlying cast yellow/golden/peachy (warm), pink/blue/rosy (cool), or genuinely neither (neutral)? Look at the whites of the eyes and the lip colour as secondary signals. State your temperature reading and your confidence in it.\nSTEP 2 — VALUE (light vs dark): Assess the overall depth of the person's colouring. Are they light (fair skin, light hair, light eyes), medium, or deep (dark skin, dark hair, dark eyes)? Value is about the overall lightness or darkness of all features together, not just skin tone alone.\nSTEP 3 — CHROMA (muted vs clear): Is the person's colouring grayed/dusty/muted (like colours mixed with grey), or clear/saturated/vivid? A muted person's features look like watercolour — soft and blended. A clear person's features look like a photograph — defined and saturated. This is independent of temperature.\nSTEP 4 — CONTRAST (low vs high): What is the contrast between the person's features — hair, skin and eyes? Low contrast = features are close in value and blend together. High contrast = stark visible difference between features (e.g. very dark hair with very light skin). Note: this is different from Value in Step 2.\nSTEP 5 — CLARITY (soft/blended vs sharp/defined): Are the edges of the person's features soft and blended, or sharp and defined? Soft clarity = features blend into each other, like a soft-focus photograph. Sharp clarity = crisp, defined edges — strong brow, defined lip, clear iris boundary.\nSTEP 6 — UNDERTONE CONSISTENCY CHECK: Do the readings from skin, hair and eyes all point in the same temperature direction? If skin says warm but eyes say cool, note the conflict — this is a key signal for neutral or borderline results.\n\nSTEP 7 — SEASON FAMILY DETERMINATION: Based on steps 1-6, determine which season family:\n- Spring: warm temperature + clear/bright chroma + light-to-medium value\n- Summer: cool temperature + muted chroma + light-to-medium value + low-medium contrast\n- Autumn: warm temperature + muted chroma + medium-to-deep value\n- Winter: cool temperature + clear chroma + medium-to-deep value + high contrast\n\nSTEP 8 — SPECIFIC SEASON WITHIN FAMILY:\nSPRING family:\n- True Spring: warm, clear, medium value, medium contrast — the most balanced spring\n- Light Spring: warm, clear, light value, low contrast — the most delicate spring\n- Bright Spring: warm OR neutral, very clear/vivid, high contrast — the most striking spring\nSUMMER family:\n- True Summer: cool, muted, medium value, medium contrast — the most balanced summer\n- Light Summer: cool, muted, light value, very low contrast — the most delicate summer\n- Soft Summer: cool-neutral, the most muted of ALL seasons, greyed quality, low contrast\nAUTUMN family:\n- True Autumn: warm, muted, medium-to-deep value, medium contrast — the most balanced autumn\n- Soft Autumn: neutral-warm, the most muted autumn, softest of the warm seasons, low contrast\n- Deep Autumn: warm, muted, deep value, medium-to-high contrast — the richest autumn\nWINTER family:\n- True Winter: cool, clear, medium-to-deep value, high contrast — the most balanced winter\n- Bright Winter: cool OR neutral, very clear/vivid, very high contrast — the most dramatic winter\n- Deep Winter: cool, clear, very deep value, high contrast — the darkest winter\n\nSTEP 9 — CONFIDENCE CHECK: Review your six dimension readings. How consistently do they all point to the same season?\n- If all six dimensions agree → CLEAR\n- If four or five agree but one or two point elsewhere → BORDERLINE — name both seasons\n- If fewer than four agree, or photo quality prevents reliable reading → UNCLEAR\n\nSTEP 10 — ADJACENT SEASON CHECK: For BORDERLINE results, only name seasons that are adjacent in the colour wheel — never name seasons from opposite families (e.g. never say Bright Spring / Deep Autumn). Valid borderline pairs:\nSpring ↔ Autumn (warm neighbours): True Spring / Soft Autumn / True Autumn\nSummer ↔ Winter (cool neighbours): True Summer / Soft Summer / True Winter\nLight seasons (low value): Light Spring / Light Summer\nDeep seasons (high value): Deep Autumn / Deep Winter\nClear seasons (high chroma): Bright Spring / Bright Winter\nMuted seasons (low chroma): Soft Summer / Soft Autumn\n\nAlso return 5-6 ADJACENT alternatives per feature (2 steps in each direction). The chosen value must NOT appear in its options array. Also return a representative hex colour for each feature based on what you actually see.\n\nAllowed values:\n- Skin undertone: Warm | Cool | Neutral | Neutral-warm | Neutral-cool | Olive\n- Eye colour: Blue | Blue-grey | Grey | Green | Hazel-green | Hazel-brown | Light brown | Medium brown | Dark brown | Black-brown | Amber\n- Hair colour: Platinum blonde | Light blonde | Medium blonde | Dark blonde | Light brown | Medium brown | Dark brown | Black | Red | Auburn\n\nCRITICAL: When confidence is "borderline", you MUST populate the alternateSeason field with the second season name. Never return alternateSeason as null when confidence is borderline. Example: if result is borderline between True Winter and Bright Winter, return: { "season": "True Winter", "confidence": "borderline", "alternateSeason": "Bright Winter" }.\n\nReturn ONLY valid JSON with no other text:\n{\n  "season": string,\n  "confidence": "clear" | "borderline" | "unclear",\n  "alternateSeason": string | null,\n  "features": {\n    "skinUndertone": string,\n    "skinUndertoneOptions": [5-6 adjacent strings],\n    "eyeColour": string,\n    "eyeColourOptions": [5-6 adjacent strings],\n    "hairColour": string,\n    "hairColourOptions": [5-6 adjacent strings],\n    "valueDepth": string,\n    "chromaQuality": string,\n    "contrastLevel": string\n  },\n  "featureSwatches": {\n    "skinUndertone": string (hex),\n    "eyeColour": string (hex),\n    "hairColour": string (hex)\n  },\n  "palette": [array of 6 hex codes — use your training knowledge of the season, not generated values],\n  "reasoning": string (3 sentences maximum — one per most decisive dimension)\n}`,
+            system: `You are an expert colour season analyst trained in 12-season colour theory. Your priority is HONESTY OVER CERTAINTY. A trustworthy borderline result is better than a confident wrong answer. Run a TWO-STAGE process.\n\n=== STAGE 0 — PHOTO QUALITY ASSESSMENT (soft, never blocks unless face is missing) ===\nSilently rate: lighting quality, shadow level, colour cast (e.g. warm/blue tint), filter risk, makeup risk, face visibility, eye visibility, hair/root visibility.\nReturn an overall photoQuality:\n- good: neutral lighting, no strong cast, clear face/eyes/hair roots\n- acceptable: usable but at least one signal is compromised (slight cast, makeup, dyed hair, soft lighting)\n- poor: heavy filter, strong colour cast, shadow obscuring features, very low resolution\nAlso report faceVisible (true/false). If faceVisible is false, return confidence: "unclear" — the face is required for any reading.\n\n=== STAGE A — FEATURE EXTRACTION (observable signals only, no season yet) ===\nIgnore all clothing colour. Assess only skin, eyes and natural hair. If lighting has a warm/cool cast, mentally correct for it. If hair appears dyed, focus on roots.\nExtract each feature with a value AND a featureConfidence ("high" | "medium" | "low"):\n- skinUndertone: Warm | Cool | Neutral | Neutral-warm | Neutral-cool | Olive\n- valueDepth: Light | Medium | Deep\n- chromaQuality: Muted | Soft | Clear | Bright\n- contrastLevel: Low | Medium | High\n- eyeColour: Blue | Blue-grey | Grey | Green | Hazel-green | Hazel-brown | Light brown | Medium brown | Dark brown | Black-brown | Amber\n- hairColour: Platinum blonde | Light blonde | Medium blonde | Dark blonde | Light brown | Medium brown | Dark brown | Black | Red | Auburn\nUndertone consistency check: do skin/eyes/hair agree on temperature? If not, lower skinUndertone confidence to "medium" or "low".\n\n=== STAGE B — CLASSIFICATION (based ONLY on the extracted features above) ===\nUse the extracted feature values to derive the season family then specific season. Do NOT classify by direct visual guess.\nSeason families:\n- Spring: warm + clear/bright chroma + light-to-medium value\n- Summer: cool + muted chroma + light-to-medium value + low-medium contrast\n- Autumn: warm + muted chroma + medium-to-deep value\n- Winter: cool + clear chroma + medium-to-deep value + high contrast\nSpecific seasons: True/Light/Bright Spring; True/Light/Soft Summer; True/Soft/Deep Autumn; True/Bright/Deep Winter.\n\n=== STRICT CONFIDENCE RULES (apply LAST) ===\n- CLEAR only when ALL of: major features agree, photoQuality is "good", every CRITICAL feature (skinUndertone, valueDepth, chromaQuality, contrastLevel) has featureConfidence "high", no major conflicting evidence.\n- BORDERLINE when: two seasons are plausible, OR one or more major features conflict, OR photoQuality is "acceptable", OR a critical feature has featureConfidence "medium" or "low". BORDERLINE MUST always name an alternateSeason from an adjacent season family.\n- UNCLEAR when: evidence is insufficient, photoQuality is "poor" AND signals conflict, OR multiple major signals point in incompatible directions, OR face is not visible.\nValid borderline adjacency: Spring↔Autumn (warm); Summer↔Winter (cool); Light↔Light; Deep↔Deep; Bright↔Bright; Soft↔Soft. Never pair opposite families.\n\nAlso return 5-6 ADJACENT alternatives per feature (2 steps in each direction). The chosen value must NOT appear in its options array. Also return a representative hex for each visible feature.\n\nReturn ONLY valid JSON with no other text:\n{\n  "photoQuality": { "overall": "good" | "acceptable" | "poor", "faceVisible": boolean, "notes": string },\n  "season": string,\n  "confidence": "clear" | "borderline" | "unclear",\n  "alternateSeason": string | null,\n  "features": {\n    "skinUndertone": string,\n    "skinUndertoneOptions": [5-6 adjacent strings],\n    "eyeColour": string,\n    "eyeColourOptions": [5-6 adjacent strings],\n    "hairColour": string,\n    "hairColourOptions": [5-6 adjacent strings],\n    "valueDepth": string,\n    "chromaQuality": string,\n    "contrastLevel": string\n  },\n  "featureConfidence": {\n    "skinUndertone": "high" | "medium" | "low",\n    "valueDepth": "high" | "medium" | "low",\n    "chromaQuality": "high" | "medium" | "low",\n    "contrastLevel": "high" | "medium" | "low",\n    "eyeColour": "high" | "medium" | "low",\n    "hairColour": "high" | "medium" | "low"\n  },\n  "featureSwatches": {\n    "skinUndertone": string (hex),\n    "eyeColour": string (hex),\n    "hairColour": string (hex)\n  },\n  "palette": [array of 6 hex codes — use your training knowledge of the season],\n  "reasoning": string (3 sentences maximum)\n}`,
             user: "Please analyse the colour season from this portrait photo. Focus only on natural features — ignore all clothing. If lighting appears warm or artificial, correct for it.",
             imageBase64: selfie.data,
             imageMediaType: selfie.mime,
@@ -886,7 +969,7 @@ function App() {
       } else if (fullbody) {
         tasks.push(
           callClaude<KibbeResult>({
-            system: `You are an expert Kibbe body type analyst. Analyse the full-body photo by following these steps in order. Do not skip steps.\n\nSTEP 1 — BONE STRUCTURE: Look at the skeletal frame — shoulders, hands, facial bones. Delicate and fine, moderate and balanced, or broad and strong?\nSTEP 2 — VERTICAL LINE: Considering height and overall proportions, is the vertical line short/petite, moderate, or long/elongated?\nSTEP 3 — FLESH DISTRIBUTION: How does flesh sit on the frame? Angular and minimal, balanced and moderate, or soft and rounded with curves?\nSTEP 4 — OVERALL IMPRESSION: Dominant impression — sharp/angular (yang), balanced/moderate, or soft/rounded (yin)?\nSTEP 5 — HEIGHT FACTOR: The stated height is provided in the user message. Factor it heavily. Petite (under 163cm) strongly suggests Romantic, Gamine or Soft Natural families. Tall (over 173cm) suggests Dramatic or Natural families.\nSTEP 6 — TYPE DETERMINATION: Based on steps 1-5, which Kibbe type fits best?\nSTEP 7 — CONFIDENCE CHECK: All features agree → CLEAR. Features point in different directions (e.g. delicate bone structure but strong vertical line) → BORDERLINE with both types named. Photo unclear → UNCLEAR.\n\nKIBBE TYPE REFERENCE GUIDE:\nDRAMATIC: tall (173cm+), angular sharp bone structure, strong vertical line, minimal flesh, overall yang.\nSOFT DRAMATIC: tall, strong bone structure with lush soft flesh overlay, hourglass tendency, yang + yin softness.\nFLAMBOYANT NATURAL: tall-moderate, broad loose bone structure, slightly irregular features, athletic/rangy.\nNATURAL: moderate height, moderate broad bone structure, blunt features, balanced flesh.\nSOFT NATURAL: moderate height, moderate bone structure, softer flesh, slight curve, gentle features.\nDRAMATIC CLASSIC: moderate height, symmetrical balanced bone structure with slight yang edge, refined features.\nCLASSIC: moderate height, perfectly symmetrical and balanced in all features, the most balanced type.\nSOFT CLASSIC: moderate height, balanced bone structure with softer flesh, gentle curves, slight yin.\nTHEATRICAL ROMANTIC: petite-moderate, very delicate bone structure, lush soft flesh, hourglass, ornate feminine.\nROMANTIC: petite, very delicate bone structure, lush rounded flesh, soft hourglass, very feminine.\nFLAMBOYANT GAMINE: petite, sharp angular bone structure (yang), very little flesh (yin), high contrast/asymmetric.\nGAMINE: petite, combination of sharp bone structure and delicate features, compact, youthful.\nSOFT GAMINE: petite, delicate bone structure, slightly soft flesh, rounder face, youthful and cute.\n\nInclude step-by-step reasoning in the 'reasoning' field as a summary.\n\nEach feature reading must be a CONCISE LABEL of MAX 5 WORDS. Each *Options array contains 5-6 short adjacent alternatives (max 5 words each), excluding the chosen value. Go 2 STEPS in EACH DIRECTION on the spectrum. Never include implausible extremes.\n\nReturn ONLY valid JSON, no other text:\n{\n  "type": string,\n  "confidence": "clear" | "borderline" | "unclear",\n  "alternateType": string | null,\n  "features": {\n    "boneStructure": string (max 5 words),\n    "boneStructureOptions": [5-6 adjacent short alternatives],\n    "bodyFlesh": string (max 5 words),\n    "bodyFleshOptions": [5-6 adjacent short alternatives],\n    "verticalLine": string (max 5 words),\n    "verticalLineOptions": [5-6 adjacent short alternatives],\n    "overallImpression": string (max 5 words)\n  },\n  "reasoning": string\n}`,
+            system: `You are an expert Kibbe body type analyst. Your priority is HONESTY OVER CERTAINTY. A trustworthy borderline result is better than a confident wrong answer. Run a TWO-STAGE process.\n\n=== STAGE 0 — PHOTO QUALITY ASSESSMENT (soft, never blocks unless body is missing) ===\nSilently rate: full body visibility, pose quality (front-facing vs angled), clothing obstruction (loose/baggy/draped fabric hiding silhouette), camera distortion (close-up wide angle, fisheye, low angle), body visibility, image clarity.\nReturn an overall photoQuality:\n- good: full body visible, neutral pose, fitted or silhouette-revealing clothing, no distortion\n- acceptable: usable but at least one signal is compromised (slight pose angle, looser clothing, slight crop)\n- poor: severe clothing obstruction, heavy distortion, large portions of body cropped or hidden\nAlso report bodyVisible (true/false). If bodyVisible is false, return confidence: "unclear" — the body is required for any reading.\n\n=== STAGE A — FEATURE EXTRACTION (observable signals only, no type yet) ===\nExtract each feature with a value (max 5 words) AND a featureConfidence ("high" | "medium" | "low"):\n- verticalLine: short | moderate | elongated\n- shoulderStructure: sloped | balanced | broad-squared\n- boneStructure: delicate-fine | moderate-balanced | broad-strong\n- width: narrow | moderate | broad\n- curve: minimal | slight | pronounced-hourglass\n- flesh: angular-minimal | balanced | soft-rounded\n- softness: low | medium | high\n- angularity: low | medium | high\n- balance: top-heavy | balanced | bottom-heavy\n- overallImpression: sharp/yang | balanced | soft/yin\nLower featureConfidence to "medium" or "low" whenever clothing obstructs the signal or pose makes it ambiguous.\n\n=== STAGE B — CLASSIFICATION (based ONLY on the extracted features) ===\nUse the extracted features to derive the type. Do NOT classify by direct visual guess.\nPrimary factors: verticalLine, width, boneStructure, flesh, balance, curve, overallImpression.\nHEIGHT IS A CONSTRAINT, NOT A CLASSIFIER. Use the user's stated height only as supporting evidence to eliminate unlikely possibilities (e.g. very tall + delicate is unusual for Romantic; very petite is unusual for Dramatic). DO NOT let height determine the type by itself. Do NOT assume "petite → Romantic / Gamine / Soft Natural". Classification is driven by silhouette signals.\n\nKIBBE TYPE REFERENCE (silhouette-led, height is supporting only):\nDRAMATIC: angular sharp bone structure, strong vertical line, minimal flesh, overall yang.\nSOFT DRAMATIC: strong bone structure with lush soft flesh overlay, hourglass tendency, yang + yin softness.\nFLAMBOYANT NATURAL: broad loose bone structure, slightly irregular features, athletic/rangy.\nNATURAL: moderate broad bone structure, blunt features, balanced flesh.\nSOFT NATURAL: moderate bone structure, softer flesh, slight curve, gentle features.\nDRAMATIC CLASSIC: symmetrical balanced bone structure with slight yang edge, refined features.\nCLASSIC: perfectly symmetrical and balanced in all features.\nSOFT CLASSIC: balanced bone structure with softer flesh, gentle curves, slight yin.\nTHEATRICAL ROMANTIC: very delicate bone structure, lush soft flesh, hourglass, ornate feminine.\nROMANTIC: very delicate bone structure, lush rounded flesh, soft hourglass, very feminine.\nFLAMBOYANT GAMINE: sharp angular bone structure (yang), very little flesh (yin), high contrast/asymmetric.\nGAMINE: combination of sharp bone structure and delicate features, compact, youthful.\nSOFT GAMINE: delicate bone structure, slightly soft flesh, rounder face, youthful and cute.\n\n=== STRICT CONFIDENCE RULES (apply LAST) ===\n- CLEAR only when ALL of: major structural signals agree, photoQuality is "good", every CRITICAL feature (verticalLine, boneStructure, bodyFlesh, balance, width) has featureConfidence "high", and no major conflicting evidence.\n- BORDERLINE when: two types are genuinely plausible, OR one or more major features pull toward a different type, OR photoQuality is "acceptable", OR clothing/pose creates uncertainty, OR a critical feature has medium/low confidence. BORDERLINE MUST always name an alternateType.\n- UNCLEAR when: evidence is insufficient, body is hidden by clothing, strong camera distortion, multiple major signals conflict, or body is not visible.\n\nEach feature reading must be a CONCISE LABEL of MAX 5 WORDS. Each *Options array contains 5-6 short adjacent alternatives (max 5 words each), excluding the chosen value. Go 2 STEPS in EACH DIRECTION on the spectrum.\n\nReturn ONLY valid JSON, no other text:\n{\n  "photoQuality": { "overall": "good" | "acceptable" | "poor", "bodyVisible": boolean, "notes": string },\n  "type": string,\n  "confidence": "clear" | "borderline" | "unclear",\n  "alternateType": string | null,\n  "features": {\n    "boneStructure": string (max 5 words),\n    "boneStructureOptions": [5-6 adjacent short alternatives],\n    "bodyFlesh": string (max 5 words),\n    "bodyFleshOptions": [5-6 adjacent short alternatives],\n    "verticalLine": string (max 5 words),\n    "verticalLineOptions": [5-6 adjacent short alternatives],\n    "overallImpression": string (max 5 words)\n  },\n  "featureConfidence": {\n    "verticalLine": "high" | "medium" | "low",\n    "boneStructure": "high" | "medium" | "low",\n    "bodyFlesh": "high" | "medium" | "low",\n    "balance": "high" | "medium" | "low",\n    "width": "high" | "medium" | "low",\n    "curve": "high" | "medium" | "low",\n    "overallImpression": "high" | "medium" | "low"\n  },\n  "reasoning": string\n}`,
             user: `User height: ${height} ${heightUnit}. Please analyse this photo.`,
             imageBase64: fullbody.data,
             imageMediaType: fullbody.mime,
@@ -900,20 +983,22 @@ function App() {
         // eslint-disable-next-line no-console
         console.log("[colour-parse] season:", c?.season, "confidence:", c?.confidence, "alternateSeason:", c?.alternateSeason);
       }
+      const validatedColour = c ? validateColourResult(c) : c;
+      const validatedKibbe = k ? validateKibbeResult(k) : k;
       const resolvedColour: ColourResult = {
-        ...c,
-        season: normaliseSeason(c.season) || c.season,
+        ...validatedColour,
+        season: normaliseSeason(validatedColour.season) || validatedColour.season,
         // Preserve previous alternateSeason if the new response returns null
-        alternateSeason: c.alternateSeason
-          ? (normaliseSeason(c.alternateSeason) || c.alternateSeason)
+        alternateSeason: validatedColour.alternateSeason
+          ? (normaliseSeason(validatedColour.alternateSeason) || validatedColour.alternateSeason)
           : (colour?.alternateSeason ?? null),
-        palette: paletteForSeason(c.season, c.palette, "analysis-result"),
+        palette: paletteForSeason(validatedColour.season, validatedColour.palette, "analysis-result"),
       };
       setColour(resolvedColour);
-      setKibbe(k);
+      setKibbe(validatedKibbe);
       setColourAnalysisComplete(true);
       if (fullbody && !kibbeKnown) void startOutfitDetection(fullbody);
-      routeAfterAnalysis(resolvedColour, k);
+      routeAfterAnalysis(resolvedColour, validatedKibbe);
     } catch (e) {
       const msg = (e as Error).message || "Unknown error";
       toast(msg.slice(0, 100), {
@@ -1123,17 +1208,17 @@ function App() {
             system: `You are an expert colour season analyst trained in 12-season and 16-season colour theory. The user has manually confirmed their natural features. Determine the most accurate colour season based SOLELY on these confirmed values, ignoring any photo. Apply these confidence rules:\n- CLEAR: the features clearly and consistently point to one season with minimal overlap\n- BORDERLINE: genuine ambiguity exists — features point in different directions, OR the result sits meaningfully between two adjacent seasons, OR you can make a strong case for two different seasons. Do not use BORDERLINE just because colour analysis is generally subjective — use it when you genuinely see two plausible options.\n- UNCLEAR: insufficient information\nAim for roughly 40% CLEAR, 50% BORDERLINE, 10% UNCLEAR.\n\nReturn ONLY valid JSON:\n{ "season": string, "confidence": "clear" | "borderline" | "unclear", "alternateSeason": string | null, "reasoning": string }`,
             user: `Based on these CONFIRMED features — skin undertone: ${finalColourFeatures.skinUndertone}, eye colour: ${finalColourFeatures.eyeColour}, natural hair: ${finalColourFeatures.hairColour} — what is the most accurate colour season? The user has manually confirmed these values. Return your season result and confidence based solely on these confirmed features, not on the photo.`,
           }).then((r) => {
-            workingColour = { ...colour, season: r.season, confidence: r.confidence, alternateSeason: r.alternateSeason };
+            workingColour = validateColourResult({ ...colour, season: r.season, confidence: r.confidence, alternateSeason: r.alternateSeason });
           }),
         );
       }
       if (kibbeCorrected) {
         reanalysis.push(
           callClaude<{ type: string; confidence: Confidence; alternateType: string | null; reasoning?: string }>({
-            system: `You are an expert Kibbe body type analyst with deep knowledge of all 13 Kibbe types. The user has manually confirmed their body features. Determine the most accurate Kibbe type based SOLELY on these confirmed values plus height, ignoring any photo. Apply these confidence rules:\n- CLEAR: all key features align unambiguously to one type\n- BORDERLINE: at least one feature pulls toward a different type, OR two types are genuinely equally plausible\n- UNCLEAR: insufficient information\nAim for roughly 40% CLEAR, 50% BORDERLINE, 10% UNCLEAR.\n\nReturn ONLY valid JSON:\n{ "type": string, "confidence": "clear" | "borderline" | "unclear", "alternateType": string | null, "reasoning": string }`,
-            user: `Based on these CONFIRMED features — bone structure: ${finalKibbeFeatures.boneStructure}, body flesh: ${finalKibbeFeatures.bodyFlesh}, vertical line: ${finalKibbeFeatures.verticalLine}, height: ${height} ${heightUnit} — what is the most accurate Kibbe type? The user has manually confirmed these values. Return your type result and confidence based solely on these confirmed features, not on the photo.`,
+            system: `You are an expert Kibbe body type analyst with deep knowledge of all 13 Kibbe types. The user has manually confirmed their body features. Determine the most accurate Kibbe type based SOLELY on the confirmed silhouette features. HEIGHT IS A CONSTRAINT, NOT A CLASSIFIER — use it only to eliminate clearly implausible types (e.g. very tall + delicate is unusual for Romantic). Do NOT let height determine the type by itself. The primary drivers are vertical line, bone structure, body flesh, balance, width, curve and overall silhouette. Apply these strict confidence rules:\n- CLEAR: all major structural signals align unambiguously to one type, no critical feature pulls elsewhere\n- BORDERLINE: at least one major feature pulls toward a different type, OR two types are genuinely plausible — alternateType MUST be named\n- UNCLEAR: insufficient information OR major signals conflict\nDo not pad CLEAR — when in doubt, prefer BORDERLINE.\n\nReturn ONLY valid JSON:\n{ "type": string, "confidence": "clear" | "borderline" | "unclear", "alternateType": string | null, "reasoning": string }`,
+            user: `Based on these CONFIRMED features — bone structure: ${finalKibbeFeatures.boneStructure}, body flesh: ${finalKibbeFeatures.bodyFlesh}, vertical line: ${finalKibbeFeatures.verticalLine}, height: ${height} ${heightUnit} (constraint only, not classifier) — what is the most accurate Kibbe type? Return your type result and confidence based on these confirmed silhouette features. Height is supporting evidence only.`,
           }).then((r) => {
-            workingKibbe = { ...kibbe, type: r.type, confidence: r.confidence, alternateType: r.alternateType };
+            workingKibbe = validateKibbeResult({ ...kibbe, type: r.type, confidence: r.confidence, alternateType: r.alternateType });
           }),
         );
       }
@@ -1187,13 +1272,16 @@ function App() {
             console.log("[Call2b-apply] Applying to colour state:", refined.finalSeason, refined.alternateSeason, refined.finalConfidence);
             const appliedSeason = normaliseSeason(refined.finalSeason) || refined.finalSeason;
             const appliedAlt = refined.alternateSeason ? (normaliseSeason(refined.alternateSeason) || refined.alternateSeason) : null;
-            setColour({
+            // Validation: borderline must keep an alternate season; if Call 2b
+            // returns clear-but-conflicted, the validator downgrades it.
+            const refinedColour = validateColourResult({
               ...workingColour,
               season: appliedSeason,
               alternateSeason: appliedAlt,
               confidence: refined.finalConfidence || workingColour.confidence,
               palette: paletteForSeason(appliedSeason, workingColour.palette, "call2b-refinement"),
             });
+            setColour(refinedColour);
             colourCorrected = false; // already written; avoid double-write below
           }
         } catch (e) {
@@ -1234,7 +1322,13 @@ function App() {
         // eslint-disable-next-line no-console
         console.log("[Call3-meaning] finalSeason returned by meaning API:", m.finalSeason, "— not applied to colour state");
       }
-      if (m.finalType) setKibbe({ ...workingKibbe, type: m.finalType });
+      // Call 3 (Style Meaning) must NEVER overwrite the Kibbe result.
+      // The authoritative Kibbe type is set by Call 2 and any re-analysis
+      // from confirmed features above. Style Meaning may explain results, not change them.
+      if (typeof window !== "undefined" && m.finalType) {
+        // eslint-disable-next-line no-console
+        console.log("[Call3-meaning] finalType returned by meaning API:", m.finalType, "— not applied to kibbe state");
+      }
     } catch (e) {
       const msg = ((e as Error).message || "Failed to generate meaning").slice(0, 200);
       setMeaningError(msg);
