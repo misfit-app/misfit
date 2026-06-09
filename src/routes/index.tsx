@@ -1446,7 +1446,7 @@ Return ONLY valid JSON:
         ...parsed.flatMap((p) => p.suggestions.map((s) => s.name)),
       ].slice(-40);
 
-      setOutfits((prev) => [...(prev || []), ...parsed]);
+      setOutfits((prev) => [...parsed, ...(prev || [])]);
       setOutfitStatus("ready");
       setGeneratedDirections((prev) => prev.includes(direction) ? prev : [...prev, direction]);
 
