@@ -4369,144 +4369,224 @@ function Screen08({
     overallConfidence === "clear" ? "#C8E600" : overallConfidence === "borderline" ? "#FFC107" : "#888";
 
   return (
-    <div className="screen dark" style={{ padding: 0, minHeight: hideCta ? undefined : "100vh", display: "flex", flexDirection: "column", background: "#0D0D0D", color: "#F0F0EB" }}>
+    <div
+      className="screen"
+      style={{
+        padding: 0,
+        minHeight: hideCta ? undefined : "100vh",
+        display: "flex",
+        flexDirection: "column",
+        background: "var(--color-cream)",
+      }}
+    >
       {!hideCta && (
-        <div style={{ padding: "24px 24px 0", fontFamily: "var(--font-mono)", fontSize: 10, letterSpacing: "0.16em", textTransform: "uppercase", color: "#888" }}>
-          Your style profile
-        </div>
-      )}
-
-      <div style={{ flex: 1, padding: "32px 24px 24px", display: "flex", flexDirection: "column" }}>
-        {/* HERO CARD */}
-        <div
-          style={{
-            background: "linear-gradient(180deg, #161616 0%, #0F0F0F 100%)",
-            border: "1px solid #1f1f1f",
-            padding: "32px 24px 28px",
-            position: "relative",
-          }}
-        >
-          <div style={{ position: "absolute", top: 16, right: 16 }}>
-            <span
-              style={{
-                display: "inline-block",
-                fontFamily: "var(--font-mono)",
-                fontSize: 9,
-                letterSpacing: "0.14em",
-                padding: "4px 8px",
-                border: `1px solid ${confColor}`,
-                color: confColor,
-                textTransform: "uppercase",
-              }}
-            >
-              {confLabel}
-            </span>
-          </div>
-
-          <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, letterSpacing: "0.18em", color: "#666", textTransform: "uppercase", marginBottom: 18 }}>
-            You are
-          </div>
-
+        <div style={{ padding: "18px 20px 0", background: "var(--color-cream)" }}>
           <div
-            className="serif-italic"
             style={{
-              fontSize: profileName.length > 22 ? 34 : 44,
-              lineHeight: 1.05,
-              color: "#F0F0EB",
-              letterSpacing: "-0.01em",
+              fontFamily: "var(--font-mono)",
+              fontSize: 9,
+              fontWeight: 500,
+              letterSpacing: "0.14em",
+              textTransform: "uppercase",
+              color: "#888",
             }}
           >
-            {profileName}
+            Your style profile
           </div>
-
-          {descriptor && (
-            <div style={{ marginTop: 18, fontSize: 13, lineHeight: 1.5, color: "#bdbdb8", maxWidth: 340 }}>
-              {descriptor}
+        </div>
+      )}
+      <div
+        style={{
+          margin: "12px 16px 0",
+          background: "var(--color-dark)",
+          padding: "22px 20px 20px",
+        }}
+      >
+        <div
+          className="serif-italic"
+          style={{
+            fontSize: profileName.length > 20 ? 26 : 32,
+            lineHeight: 1.1,
+            color: "var(--color-cream)",
+          }}
+        >
+          {profileName}
+        </div>
+        <div style={{ marginTop: 10 }}>
+          <ConfBadge c={overallConfidence} />
+        </div>
+        {descriptor && (
+          <div
+            style={{
+              marginTop: 14,
+              fontSize: 12,
+              color: "#777",
+              lineHeight: 1.55,
+              fontWeight: 400,
+              borderTop: "1px solid #1c1c1c",
+              paddingTop: 14,
+            }}
+          >
+            {descriptor}
+          </div>
+        )}
+      </div>
+      {borderlineNote && (
+        <div
+          style={{
+            margin: "0 16px",
+            padding: "8px 12px",
+            background: "#fff8e1",
+            borderLeft: "2px solid #ffc107",
+            fontSize: 10,
+            color: "#5a4400",
+            lineHeight: 1.55,
+            fontFamily: "var(--font-main)",
+          }}
+        >
+          {borderlineNote}
+        </div>
+      )}
+      <div
+        style={{
+          margin: "0 16px",
+          borderLeft: "1px solid #e4e4de",
+          borderRight: "1px solid #e4e4de",
+          background: "#fff",
+        }}
+      >
+        <div
+          style={{
+            padding: "11px 16px",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            borderBottom: "1px solid #f2f2ed",
+          }}
+        >
+          <div>
+            <div
+              style={{
+                fontFamily: "var(--font-mono)",
+                fontSize: 8,
+                fontWeight: 500,
+                letterSpacing: "0.13em",
+                textTransform: "uppercase",
+                color: "#aaa",
+                marginBottom: 3,
+              }}
+            >
+              Kibbe family
             </div>
-          )}
-
+            <div
+              style={{
+                fontSize: 13,
+                fontWeight: 700,
+                color: "#0d0d0d",
+                letterSpacing: "-0.01em",
+              }}
+            >
+              {kibbeDetailValue}
+            </div>
+            {kibbe.confidence === "borderline" && (
+              <div style={{ fontSize: 9, color: "#bbb", marginTop: 2 }}>
+                borderline
+              </div>
+            )}
+          </div>
+        </div>
+        <div
+          style={{
+            padding: "11px 16px",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+          }}
+        >
+          <div>
+            <div
+              style={{
+                fontFamily: "var(--font-mono)",
+                fontSize: 8,
+                fontWeight: 500,
+                letterSpacing: "0.13em",
+                textTransform: "uppercase",
+                color: "#aaa",
+                marginBottom: 3,
+              }}
+            >
+              Colour season
+            </div>
+            <div
+              style={{
+                fontSize: 13,
+                fontWeight: 700,
+                color: "#0d0d0d",
+                letterSpacing: "-0.01em",
+              }}
+            >
+              {colourDetailValue}
+            </div>
+            {colour.confidence === "borderline" && (
+              <div style={{ fontSize: 9, color: "#bbb", marginTop: 2 }}>
+                borderline
+              </div>
+            )}
+          </div>
           {paletteDots.length > 0 && (
-            <div style={{ display: "flex", gap: 8, marginTop: 20 }}>
-              {paletteDots.map((c, i) => (
-                <span
+            <div
+              style={{
+                display: "flex",
+                gap: 4,
+                alignItems: "center",
+                flexShrink: 0,
+              }}
+            >
+              {paletteDots.map((hex, i) => (
+                <div
                   key={i}
                   style={{
-                    width: 22,
-                    height: 22,
+                    width: 10,
+                    height: 10,
                     borderRadius: "50%",
-                    background: c,
-                    border: "1px solid rgba(255,255,255,0.08)",
+                    background: hex,
+                    border: "1px solid rgba(0,0,0,0.07)",
+                    flexShrink: 0,
                   }}
                 />
               ))}
             </div>
           )}
-
-          <div style={{ height: 1, background: "#222", margin: "26px 0 20px" }} />
-
-          {/* Detail rows */}
-          <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12 }}>
-              <span style={{ fontFamily: "var(--font-mono)", fontSize: 9, letterSpacing: "0.16em", color: "#777", textTransform: "uppercase" }}>
-                Kibbe
-              </span>
-              <span className="serif-italic" style={{ fontSize: 18, color: "#F0F0EB", textAlign: "right" }}>
-                {kibbeDetailValue || "—"}
-              </span>
-            </div>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12 }}>
-              <span style={{ fontFamily: "var(--font-mono)", fontSize: 9, letterSpacing: "0.16em", color: "#777", textTransform: "uppercase" }}>
-                Colour
-              </span>
-              <span className="serif-italic" style={{ fontSize: 18, color: "#F0F0EB", textAlign: "right" }}>
-                {colourDetailValue || "—"}
-              </span>
-            </div>
-          </div>
-
-          {borderlineNote && (
+        </div>
+      </div>
+      <div style={{ flex: 1 }} />
+      {!hideCta && (
+        <div
+          style={{
+            padding: "14px 16px 24px",
+            background: "var(--color-cream)",
+          }}
+        >
+          <button
+            className={`btn ${meaning ? "btn-primary-dark" : "btn-disabled"}`}
+            disabled={!meaning}
+            onClick={onContinue}
+          >
+            {meaning ? "Reveal my full profile →" : "Analysing…"}
+          </button>
+          {meaning && (
             <div
               style={{
-                marginTop: 22,
-                padding: "12px 14px",
-                background: "rgba(255,193,7,0.06)",
-                border: "1px solid rgba(255,193,7,0.25)",
-                fontSize: 12,
-                lineHeight: 1.5,
-                color: "#d8cfa8",
+                marginTop: 7,
+                textAlign: "center",
+                fontFamily: "var(--font-mono)",
+                fontSize: 9,
+                color: "#aaa",
+                letterSpacing: "0.04em",
               }}
             >
-              {borderlineNote}
+              exact subtype · full palette · what to wear
             </div>
-          )}
-        </div>
-
-        <div style={{ flex: 1 }} />
-      </div>
-
-      {!hideCta && (
-        <div style={{ background: "#0D0D0D", padding: "0 24px 28px" }}>
-          {bothUnclear ? (
-            <button
-              className={`btn ${meaning ? "btn-primary-dark" : "btn-disabled"}`}
-              disabled={!meaning}
-              onClick={onContinue}
-            >
-              {meaning ? "What does this mean?" : "Generating…"}
-            </button>
-          ) : (
-            <>
-              <button
-                className={`btn ${meaning ? "btn-primary-dark" : "btn-disabled"}`}
-                disabled={!meaning}
-                onClick={onContinue}
-              >
-                {meaning ? "What does this mean?" : "Generating…"}
-              </button>
-              <div style={{ marginTop: 10, textAlign: "center", fontFamily: "var(--font-mono)", fontSize: 9, color: "#666", letterSpacing: "0.06em" }}>
-                subtype · palette · styling guidance
-              </div>
-            </>
           )}
         </div>
       )}
