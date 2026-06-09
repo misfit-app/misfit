@@ -1272,13 +1272,16 @@ function App() {
             console.log("[Call2b-apply] Applying to colour state:", refined.finalSeason, refined.alternateSeason, refined.finalConfidence);
             const appliedSeason = normaliseSeason(refined.finalSeason) || refined.finalSeason;
             const appliedAlt = refined.alternateSeason ? (normaliseSeason(refined.alternateSeason) || refined.alternateSeason) : null;
-            setColour({
+            // Validation: borderline must keep an alternate season; if Call 2b
+            // returns clear-but-conflicted, the validator downgrades it.
+            const refinedColour = validateColourResult({
               ...workingColour,
               season: appliedSeason,
               alternateSeason: appliedAlt,
               confidence: refined.finalConfidence || workingColour.confidence,
               palette: paletteForSeason(appliedSeason, workingColour.palette, "call2b-refinement"),
             });
+            setColour(refinedColour);
             colourCorrected = false; // already written; avoid double-write below
           }
         } catch (e) {
