@@ -4470,11 +4470,15 @@ function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { mea
               <span>{kibbeSubtype}</span>
             )}
           </div>
-          {kibbeState === "unclear" && (
+          {kibbeState === "unclear" ? (
             <div style={{ marginTop: 6, fontSize: 11, color: "#888", lineHeight: 1.4 }}>
               Your photo was unclear — retake for a confident Kibbe reading.
             </div>
-          )}
+          ) : (kibbe?.photoQuality && kibbe.photoQuality.overall !== "good") ? (
+            <div style={{ marginTop: 6, fontSize: 11, color: "#C8E600", lineHeight: 1.4 }}>
+              Your outfit or pose makes this harder to read, so we're keeping this result cautious.
+            </div>
+          ) : null}
         </div>
         <div style={{ borderLeft: `3px solid ${colourBorderHex}`, paddingLeft: 10 }}>
           <div style={{ fontFamily: "var(--font-mono)", fontSize: 8, textTransform: "uppercase", letterSpacing: "0.1em", color: colourLabelColor }}>
