@@ -1208,7 +1208,7 @@ function App() {
             system: `You are an expert colour season analyst trained in 12-season and 16-season colour theory. The user has manually confirmed their natural features. Determine the most accurate colour season based SOLELY on these confirmed values, ignoring any photo. Apply these confidence rules:\n- CLEAR: the features clearly and consistently point to one season with minimal overlap\n- BORDERLINE: genuine ambiguity exists — features point in different directions, OR the result sits meaningfully between two adjacent seasons, OR you can make a strong case for two different seasons. Do not use BORDERLINE just because colour analysis is generally subjective — use it when you genuinely see two plausible options.\n- UNCLEAR: insufficient information\nAim for roughly 40% CLEAR, 50% BORDERLINE, 10% UNCLEAR.\n\nReturn ONLY valid JSON:\n{ "season": string, "confidence": "clear" | "borderline" | "unclear", "alternateSeason": string | null, "reasoning": string }`,
             user: `Based on these CONFIRMED features — skin undertone: ${finalColourFeatures.skinUndertone}, eye colour: ${finalColourFeatures.eyeColour}, natural hair: ${finalColourFeatures.hairColour} — what is the most accurate colour season? The user has manually confirmed these values. Return your season result and confidence based solely on these confirmed features, not on the photo.`,
           }).then((r) => {
-            workingColour = { ...colour, season: r.season, confidence: r.confidence, alternateSeason: r.alternateSeason };
+            workingColour = validateColourResult({ ...colour, season: r.season, confidence: r.confidence, alternateSeason: r.alternateSeason });
           }),
         );
       }
