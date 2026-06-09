@@ -1321,8 +1321,14 @@ function App() {
     setOutfitStatus("loading");
     setOutfitError(null);
     try {
-      // Anchor on LOWEST-scoring items. Rotate if previous anchors were used.
-      const sortedAsc = [...wardrobe].sort((a, b) => (a.paletteScore || 0) - (b.paletteScore || 0));
+      // Exclude underwear & swimwear from anchor eligibility (still visible in wardrobe).
+      const INELIGIBLE_ANCHOR_RE = /\b(bra|sports?\s*bra|underwear|brief|briefs|panty|panties|thong|shapewear|lingerie|slip|swim(wear|suit|\s*shorts)?|bikini|one[-\s]?piece(\s*swim)?|beach\s*cover[-\s]?up|cover[-\s]?up)\b/i;
+      const isEligibleAnchor = (it: WardrobeItem) => {
+        const hay = `${it.category || ""} ${it.garmentType || ""}`.toLowerCase();
+        return !INELIGIBLE_ANCHOR_RE.test(hay);
+      };
+      // Anchor on LOWEST-scoring eligible items. Rotate if previous anchors were used.
+      const sortedAsc = [...wardrobe].filter(isEligibleAnchor).sort((a, b) => (a.paletteScore || 0) - (b.paletteScore || 0));
       const prevAnchors = new Set(previousAnchorIdsRef.current);
       const rotated = [
         ...sortedAsc.filter((it) => !prevAnchors.has(it.id)),
@@ -1330,7 +1336,7 @@ function App() {
       ];
       const anchors = rotated.slice(0, 2);
       if (anchors.length === 0) {
-        setOutfitError("Need at least one wardrobe item to anchor an outfit.");
+        setOutfitError("We need at least one everyday clothing item to create outfits.");
         setOutfitStatus("error");
         return;
       }
@@ -1440,7 +1446,7 @@ Return ONLY valid JSON:
         ...parsed.flatMap((p) => p.suggestions.map((s) => s.name)),
       ].slice(-40);
 
-      setOutfits((prev) => [...(prev || []), ...parsed]);
+      setOutfits((prev) => [...parsed, ...(prev || [])]);
       setOutfitStatus("ready");
       setGeneratedDirections((prev) => prev.includes(direction) ? prev : [...prev, direction]);
 
@@ -6699,6 +6705,13 @@ function OutfitsSwipe({ outfits, wardrobe, onSave, onShowMore, allExplored }: {
 }) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const [index, setIndex] = useState(0);
+  const topId = outfits[0]?.id;
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    el.scrollTo({ left: 0, behavior: "auto" });
+    setIndex(0);
+  }, [topId]);
   const handleScroll = () => {
     const el = scrollRef.current;
     if (!el) return;
@@ -7077,6 +7090,20 @@ function ScreenOutfits({
           {error && (
             <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#B42318", marginBottom: 10 }}>
               {error}
+              {error.includes("everyday clothing item") && (
+                <button
+                  onClick={onAddItems}
+                  style={{
+                    display: "block", marginTop: 10, width: "100%",
+                    background: "#0D0D0D", color: "#C8E600", border: 0,
+                    fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 12,
+                    letterSpacing: "0.1em", textTransform: "uppercase",
+                    padding: "12px 16px", cursor: "pointer",
+                  }}
+                >
+                  Go to wardrobe →
+                </button>
+              )}
             </div>
           )}
 
