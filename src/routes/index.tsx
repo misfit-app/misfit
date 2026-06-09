@@ -3880,6 +3880,55 @@ const SEASON_PALETTES: Record<string, string[]> = {
   "Deep Winter": ["#1A0A2E", "#8B0000", "#003153", "#4A0080", "#1C3A1C", "#888888"],
 };
 
+// Extended palettes used by the "What does it mean" → "Your best colours" grid.
+// ~20–24 colours per season covering neutrals, hero shades and supporting tones.
+const EXTENDED_SEASON_PALETTES: Record<string, string[]> = {
+  "Bright Spring": ["#FFFFFF","#FFF4B8","#FFD447","#FFA630","#FF6B6B","#E63946","#FF3D8B","#D6336C","#7B2FBE","#3D5AFE","#1FA2FF","#00C2A8","#1FBF63","#A6E22E","#FFB347","#FF8C42","#F4A261","#2B2D42","#5B5F97","#C8D6E5","#EAEAEA","#000000"],
+  "True Spring": ["#FFF8E7","#FFE082","#F0A500","#E17055","#D9534F","#FF7043","#F4A261","#E76F51","#74B9FF","#0984E3","#00B894","#55A630","#9CCC65","#FFCC80","#FFB300","#C9A227","#A0522D","#6D4C41","#3E2723","#F5F5DC","#D7CCC8","#000000"],
+  "Light Spring": ["#FFFFFF","#FFF1E6","#FFE5D9","#FFD6A5","#FFC8A2","#FFB5A7","#FFADAD","#FFD6E0","#FFC8DD","#CDB4DB","#A0C4FF","#9BF6FF","#CAFFBF","#FDFFB6","#FFCBA4","#F9E2AE","#E4C1F9","#B5EAD7","#C7CEEA","#E8E8E8","#BFBFBF","#1F2937"],
+  "Light Summer": ["#FFFFFF","#F3F3F4","#DFE6E9","#C9D6DF","#B2BEC3","#A4B0BE","#A29BFE","#C8B6FF","#FD79A8","#FFB6C1","#FFC8DD","#E0BBE4","#C9B8D8","#B8DCE0","#81ECEC","#A0E7E5","#B4F8C8","#CDEAC0","#D8E2DC","#8B9DAF","#5D6D7E","#1B2A3A"],
+  "True Summer": ["#FFFFFF","#F5F5F5","#E0E1E6","#C0C5CE","#8FA3B1","#7A8FA1","#9AABB8","#B5C4CC","#B8A9C9","#A896A8","#C4A4B0","#B98EA7","#7F8FA6","#5B6E7F","#3A506B","#2E4057","#6D4C5C","#9A6F8E","#D9C2D5","#E4D5E0","#4B4B4B","#1A1A2E"],
+  "Soft Summer": ["#F4F1ED","#E8E1D9","#D7CFC4","#C4B8C0","#B8A9A9","#A89BAE","#9BA8A8","#8A9BAA","#7C8C99","#6E7B8B","#5C6B73","#9D8189","#B5838D","#A78A7F","#C39EA0","#D5BDAF","#8F8389","#6D6875","#4F4A55","#3A3845","#222222","#FAF9F6"],
+  "Soft Autumn": ["#FAF3E7","#EAD7B7","#D4A76A","#C4956A","#B87333","#A0785A","#8B6914","#6B4226","#5C4033","#8F6F4E","#A98561","#C8A878","#D9B382","#A39171","#6E7D52","#8B9A46","#B5B07F","#7A6F4E","#3E2C1C","#2A1F14","#EFE5D0","#1A140C"],
+  "True Autumn": ["#F5EBD7","#E8C39E","#CD853F","#B87333","#8B4513","#A0522D","#6B3A2A","#5C3317","#3E2723","#8B7355","#BDB76B","#A8A23E","#6B7A2B","#556B2F","#4B5320","#2F4F2F","#D2691E","#A0421C","#7F3F1A","#4A3728","#1F1B16","#FFFDF6"],
+  "Deep Autumn": ["#F0E2C8","#C9A27A","#A0522D","#8B4513","#6B3A2A","#5C3317","#3E2723","#2B1810","#1A0F08","#8B7355","#6B5B45","#4A3728","#2F4F2F","#1C3A1C","#0D1F0D","#8B0000","#6B0000","#4A0303","#2E4057","#1A2B3C","#888888","#FAF7F0"],
+  "True Winter": ["#FFFFFF","#F8F8F8","#CCCCCC","#888888","#3A3A3A","#1A1A2E","#000000","#C41E3A","#8B0000","#A60018","#2E4057","#003153","#0047AB","#1C7C54","#0F5132","#7B2FBE","#4A148C","#FF1493","#E91E63","#00BFFF","#FFD700","#F0E68C"],
+  "Bright Winter": ["#FFFFFF","#F5F5F5","#000000","#1A1A1A","#FF0066","#E91E63","#FF3300","#D32F2F","#0047AB","#1976D2","#00CED1","#00BCD4","#7B2FBE","#9C27B0","#00C853","#1FA84F","#FFEB3B","#FFD600","#FF6F00","#FF9100","#9E9E9E","#2C2C2C"],
+  "Deep Winter": ["#FAFAFA","#CFCFCF","#888888","#3A3A3A","#1A0A2E","#0D0D0D","#000000","#8B0000","#5C0000","#3A0808","#003153","#001F3F","#4A0080","#2C0048","#1C3A1C","#0F2A0F","#6B0F4F","#4A0030","#C0392B","#B30059","#2B2D42","#E5E5E5"],
+};
+
+function extendedPaletteForSeason(name: string | null | undefined): string[] {
+  const normalised = normaliseSeason(name);
+  const canonical = SEASON_ALIASES[normalised] ?? normalised;
+  return EXTENDED_SEASON_PALETTES[canonical] ?? SEASON_PALETTES[canonical] ?? [];
+}
+
+// Build a "shared" palette for borderline results — interleave both season
+// palettes and dedupe perceptually-close hexes so the user sees colours that
+// work across both. No subtype decision required.
+function sharedPalette(a: string[], b: string[], targetMin = 18): string[] {
+  const dist = (h1: string, h2: string) => {
+    const p = (h: string) => { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+    const [r1, g1, b1] = p(h1); const [r2, g2, b2] = p(h2);
+    return Math.sqrt((r1-r2)**2 + (g1-g2)**2 + (b1-b2)**2);
+  };
+  const NEAR = 28; // perceptually similar
+  const overlap: string[] = [];
+  const used = new Set<string>();
+  for (const c of a) {
+    const match = b.find((x) => dist(c, x) <= NEAR);
+    if (match && !used.has(c)) { overlap.push(c); used.add(c); }
+  }
+  // Top up with broader picks if overlap is thin: interleaved, dedupe near-duplicates.
+  const fill = [...a, ...b];
+  for (const c of fill) {
+    if (overlap.length >= targetMin) break;
+    if (overlap.some((x) => dist(x, c) <= 10)) continue;
+    overlap.push(c);
+  }
+  return overlap;
+}
+
 const SEASON_ALIASES: Record<string, string> = {
   "Warm Spring": "True Spring",
   "Cool Summer": "True Summer",
@@ -4242,72 +4291,45 @@ function Screen08({
     console.log("[Screen08] confidence", { colourConfidence: colour.confidence, kibbeConfidence: kibbe.confidence });
   }
 
-  const KIBBE_FAMILY_DESC: Record<string, string> = {
-    Dramatic: "Bold, angular, high-contrast. A long vertical line and sharp features that command attention.",
-    Natural: "Relaxed, organic, unconstructed. An athletic ease that looks best when clothes move with the body — never against it.",
-    Classic: "Balanced, symmetrical, polished. Neither extreme in any direction — a refined harmony of proportion.",
-    Gamine: "Compact, high-contrast, playful. A small frame that carries a striking mix of sharp and soft.",
-    Romantic: "Soft, curved, lush. Round features and a delicate frame that shines in flowing, body-skimming shapes.",
-  };
-  const SEASON_FAMILY_DESC: Record<string, string> = {
-    Spring: "Warm, clear and fresh. Your colouring radiates warmth and brightness.",
-    Summer: "Cool, soft and muted. Your colouring is gentle and blended with no harsh contrasts.",
-    Autumn: "Warm, rich and muted. Your colouring is earthy, deep and naturally golden.",
-    Winter: "Cool, deep and clear. High contrast colouring with striking definition.",
-  };
-
   const renderTeaser = (dark: boolean) => (
     <div style={{ marginTop: "auto", paddingTop: 18, fontFamily: "var(--font-mono)", fontSize: 9, color: dark ? "#444" : "#aaa", letterSpacing: "0.04em" }}>
       {dark ? "→ your exact subtype" : "→ your full palette"}
     </div>
   );
 
-  // Kibbe side rendering
+  // Kibbe side rendering — broad family + confidence only.
   const renderKibbeSide = () => {
     if (kibbe.confidence === "unclear") {
       return (
         <>
-          <div className="eyebrow">Kibbe</div>
-          <div className="serif-italic" style={{ fontSize: 26, lineHeight: 1.1, marginTop: 10 }}>{kibbe.type}</div>
+          <div className="eyebrow">Kibbe family</div>
+          <div className="serif-italic" style={{ fontSize: 26, lineHeight: 1.1, marginTop: 10 }}>Unclear</div>
           <div style={{ marginTop: 12 }}><ConfBadge c={kibbe.confidence} /></div>
-          <div style={{ marginTop: 14, fontSize: 11, color: "#ddd", lineHeight: 1.5 }}>
-            {fallbackDesc(meaning?.kibbeDescription, kibbe.features.overallImpression, "kibbe")}
-          </div>
         </>
       );
     }
     const famA = getKibbeFamily(kibbe.type);
     let display = famA;
-    let descFamily = famA;
     if (kibbe.confidence === "borderline" && kibbe.alternateType) {
       const famB = getKibbeFamily(kibbe.alternateType);
-      display = famA === famB ? famA : `${famA} or ${famB}`;
-      descFamily = famA;
+      display = famA === famB ? famA : `${famA} / ${famB}`;
     }
-    const desc = KIBBE_FAMILY_DESC[descFamily];
     return (
       <>
-        <div className="eyebrow">Kibbe</div>
+        <div className="eyebrow">Kibbe family</div>
         <div className="serif-italic" style={{ fontSize: 32, lineHeight: 1.1, marginTop: 10 }}>{display}</div>
         <div style={{ marginTop: 12 }}><ConfBadge c={kibbe.confidence} /></div>
-        {desc && (
-          <div style={{ marginTop: 14, fontSize: 12, color: "#cfcfc8", lineHeight: 1.5 }}>{desc}</div>
-        )}
         {renderTeaser(true)}
       </>
     );
   };
 
-  // Colour side rendering — high-level only: season name(s) + confidence badge
+  // Colour side rendering — broad season family + confidence only.
   const renderColourSide = () => {
-    if (typeof window !== "undefined") {
-      // eslint-disable-next-line no-console
-      console.log("[colour-result] season:", primarySeason || colour.season, "alternate:", alternateSeason || colour.alternateSeason, "confidence:", colour.confidence);
-    }
     if (colour.confidence === "unclear") {
       return (
         <>
-          <div className="eyebrow light">Colour</div>
+          <div className="eyebrow light">Colour season</div>
           <div className="serif-italic" style={{ fontSize: 26, lineHeight: 1.1, marginTop: 10 }}>Unclear</div>
           <div style={{ marginTop: 12 }}><ConfBadge c={colour.confidence} /></div>
         </>
@@ -4318,35 +4340,13 @@ function Screen08({
     const familyA = getSeasonFamily(seasonA);
     const familyB = seasonB ? getSeasonFamily(seasonB) : "";
     const isBorderline = colour.confidence === "borderline" && !!seasonB && normaliseSeason(seasonB) !== normaliseSeason(seasonA);
-    const sameFamily = isBorderline && familyA === familyB;
-    const showTwoFamilies = isBorderline && !sameFamily;
-    if (typeof window !== "undefined") {
-      // eslint-disable-next-line no-console
-      console.log("[Screen08-source] season:", seasonA, "alternate:", seasonB);
-    }
-    const desc = showTwoFamilies
-      ? `Your colouring sits at the boundary between ${familyA} and ${familyB}. Both palettes can work for you.`
-      : sameFamily
-        ? `Your colouring sits within the ${familyA} family. We're narrowing down your exact sub-type.`
-        : (SEASON_FAMILY_DESC[familyA] || "");
+    const showTwoFamilies = isBorderline && familyA !== familyB;
+    const display = showTwoFamilies ? `${familyA} / ${familyB}` : familyA;
     return (
       <>
-        <div className="eyebrow light">Colour</div>
-        {showTwoFamilies ? (
-          <div style={{ marginTop: 10 }}>
-            <div className="serif-italic" style={{ fontSize: 22, lineHeight: 1.15 }}>{familyA}</div>
-            <div style={{ fontFamily: "var(--font-main)", fontSize: 11, color: "#888", margin: "2px 0", fontWeight: 400 }}>or</div>
-            <div className="serif-italic" style={{ fontSize: 22, lineHeight: 1.15 }}>{familyB}</div>
-          </div>
-        ) : (
-          <div className="serif-italic" style={{ fontSize: 28, lineHeight: 1.1, marginTop: 10 }}>{familyA}</div>
-        )}
+        <div className="eyebrow light">Colour season</div>
+        <div className="serif-italic" style={{ fontSize: 32, lineHeight: 1.1, marginTop: 10 }}>{display}</div>
         <div style={{ marginTop: 12 }}><ConfBadge c={colour.confidence} /></div>
-        {desc && (
-          <div style={{ marginTop: 8, fontFamily: "var(--font-main)", fontSize: 11, color: "#555", lineHeight: 1.5 }}>
-            {desc}
-          </div>
-        )}
       </>
     );
   };
@@ -4470,11 +4470,15 @@ function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { mea
               <span>{kibbeSubtype}</span>
             )}
           </div>
-          {kibbeState === "unclear" && (
+          {kibbeState === "unclear" ? (
             <div style={{ marginTop: 6, fontSize: 11, color: "#888", lineHeight: 1.4 }}>
               Your photo was unclear — retake for a confident Kibbe reading.
             </div>
-          )}
+          ) : (kibbe?.photoQuality && kibbe.photoQuality.overall !== "good") ? (
+            <div style={{ marginTop: 6, fontSize: 11, color: "#C8E600", lineHeight: 1.4 }}>
+              Your outfit or pose makes this harder to read, so we're keeping this result cautious.
+            </div>
+          ) : null}
         </div>
         <div style={{ borderLeft: `3px solid ${colourBorderHex}`, paddingLeft: 10 }}>
           <div style={{ fontFamily: "var(--font-mono)", fontSize: 8, textTransform: "uppercase", letterSpacing: "0.1em", color: colourLabelColor }}>
@@ -4493,11 +4497,15 @@ function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { mea
               <span>{colourSubtype}</span>
             )}
           </div>
-          {colourState === "unclear" && (
+          {colourState === "unclear" ? (
             <div style={{ marginTop: 6, fontSize: 11, color: "#888", lineHeight: 1.4 }}>
               Your photo was unclear — retake for a confident colour reading.
             </div>
-          )}
+          ) : (colour?.photoQuality && colour.photoQuality.overall !== "good") ? (
+            <div style={{ marginTop: 6, fontSize: 11, color: "#C8E600", lineHeight: 1.4 }}>
+              Lighting may affect this result, so we're treating it as borderline.
+            </div>
+          ) : null}
         </div>
       </div>
 
@@ -4505,43 +4513,53 @@ function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { mea
 
       {(() => {
         const isColourBorderline = colourState === "borderline" && !!colourAltName && normaliseSeason(colourAltName) !== normaliseSeason(colourSubtype);
-        const paletteA = paletteForSeason(colourSubtype, []);
-        const paletteB = isColourBorderline ? paletteForSeason(colourAltName, []) : [];
+        const paletteA = extendedPaletteForSeason(colourSubtype);
+        const paletteB = isColourBorderline ? extendedPaletteForSeason(colourAltName) : [];
+        const colours = isColourBorderline ? sharedPalette(paletteA, paletteB, 20) : paletteA;
+        if (!colours.length) return null;
 
-        if (isColourBorderline) {
-          return (
-            <>
-              <div style={{ padding: "16px 22px 6px" }}>
-                <div style={{ fontFamily: "var(--font-main)", fontSize: 12, color: "#888", lineHeight: 1.5 }}>
-                  Your colouring sits at the boundary between these two. Both palettes work for you — try both and see which feels more alive.
-                </div>
-              </div>
-              <div style={{ padding: "8px 14px 12px", borderBottom: "0.5px solid #E8E8E2" }}>
-                <div style={{ fontFamily: "var(--font-mono)", fontSize: 8, color: "#888", textTransform: "uppercase", letterSpacing: "0.08em" }}>Your colours</div>
-                {[{ name: colourSubtype, p: paletteA }, { name: colourAltName, p: paletteB }].map(({ name, p }, idx) => (
-                  p.length > 0 && (
-                    <div key={idx} style={{ marginTop: 10 }}>
-                      <div style={{ fontFamily: "var(--font-mono)", fontSize: 8, color: "#888", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 6 }}>{name}</div>
-                      <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                        {p.slice(0, 6).map((c, i) => (
-                          <span key={i} style={{ width: 24, height: 24, borderRadius: "50%", background: c, display: "inline-block" }} />
-                        ))}
-                      </div>
-                    </div>
-                  )
-                ))}
-              </div>
-            </>
-          );
-        }
+        const subtitle = isColourBorderline
+          ? `Shared between ${colourSubtype} and ${colourAltName}.`
+          : colourSubtype;
 
-        if (!paletteA.length) return null;
+        const photoNote = colour?.photoQuality && colour.photoQuality.overall !== "good"
+          ? "Lighting may affect this result, so we're treating it as borderline."
+          : null;
+
         return (
-          <div style={{ padding: "12px 14px 12px", borderBottom: "0.5px solid #E8E8E2" }}>
-            <div style={{ fontFamily: "var(--font-mono)", fontSize: 8, color: "#888", textTransform: "uppercase", letterSpacing: "0.08em" }}>Your colours</div>
-            <div style={{ marginTop: 10, display: "flex", gap: 8, alignItems: "center" }}>
-              {paletteA.slice(0, 6).map((c, i) => (
-                <span key={i} style={{ width: 28, height: 28, borderRadius: "50%", background: c, display: "inline-block" }} />
+          <div style={{ padding: "20px 22px 18px", borderBottom: "0.5px solid #E8E8E2" }}>
+            <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "#0D0D0D", textTransform: "uppercase", letterSpacing: "0.12em", fontWeight: 700 }}>
+              Your best colours
+            </div>
+            <div style={{ marginTop: 4, fontFamily: "var(--font-main)", fontSize: 12, color: "#888" }}>
+              {subtitle}
+            </div>
+            {photoNote && (
+              <div style={{ marginTop: 6, fontFamily: "var(--font-main)", fontSize: 11, color: "#9A8800", lineHeight: 1.4 }}>
+                {photoNote}
+              </div>
+            )}
+            <div
+              style={{
+                marginTop: 14,
+                display: "grid",
+                gridTemplateColumns: "repeat(6, 1fr)",
+                gap: 8,
+              }}
+            >
+              {colours.slice(0, 24).map((c, i) => (
+                <span
+                  key={`${c}-${i}`}
+                  title={c}
+                  style={{
+                    aspectRatio: "1 / 1",
+                    width: "100%",
+                    background: c,
+                    border: "1px solid rgba(0,0,0,0.06)",
+                    borderRadius: 4,
+                    display: "block",
+                  }}
+                />
               ))}
             </div>
           </div>
