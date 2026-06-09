@@ -6705,6 +6705,13 @@ function OutfitsSwipe({ outfits, wardrobe, onSave, onShowMore, allExplored }: {
 }) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const [index, setIndex] = useState(0);
+  const topId = outfits[0]?.id;
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    el.scrollTo({ left: 0, behavior: "auto" });
+    setIndex(0);
+  }, [topId]);
   const handleScroll = () => {
     const el = scrollRef.current;
     if (!el) return;
