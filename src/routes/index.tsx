@@ -4291,79 +4291,146 @@ function Screen08({
     console.log("[Screen08] confidence", { colourConfidence: colour.confidence, kibbeConfidence: kibbe.confidence });
   }
 
-  const renderTeaser = (dark: boolean) => (
-    <div style={{ marginTop: "auto", paddingTop: 18, fontFamily: "var(--font-mono)", fontSize: 9, color: dark ? "#444" : "#aaa", letterSpacing: "0.04em" }}>
-      {dark ? "→ your exact subtype" : "→ your full palette"}
-    </div>
-  );
+  // Build unified profile.
+  const kibbeFamilyA = kibbe.confidence === "unclear" ? "" : getKibbeFamily(kibbe.type);
+  const kibbeFamilyB = kibbe.confidence === "borderline" && kibbe.alternateType
+    ? getKibbeFamily(kibbe.alternateType)
+    : "";
+  const kibbeFamilyDisplay = kibbeFamilyB && kibbeFamilyB !== kibbeFamilyA
+    ? `${kibbeFamilyA} / ${kibbeFamilyB}`
+    : kibbeFamilyA;
 
-  // Kibbe side rendering — broad family + confidence only.
-  const renderKibbeSide = () => {
-    if (kibbe.confidence === "unclear") {
-      return (
-        <>
-          <div className="eyebrow">Kibbe family</div>
-          <div className="serif-italic" style={{ fontSize: 26, lineHeight: 1.1, marginTop: 10 }}>Unclear</div>
-          <div style={{ marginTop: 12 }}><ConfBadge c={kibbe.confidence} /></div>
-        </>
-      );
-    }
-    const famA = getKibbeFamily(kibbe.type);
-    let display = famA;
-    if (kibbe.confidence === "borderline" && kibbe.alternateType) {
-      const famB = getKibbeFamily(kibbe.alternateType);
-      display = famA === famB ? famA : `${famA} / ${famB}`;
-    }
-    return (
-      <>
-        <div className="eyebrow">Kibbe family</div>
-        <div className="serif-italic" style={{ fontSize: 32, lineHeight: 1.1, marginTop: 10 }}>{display}</div>
-        <div style={{ marginTop: 12 }}><ConfBadge c={kibbe.confidence} /></div>
-        {renderTeaser(true)}
-      </>
-    );
-  };
+  const seasonA = primarySeason || colour.season;
+  const seasonB = alternateSeason || colour.alternateSeason || "";
+  const seasonFamilyA = colour.confidence === "unclear" ? "" : getSeasonFamily(seasonA);
+  const seasonFamilyB = colour.confidence === "borderline" && seasonB && normaliseSeason(seasonB) !== normaliseSeason(seasonA)
+    ? getSeasonFamily(seasonB)
+    : "";
+  const seasonFamilyDisplay = seasonFamilyB && seasonFamilyB !== seasonFamilyA
+    ? `${seasonFamilyA} / ${seasonFamilyB}`
+    : seasonFamilyA;
 
-  // Colour side rendering — broad season family + confidence only.
-  const renderColourSide = () => {
-    if (colour.confidence === "unclear") {
-      return (
-        <>
-          <div className="eyebrow light">Colour season</div>
-          <div className="serif-italic" style={{ fontSize: 26, lineHeight: 1.1, marginTop: 10 }}>Unclear</div>
-          <div style={{ marginTop: 12 }}><ConfBadge c={colour.confidence} /></div>
-        </>
-      );
-    }
-    const seasonA = primarySeason || colour.season;
-    const seasonB = alternateSeason || colour.alternateSeason || "";
-    const familyA = getSeasonFamily(seasonA);
-    const familyB = seasonB ? getSeasonFamily(seasonB) : "";
-    const isBorderline = colour.confidence === "borderline" && !!seasonB && normaliseSeason(seasonB) !== normaliseSeason(seasonA);
-    const showTwoFamilies = isBorderline && familyA !== familyB;
-    const display = showTwoFamilies ? `${familyA} / ${familyB}` : familyA;
-    return (
-      <>
-        <div className="eyebrow light">Colour season</div>
-        <div className="serif-italic" style={{ fontSize: 32, lineHeight: 1.1, marginTop: 10 }}>{display}</div>
-        <div style={{ marginTop: 12 }}><ConfBadge c={colour.confidence} /></div>
-      </>
-    );
+  // Unified confidence: worst of the two.
+  const unifiedConfidence: "clear" | "borderline" | "unclear" =
+    colour.confidence === "unclear" || kibbe.confidence === "unclear"
+      ? "unclear"
+      : colour.confidence === "borderline" || kibbe.confidence === "borderline"
+        ? "borderline"
+        : "clear";
+
+  const profileName = (() => {
+    if (unifiedConfidence === "unclear") return "Profile unclear";
+    if (kibbeFamilyDisplay && seasonFamilyDisplay) return `${kibbeFamilyDisplay} ${seasonFamilyDisplay}`;
+    return kibbeFamilyDisplay || seasonFamilyDisplay || "Your style profile";
+  })();
+
+  const KIBBE_DESCRIPTOR: Record<string, string> = {
+    Dramatic: "Sharp lines. Bold presence.",
+    Natural: "Relaxed shapes. Easy lines.",
+    Classic: "Balanced silhouettes. Refined symmetry.",
+    Gamine: "Crisp angles. Playful energy.",
+    Romantic: "Soft curves. Lush femininity.",
   };
+  const SEASON_DESCRIPTOR: Record<string, string> = {
+    Winter: "Cool, high-contrast colours.",
+    Summer: "Cool, soft, muted tones.",
+    Autumn: "Warm earthy tones.",
+    Spring: "Warm, clear, fresh colours.",
+  };
+  const kibbePrimary = kibbeFamilyA || "";
+  const seasonPrimary = seasonFamilyA || "";
+  const descriptor = unifiedConfidence === "unclear"
+    ? "We couldn't read this confidently from this photo."
+    : [KIBBE_DESCRIPTOR[kibbePrimary], SEASON_DESCRIPTOR[seasonPrimary]].filter(Boolean).join(" ");
+
+  const confLabel = unifiedConfidence.toUpperCase();
+  const confColor = unifiedConfidence === "clear" ? "#C8E600" : unifiedConfidence === "borderline" ? "#FFC107" : "#888";
 
   return (
-    <div className="screen" style={{ padding: 0, minHeight: hideCta ? undefined : "100vh", display: "flex", flexDirection: "column" }}>
-      {!hideCta && <div className="eyebrow" style={{ color: "var(--color-grey)", padding: "20px 20px 0" }}>Your results</div>}
-      <div style={{ display: "flex", marginTop: 16, flex: 1, alignItems: "stretch", width: "100%" }}>
-        <div style={{ width: "50%", flexShrink: 0, flexGrow: 0, overflow: "hidden", background: "var(--color-dark)", color: "var(--color-cream)", padding: 20, minHeight: "100%", display: "flex", flexDirection: "column" }}>
-          {renderKibbeSide()}
-        </div>
-        <div style={{ width: "50%", flexShrink: 0, flexGrow: 0, overflow: "hidden", background: "#fff", padding: 20, minHeight: "100%", display: "flex", flexDirection: "column" }}>
-          {renderColourSide()}
-        </div>
-      </div>
+    <div className="screen dark" style={{ padding: 0, minHeight: hideCta ? undefined : "100vh", display: "flex", flexDirection: "column", background: "#0D0D0D", color: "#F0F0EB" }}>
       {!hideCta && (
-        <div style={{ background: "#fff", padding: 20 }}>
+        <div style={{ padding: "24px 24px 0", fontFamily: "var(--font-mono)", fontSize: 10, letterSpacing: "0.16em", textTransform: "uppercase", color: "#888" }}>
+          Your style profile
+        </div>
+      )}
+
+      <div style={{ flex: 1, padding: "32px 24px 24px", display: "flex", flexDirection: "column" }}>
+        {/* HERO CARD */}
+        <div
+          style={{
+            background: "linear-gradient(180deg, #161616 0%, #0F0F0F 100%)",
+            border: "1px solid #1f1f1f",
+            padding: "32px 24px 28px",
+            position: "relative",
+          }}
+        >
+          <div style={{ position: "absolute", top: 16, right: 16 }}>
+            <span
+              style={{
+                display: "inline-block",
+                fontFamily: "var(--font-mono)",
+                fontSize: 9,
+                letterSpacing: "0.14em",
+                padding: "4px 8px",
+                border: `1px solid ${confColor}`,
+                color: confColor,
+                textTransform: "uppercase",
+              }}
+            >
+              {confLabel}
+            </span>
+          </div>
+
+          <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, letterSpacing: "0.18em", color: "#666", textTransform: "uppercase", marginBottom: 18 }}>
+            You are
+          </div>
+
+          <div
+            className="serif-italic"
+            style={{
+              fontSize: profileName.length > 22 ? 34 : 44,
+              lineHeight: 1.05,
+              color: "#F0F0EB",
+              letterSpacing: "-0.01em",
+            }}
+          >
+            {profileName}
+          </div>
+
+          {descriptor && (
+            <div style={{ marginTop: 18, fontSize: 13, lineHeight: 1.5, color: "#bdbdb8", maxWidth: 340 }}>
+              {descriptor}
+            </div>
+          )}
+
+          <div style={{ height: 1, background: "#222", margin: "26px 0 20px" }} />
+
+          {/* Detail rows */}
+          <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12 }}>
+              <span style={{ fontFamily: "var(--font-mono)", fontSize: 9, letterSpacing: "0.16em", color: "#777", textTransform: "uppercase" }}>
+                Kibbe family
+              </span>
+              <span className="serif-italic" style={{ fontSize: 18, color: "#F0F0EB", textAlign: "right" }}>
+                {kibbeFamilyDisplay || "—"}
+              </span>
+            </div>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12 }}>
+              <span style={{ fontFamily: "var(--font-mono)", fontSize: 9, letterSpacing: "0.16em", color: "#777", textTransform: "uppercase" }}>
+                Colour season
+              </span>
+              <span className="serif-italic" style={{ fontSize: 18, color: "#F0F0EB", textAlign: "right" }}>
+                {seasonFamilyDisplay || "—"}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div style={{ flex: 1 }} />
+      </div>
+
+      {!hideCta && (
+        <div style={{ background: "#0D0D0D", padding: "0 24px 28px" }}>
           {bothUnclear ? (
             <button
               className={`btn ${meaning ? "btn-primary-dark" : "btn-disabled"}`}
@@ -4379,10 +4446,10 @@ function Screen08({
                 disabled={!meaning}
                 onClick={onContinue}
               >
-                {meaning ? "See your exact type →" : "Generating…"}
+                {meaning ? "What does this mean?" : "Generating…"}
               </button>
-              <div style={{ marginTop: 8, textAlign: "center", fontFamily: "var(--font-mono)", fontSize: 9, color: "#888" }}>
-                and what it means for your wardrobe
+              <div style={{ marginTop: 10, textAlign: "center", fontFamily: "var(--font-mono)", fontSize: 9, color: "#666", letterSpacing: "0.06em" }}>
+                subtype · palette · styling guidance
               </div>
             </>
           )}
