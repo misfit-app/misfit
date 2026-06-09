@@ -1319,7 +1319,13 @@ function App() {
         // eslint-disable-next-line no-console
         console.log("[Call3-meaning] finalSeason returned by meaning API:", m.finalSeason, "— not applied to colour state");
       }
-      if (m.finalType) setKibbe({ ...workingKibbe, type: m.finalType });
+      // Call 3 (Style Meaning) must NEVER overwrite the Kibbe result.
+      // The authoritative Kibbe type is set by Call 2 and any re-analysis
+      // from confirmed features above. Style Meaning may explain results, not change them.
+      if (typeof window !== "undefined" && m.finalType) {
+        // eslint-disable-next-line no-console
+        console.log("[Call3-meaning] finalType returned by meaning API:", m.finalType, "— not applied to kibbe state");
+      }
     } catch (e) {
       const msg = ((e as Error).message || "Failed to generate meaning").slice(0, 200);
       setMeaningError(msg);
