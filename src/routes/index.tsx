@@ -4291,60 +4291,82 @@ function Screen08({
     console.log("[Screen08] confidence", { colourConfidence: colour.confidence, kibbeConfidence: kibbe.confidence });
   }
 
-  // Build unified profile.
-  const kibbeFamilyA = kibbe.confidence === "unclear" ? "" : getKibbeFamily(kibbe.type);
-  const kibbeFamilyB = kibbe.confidence === "borderline" && kibbe.alternateType
-    ? getKibbeFamily(kibbe.alternateType)
-    : "";
-  const kibbeFamilyDisplay = kibbeFamilyB && kibbeFamilyB !== kibbeFamilyA
-    ? `${kibbeFamilyA} / ${kibbeFamilyB}`
-    : kibbeFamilyA;
+  const kibbeFamily =
+    kibbe.confidence === "unclear"
+      ? null
+      : (() => {
+          const famA = getKibbeFamily(kibbe.type);
+          if (kibbe.confidence === "borderline" && kibbe.alternateType) {
+            const famB = getKibbeFamily(kibbe.alternateType);
+            return famA === famB ? famA : `${famA} / ${famB}`;
+          }
+          return famA;
+        })();
 
-  const seasonA = primarySeason || colour.season;
-  const seasonB = alternateSeason || colour.alternateSeason || "";
-  const seasonFamilyA = colour.confidence === "unclear" ? "" : getSeasonFamily(seasonA);
-  const seasonFamilyB = colour.confidence === "borderline" && seasonB && normaliseSeason(seasonB) !== normaliseSeason(seasonA)
-    ? getSeasonFamily(seasonB)
-    : "";
-  const seasonFamilyDisplay = seasonFamilyB && seasonFamilyB !== seasonFamilyA
-    ? `${seasonFamilyA} / ${seasonFamilyB}`
-    : seasonFamilyA;
+  const seasonFamily =
+    colour.confidence === "unclear"
+      ? null
+      : (() => {
+          const seasonA = primarySeason || colour.season;
+          const seasonB = alternateSeason || colour.alternateSeason || "";
+          const famA = getSeasonFamily(seasonA);
+          if (
+            colour.confidence === "borderline" &&
+            seasonB &&
+            normaliseSeason(seasonB) !== normaliseSeason(seasonA)
+          ) {
+            const famB = getSeasonFamily(seasonB);
+            return famA === famB ? famA : `${famA} / ${famB}`;
+          }
+          return famA;
+        })();
 
-  // Unified confidence: worst of the two.
-  const unifiedConfidence: "clear" | "borderline" | "unclear" =
+  const profileName =
+    kibbeFamily && seasonFamily
+      ? `${kibbeFamily} ${seasonFamily}`
+      : kibbeFamily || seasonFamily || "Your profile";
+
+  const overallConfidence: Confidence =
     colour.confidence === "unclear" || kibbe.confidence === "unclear"
       ? "unclear"
       : colour.confidence === "borderline" || kibbe.confidence === "borderline"
         ? "borderline"
         : "clear";
 
-  const profileName = (() => {
-    if (unifiedConfidence === "unclear") return "Profile unclear";
-    if (kibbeFamilyDisplay && seasonFamilyDisplay) return `${kibbeFamilyDisplay} ${seasonFamilyDisplay}`;
-    return kibbeFamilyDisplay || seasonFamilyDisplay || "Your style profile";
-  })();
+  const rawDescriptor = meaning?.narrative || meaning?.headline || "";
+  const descriptor = rawDescriptor.split(".")[0].trim().slice(0, 80);
 
-  const KIBBE_DESCRIPTOR: Record<string, string> = {
-    Dramatic: "Sharp lines. Bold presence.",
-    Natural: "Relaxed shapes. Easy lines.",
-    Classic: "Balanced silhouettes. Refined symmetry.",
-    Gamine: "Crisp angles. Playful energy.",
-    Romantic: "Soft curves. Lush femininity.",
-  };
-  const SEASON_DESCRIPTOR: Record<string, string> = {
-    Winter: "Cool, high-contrast colours.",
-    Summer: "Cool, soft, muted tones.",
-    Autumn: "Warm earthy tones.",
-    Spring: "Warm, clear, fresh colours.",
-  };
-  const kibbePrimary = kibbeFamilyA || "";
-  const seasonPrimary = seasonFamilyA || "";
-  const descriptor = unifiedConfidence === "unclear"
-    ? "We couldn't read this confidently from this photo."
-    : [KIBBE_DESCRIPTOR[kibbePrimary], SEASON_DESCRIPTOR[seasonPrimary]].filter(Boolean).join(" ");
+  const kibbeDetailValue =
+    kibbe.confidence === "unclear"
+      ? "Unclear"
+      : kibbe.confidence === "borderline" && kibbe.alternateType
+        ? `${getKibbeFamily(kibbe.type)} or ${getKibbeFamily(kibbe.alternateType)}`
+        : getKibbeFamily(kibbe.type);
 
-  const confLabel = unifiedConfidence.toUpperCase();
-  const confColor = unifiedConfidence === "clear" ? "#C8E600" : unifiedConfidence === "borderline" ? "#FFC107" : "#888";
+  const colourDetailValue =
+    colour.confidence === "unclear"
+      ? "Unclear"
+      : colour.confidence === "borderline" && (alternateSeason || colour.alternateSeason)
+        ? `${primarySeason || colour.season} or ${alternateSeason || colour.alternateSeason}`
+        : primarySeason || colour.season;
+
+  const paletteDots = paletteForSeason(
+    primarySeason || colour.season,
+    colour.palette || [],
+  ).slice(0, 4);
+
+  const borderlineNote =
+    overallConfidence === "borderline"
+      ? colour.confidence === "borderline" && kibbe.confidence === "borderline"
+        ? "Your proportions and colouring both sit between two types. Both are explored in your full results."
+        : colour.confidence === "borderline"
+          ? "Your colouring sits between two seasons. Both palettes are shown in your full results."
+          : "Your proportions sit between two Kibbe types. Both are explored in your full results."
+      : null;
+
+  const confLabel = overallConfidence.toUpperCase();
+  const confColor =
+    overallConfidence === "clear" ? "#C8E600" : overallConfidence === "borderline" ? "#FFC107" : "#888";
 
   return (
     <div className="screen dark" style={{ padding: 0, minHeight: hideCta ? undefined : "100vh", display: "flex", flexDirection: "column", background: "#0D0D0D", color: "#F0F0EB" }}>
@@ -4403,27 +4425,60 @@ function Screen08({
             </div>
           )}
 
+          {paletteDots.length > 0 && (
+            <div style={{ display: "flex", gap: 8, marginTop: 20 }}>
+              {paletteDots.map((c, i) => (
+                <span
+                  key={i}
+                  style={{
+                    width: 22,
+                    height: 22,
+                    borderRadius: "50%",
+                    background: c,
+                    border: "1px solid rgba(255,255,255,0.08)",
+                  }}
+                />
+              ))}
+            </div>
+          )}
+
           <div style={{ height: 1, background: "#222", margin: "26px 0 20px" }} />
 
           {/* Detail rows */}
           <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12 }}>
               <span style={{ fontFamily: "var(--font-mono)", fontSize: 9, letterSpacing: "0.16em", color: "#777", textTransform: "uppercase" }}>
-                Kibbe family
+                Kibbe
               </span>
               <span className="serif-italic" style={{ fontSize: 18, color: "#F0F0EB", textAlign: "right" }}>
-                {kibbeFamilyDisplay || "—"}
+                {kibbeDetailValue || "—"}
               </span>
             </div>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12 }}>
               <span style={{ fontFamily: "var(--font-mono)", fontSize: 9, letterSpacing: "0.16em", color: "#777", textTransform: "uppercase" }}>
-                Colour season
+                Colour
               </span>
               <span className="serif-italic" style={{ fontSize: 18, color: "#F0F0EB", textAlign: "right" }}>
-                {seasonFamilyDisplay || "—"}
+                {colourDetailValue || "—"}
               </span>
             </div>
           </div>
+
+          {borderlineNote && (
+            <div
+              style={{
+                marginTop: 22,
+                padding: "12px 14px",
+                background: "rgba(255,193,7,0.06)",
+                border: "1px solid rgba(255,193,7,0.25)",
+                fontSize: 12,
+                lineHeight: 1.5,
+                color: "#d8cfa8",
+              }}
+            >
+              {borderlineNote}
+            </div>
+          )}
         </div>
 
         <div style={{ flex: 1 }} />
