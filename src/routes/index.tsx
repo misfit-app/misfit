@@ -4242,72 +4242,45 @@ function Screen08({
     console.log("[Screen08] confidence", { colourConfidence: colour.confidence, kibbeConfidence: kibbe.confidence });
   }
 
-  const KIBBE_FAMILY_DESC: Record<string, string> = {
-    Dramatic: "Bold, angular, high-contrast. A long vertical line and sharp features that command attention.",
-    Natural: "Relaxed, organic, unconstructed. An athletic ease that looks best when clothes move with the body — never against it.",
-    Classic: "Balanced, symmetrical, polished. Neither extreme in any direction — a refined harmony of proportion.",
-    Gamine: "Compact, high-contrast, playful. A small frame that carries a striking mix of sharp and soft.",
-    Romantic: "Soft, curved, lush. Round features and a delicate frame that shines in flowing, body-skimming shapes.",
-  };
-  const SEASON_FAMILY_DESC: Record<string, string> = {
-    Spring: "Warm, clear and fresh. Your colouring radiates warmth and brightness.",
-    Summer: "Cool, soft and muted. Your colouring is gentle and blended with no harsh contrasts.",
-    Autumn: "Warm, rich and muted. Your colouring is earthy, deep and naturally golden.",
-    Winter: "Cool, deep and clear. High contrast colouring with striking definition.",
-  };
-
   const renderTeaser = (dark: boolean) => (
     <div style={{ marginTop: "auto", paddingTop: 18, fontFamily: "var(--font-mono)", fontSize: 9, color: dark ? "#444" : "#aaa", letterSpacing: "0.04em" }}>
       {dark ? "→ your exact subtype" : "→ your full palette"}
     </div>
   );
 
-  // Kibbe side rendering
+  // Kibbe side rendering — broad family + confidence only.
   const renderKibbeSide = () => {
     if (kibbe.confidence === "unclear") {
       return (
         <>
-          <div className="eyebrow">Kibbe</div>
-          <div className="serif-italic" style={{ fontSize: 26, lineHeight: 1.1, marginTop: 10 }}>{kibbe.type}</div>
+          <div className="eyebrow">Kibbe family</div>
+          <div className="serif-italic" style={{ fontSize: 26, lineHeight: 1.1, marginTop: 10 }}>Unclear</div>
           <div style={{ marginTop: 12 }}><ConfBadge c={kibbe.confidence} /></div>
-          <div style={{ marginTop: 14, fontSize: 11, color: "#ddd", lineHeight: 1.5 }}>
-            {fallbackDesc(meaning?.kibbeDescription, kibbe.features.overallImpression, "kibbe")}
-          </div>
         </>
       );
     }
     const famA = getKibbeFamily(kibbe.type);
     let display = famA;
-    let descFamily = famA;
     if (kibbe.confidence === "borderline" && kibbe.alternateType) {
       const famB = getKibbeFamily(kibbe.alternateType);
-      display = famA === famB ? famA : `${famA} or ${famB}`;
-      descFamily = famA;
+      display = famA === famB ? famA : `${famA} / ${famB}`;
     }
-    const desc = KIBBE_FAMILY_DESC[descFamily];
     return (
       <>
-        <div className="eyebrow">Kibbe</div>
+        <div className="eyebrow">Kibbe family</div>
         <div className="serif-italic" style={{ fontSize: 32, lineHeight: 1.1, marginTop: 10 }}>{display}</div>
         <div style={{ marginTop: 12 }}><ConfBadge c={kibbe.confidence} /></div>
-        {desc && (
-          <div style={{ marginTop: 14, fontSize: 12, color: "#cfcfc8", lineHeight: 1.5 }}>{desc}</div>
-        )}
         {renderTeaser(true)}
       </>
     );
   };
 
-  // Colour side rendering — high-level only: season name(s) + confidence badge
+  // Colour side rendering — broad season family + confidence only.
   const renderColourSide = () => {
-    if (typeof window !== "undefined") {
-      // eslint-disable-next-line no-console
-      console.log("[colour-result] season:", primarySeason || colour.season, "alternate:", alternateSeason || colour.alternateSeason, "confidence:", colour.confidence);
-    }
     if (colour.confidence === "unclear") {
       return (
         <>
-          <div className="eyebrow light">Colour</div>
+          <div className="eyebrow light">Colour season</div>
           <div className="serif-italic" style={{ fontSize: 26, lineHeight: 1.1, marginTop: 10 }}>Unclear</div>
           <div style={{ marginTop: 12 }}><ConfBadge c={colour.confidence} /></div>
         </>
@@ -4318,35 +4291,13 @@ function Screen08({
     const familyA = getSeasonFamily(seasonA);
     const familyB = seasonB ? getSeasonFamily(seasonB) : "";
     const isBorderline = colour.confidence === "borderline" && !!seasonB && normaliseSeason(seasonB) !== normaliseSeason(seasonA);
-    const sameFamily = isBorderline && familyA === familyB;
-    const showTwoFamilies = isBorderline && !sameFamily;
-    if (typeof window !== "undefined") {
-      // eslint-disable-next-line no-console
-      console.log("[Screen08-source] season:", seasonA, "alternate:", seasonB);
-    }
-    const desc = showTwoFamilies
-      ? `Your colouring sits at the boundary between ${familyA} and ${familyB}. Both palettes can work for you.`
-      : sameFamily
-        ? `Your colouring sits within the ${familyA} family. We're narrowing down your exact sub-type.`
-        : (SEASON_FAMILY_DESC[familyA] || "");
+    const showTwoFamilies = isBorderline && familyA !== familyB;
+    const display = showTwoFamilies ? `${familyA} / ${familyB}` : familyA;
     return (
       <>
-        <div className="eyebrow light">Colour</div>
-        {showTwoFamilies ? (
-          <div style={{ marginTop: 10 }}>
-            <div className="serif-italic" style={{ fontSize: 22, lineHeight: 1.15 }}>{familyA}</div>
-            <div style={{ fontFamily: "var(--font-main)", fontSize: 11, color: "#888", margin: "2px 0", fontWeight: 400 }}>or</div>
-            <div className="serif-italic" style={{ fontSize: 22, lineHeight: 1.15 }}>{familyB}</div>
-          </div>
-        ) : (
-          <div className="serif-italic" style={{ fontSize: 28, lineHeight: 1.1, marginTop: 10 }}>{familyA}</div>
-        )}
+        <div className="eyebrow light">Colour season</div>
+        <div className="serif-italic" style={{ fontSize: 32, lineHeight: 1.1, marginTop: 10 }}>{display}</div>
         <div style={{ marginTop: 12 }}><ConfBadge c={colour.confidence} /></div>
-        {desc && (
-          <div style={{ marginTop: 8, fontFamily: "var(--font-main)", fontSize: 11, color: "#555", lineHeight: 1.5 }}>
-            {desc}
-          </div>
-        )}
       </>
     );
   };
