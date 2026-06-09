@@ -983,20 +983,22 @@ function App() {
         // eslint-disable-next-line no-console
         console.log("[colour-parse] season:", c?.season, "confidence:", c?.confidence, "alternateSeason:", c?.alternateSeason);
       }
+      const validatedColour = c ? validateColourResult(c) : c;
+      const validatedKibbe = k ? validateKibbeResult(k) : k;
       const resolvedColour: ColourResult = {
-        ...c,
-        season: normaliseSeason(c.season) || c.season,
+        ...validatedColour,
+        season: normaliseSeason(validatedColour.season) || validatedColour.season,
         // Preserve previous alternateSeason if the new response returns null
-        alternateSeason: c.alternateSeason
-          ? (normaliseSeason(c.alternateSeason) || c.alternateSeason)
+        alternateSeason: validatedColour.alternateSeason
+          ? (normaliseSeason(validatedColour.alternateSeason) || validatedColour.alternateSeason)
           : (colour?.alternateSeason ?? null),
-        palette: paletteForSeason(c.season, c.palette, "analysis-result"),
+        palette: paletteForSeason(validatedColour.season, validatedColour.palette, "analysis-result"),
       };
       setColour(resolvedColour);
-      setKibbe(k);
+      setKibbe(validatedKibbe);
       setColourAnalysisComplete(true);
       if (fullbody && !kibbeKnown) void startOutfitDetection(fullbody);
-      routeAfterAnalysis(resolvedColour, k);
+      routeAfterAnalysis(resolvedColour, validatedKibbe);
     } catch (e) {
       const msg = (e as Error).message || "Unknown error";
       toast(msg.slice(0, 100), {
