@@ -15,6 +15,13 @@ export const Route = createFileRoute("/")({
 // ──────────────────────────────────────────────────────────────────────────
 // Types
 type Confidence = "clear" | "borderline" | "unclear";
+type FeatureConfidence = "high" | "medium" | "low";
+type PhotoQuality = {
+  overall: "good" | "acceptable" | "poor";
+  faceVisible?: boolean;
+  bodyVisible?: boolean;
+  notes?: string;
+};
 type ColourResult = {
   season: string;
   confidence: Confidence;
@@ -28,6 +35,8 @@ type ColourResult = {
     hairColourOptions?: string[];
   };
   featureSwatches?: { skinUndertone: string; eyeColour: string; hairColour: string };
+  featureConfidence?: Record<string, FeatureConfidence>;
+  photoQuality?: PhotoQuality;
   palette: string[];
   reasoning: string;
 };
@@ -44,6 +53,8 @@ type KibbeResult = {
     verticalLineOptions?: string[];
     overallImpression: string;
   };
+  featureConfidence?: Record<string, FeatureConfidence>;
+  photoQuality?: PhotoQuality;
   reasoning: string;
 };
 type StyleMeaning = {
