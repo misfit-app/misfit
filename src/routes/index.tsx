@@ -4497,11 +4497,15 @@ function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { mea
               <span>{colourSubtype}</span>
             )}
           </div>
-          {colourState === "unclear" && (
+          {colourState === "unclear" ? (
             <div style={{ marginTop: 6, fontSize: 11, color: "#888", lineHeight: 1.4 }}>
               Your photo was unclear — retake for a confident colour reading.
             </div>
-          )}
+          ) : (colour?.photoQuality && colour.photoQuality.overall !== "good") ? (
+            <div style={{ marginTop: 6, fontSize: 11, color: "#C8E600", lineHeight: 1.4 }}>
+              Lighting may affect this result, so we're treating it as borderline.
+            </div>
+          ) : null}
         </div>
       </div>
 
