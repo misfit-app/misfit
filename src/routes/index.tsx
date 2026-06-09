@@ -4505,43 +4505,53 @@ function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { mea
 
       {(() => {
         const isColourBorderline = colourState === "borderline" && !!colourAltName && normaliseSeason(colourAltName) !== normaliseSeason(colourSubtype);
-        const paletteA = paletteForSeason(colourSubtype, []);
-        const paletteB = isColourBorderline ? paletteForSeason(colourAltName, []) : [];
+        const paletteA = extendedPaletteForSeason(colourSubtype);
+        const paletteB = isColourBorderline ? extendedPaletteForSeason(colourAltName) : [];
+        const colours = isColourBorderline ? sharedPalette(paletteA, paletteB, 20) : paletteA;
+        if (!colours.length) return null;
 
-        if (isColourBorderline) {
-          return (
-            <>
-              <div style={{ padding: "16px 22px 6px" }}>
-                <div style={{ fontFamily: "var(--font-main)", fontSize: 12, color: "#888", lineHeight: 1.5 }}>
-                  Your colouring sits at the boundary between these two. Both palettes work for you — try both and see which feels more alive.
-                </div>
-              </div>
-              <div style={{ padding: "8px 14px 12px", borderBottom: "0.5px solid #E8E8E2" }}>
-                <div style={{ fontFamily: "var(--font-mono)", fontSize: 8, color: "#888", textTransform: "uppercase", letterSpacing: "0.08em" }}>Your colours</div>
-                {[{ name: colourSubtype, p: paletteA }, { name: colourAltName, p: paletteB }].map(({ name, p }, idx) => (
-                  p.length > 0 && (
-                    <div key={idx} style={{ marginTop: 10 }}>
-                      <div style={{ fontFamily: "var(--font-mono)", fontSize: 8, color: "#888", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 6 }}>{name}</div>
-                      <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                        {p.slice(0, 6).map((c, i) => (
-                          <span key={i} style={{ width: 24, height: 24, borderRadius: "50%", background: c, display: "inline-block" }} />
-                        ))}
-                      </div>
-                    </div>
-                  )
-                ))}
-              </div>
-            </>
-          );
-        }
+        const subtitle = isColourBorderline
+          ? `Shared between ${colourSubtype} and ${colourAltName}.`
+          : colourSubtype;
 
-        if (!paletteA.length) return null;
+        const photoNote = colour?.photoQuality && colour.photoQuality.overall !== "good"
+          ? "Lighting may affect this result, so we're treating it as borderline."
+          : null;
+
         return (
-          <div style={{ padding: "12px 14px 12px", borderBottom: "0.5px solid #E8E8E2" }}>
-            <div style={{ fontFamily: "var(--font-mono)", fontSize: 8, color: "#888", textTransform: "uppercase", letterSpacing: "0.08em" }}>Your colours</div>
-            <div style={{ marginTop: 10, display: "flex", gap: 8, alignItems: "center" }}>
-              {paletteA.slice(0, 6).map((c, i) => (
-                <span key={i} style={{ width: 28, height: 28, borderRadius: "50%", background: c, display: "inline-block" }} />
+          <div style={{ padding: "20px 22px 18px", borderBottom: "0.5px solid #E8E8E2" }}>
+            <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "#0D0D0D", textTransform: "uppercase", letterSpacing: "0.12em", fontWeight: 700 }}>
+              Your best colours
+            </div>
+            <div style={{ marginTop: 4, fontFamily: "var(--font-main)", fontSize: 12, color: "#888" }}>
+              {subtitle}
+            </div>
+            {photoNote && (
+              <div style={{ marginTop: 6, fontFamily: "var(--font-main)", fontSize: 11, color: "#9A8800", lineHeight: 1.4 }}>
+                {photoNote}
+              </div>
+            )}
+            <div
+              style={{
+                marginTop: 14,
+                display: "grid",
+                gridTemplateColumns: "repeat(6, 1fr)",
+                gap: 8,
+              }}
+            >
+              {colours.slice(0, 24).map((c, i) => (
+                <span
+                  key={`${c}-${i}`}
+                  title={c}
+                  style={{
+                    aspectRatio: "1 / 1",
+                    width: "100%",
+                    background: c,
+                    border: "1px solid rgba(0,0,0,0.06)",
+                    borderRadius: 4,
+                    display: "block",
+                  }}
+                />
               ))}
             </div>
           </div>
