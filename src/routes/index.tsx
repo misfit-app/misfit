@@ -5321,11 +5321,12 @@ function ScreenResults({
         <div>
           <i className="ti ti-sparkles" style={{ color: "#D0D0CA", fontSize: 32 }} />
           <div style={{ color: "#888", fontSize: 13, marginTop: 12, marginBottom: 20 }}>
-            Complete your analysis to see results.
+            {t("results.empty")}
           </div>
           <button className="btn btn-primary-dark" onClick={onStartAnalysis} style={{ maxWidth: 240, margin: "0 auto" }}>
-            Start analysis
+            {t("results.startAnalysis")}
           </button>
+
         </div>
       </div>
     );
