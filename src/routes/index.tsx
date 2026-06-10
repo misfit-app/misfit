@@ -4954,7 +4954,7 @@ function Screen08({
             </div>
             {kibbe.confidence === "borderline" && (
               <div style={{ fontSize: 9, color: "#bbb", marginTop: 2 }}>
-                borderline
+                {t("s08.borderline")}
               </div>
             )}
           </div>
