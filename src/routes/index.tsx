@@ -5038,6 +5038,8 @@ function Screen08({
 }
 
 function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { meaning: StyleMeaning; kibbe?: KibbeResult | null; colour?: ColourResult | null; onContinue: () => void; hideCta?: boolean }) {
+  const t = useT();
+
   const typeName = kibbe?.type || meaning.finalType || "";
   const primarySanitized = typeName ? sanitizeKibbeMatch(typeName) : "";
   const primaryKnown = primarySanitized ? (KIBBE_KNOWN[primarySanitized] ?? []).slice(0, 2) : [];
