@@ -968,6 +968,7 @@ function App() {
 
   // Save-progress (optional sign-in) sheet
   const [showSaveProgress, setShowSaveProgress] = useState(false);
+  const [authMode, setAuthMode] = useState<"signup" | "login">("signup");
   const { lang: appLang } = useI18n();
   const hydratedRef = useRef(false);
   const savedSnapshotRef = useRef<Map<string, string>>(new Map());
