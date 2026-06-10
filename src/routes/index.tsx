@@ -1008,19 +1008,32 @@ Step 7 — Value / depth Is the overall palette light (spring, summer), medium (
 
 Step 8 — Chroma / saturation Are the colours clear and vivid (spring, winter) or muted and dusty (summer, autumn)?
 
-Step 9 — Season family Based on steps 3–8, determine the season family:
+Step 9 — Score ALL 12 seasons independently Do NOT classify directly. Internally assign a 0–100 plausibility score to every one of the 12 seasons based on steps 3–8. You must evaluate all twelve before selecting: Light Spring, Warm Spring (True Spring), Bright Spring, Light Summer, Cool Summer (True Summer), Soft Summer, Soft Autumn, Warm Autumn (True Autumn), Dark Autumn (Deep Autumn), Bright Winter, Cool Winter (True Winter), Dark Winter (Deep Winter). These scores are internal reasoning only — DO NOT include them in the JSON output.
 
-Warm + clear/vivid → Spring (Warm Spring or Light Spring or Bright Spring)
+Step 10 — Season family sanity Map signals to families as guidance only, not as a hard gate. Warm + clear/vivid → Spring. Warm + muted/earthy → Autumn. Cool + clear/vivid or high contrast → Winter. Cool + muted/soft + low contrast → Summer. Then narrow by depth and chroma. Family mapping is a hint — the score in step 9 is the source of truth.
 
-Warm + muted/earthy → Autumn (Warm Autumn or Soft Autumn or Dark Autumn)
+Step 11 — Anti-muted-bias rule CRITICAL. Do NOT use muted seasons (Soft Summer, Soft Autumn, Cool Summer) as a default when uncertain. Neutrality is not softness. Uncertainty does not imply Summer or Autumn. All 12 seasons must be considered equally. Actively challenge any first instinct toward a muted season.
 
-Cool + clear/vivid or high contrast → Winter (Cool Winter or Bright Winter or Dark Winter)
+Step 12 — Chroma stress test Run BOTH scenarios before classifying.
+Scenario A — could this person successfully wear bright fuchsia, cobalt blue, emerald green, and optic white without appearing overwhelmed? If yes, raise the scores for Bright Spring, Bright Winter, and True Winter.
+Scenario B — could this person successfully wear dusty rose, sage, muted lavender, and soft taupe without appearing washed out? If yes, raise the scores for Soft Summer, Soft Autumn, and True Summer.
+Evaluate both. Do not assume muted colours simply because the photo itself looks muted (photos often mute true brights).
 
-Cool + muted/soft + low contrast → Summer (Cool Summer or Soft Summer or Light Summer)
+Step 13 — Winter strength assessment Before choosing any Summer subtype, ask: can this person support black, optic white, strong contrast, and jewel tones without being visually overwhelmed? If yes, raise True Winter, Bright Winter, and Deep Winter. Cool undertone alone is NOT enough to assign a Summer season.
 
-Then narrow to the specific season within the family using depth and chroma.
+Step 14 — Spring energy assessment Before choosing any Autumn subtype, ask: can this person support coral, peach, bright turquoise, and warm clear yellow without appearing washed out? If yes, raise True Spring, Bright Spring, and Light Spring. Warm undertone alone is NOT enough to assign an Autumn season.
 
-Step 10 — Sanity check Before producing output, run these checks:
+Step 15 — Deep season detection If value depth is deep AND contrast is medium-high or high, you MUST actively evaluate Deep Winter and Deep Autumn before assigning any Summer subtype. Do not downgrade deep seasons to Summer because the image looks muted.
+
+Step 16 — Bright season detection If eyes appear clear AND contrast is high AND chroma reads clear, you MUST actively evaluate Bright Winter and Bright Spring before assigning any muted season.
+
+Step 17 — Challenge step Take the current top-scoring season and explicitly ask: why is this person NOT each of its 3–4 nearest neighbours (e.g. if leader is Soft Summer, challenge against True Summer, Light Summer, Soft Autumn, Cool Winter)? If the evidence for an alternate season is nearly as strong as the leader (within ~10 points), confidence MUST be BORDERLINE and the runner-up MUST be returned as alternateSeason / second_season. Do not lock onto the first season identified.
+
+Step 18 — Borderline logic Return BORDERLINE when ANY of these is true: the top two season scores are close; draping (if present in user input) conflicts with image analysis; photo quality creates ambiguity; multiple season families remain plausible. In BORDERLINE always return both seasons; never force a single answer.
+
+Step 19 — Validation layer Before finalizing, verify ALL of: all 12 seasons were scored; at least one Bright season was actively considered; at least one Deep season was actively considered; at least one Soft/muted season was actively considered; the top season passed the challenge step in Step 17. If any check fails, re-run scoring from Step 9.
+
+Step 20 — Sanity checks Before producing output, run these final checks:
 
 Check A: If the result is a warm season and the skin is medium-deep or deep — is there actual warm evidence (golden glow, olive tone, warm hair, warm eye flecks)? Or did you default to warm because the skin is dark? If the latter, re-examine for cool signals.
 
@@ -1029,6 +1042,8 @@ Check B: If the result is a cool season and the skin is fair or medium — is th
 Check C: If you feel uncertain between two seasons — set confidence to BORDERLINE and return both. Do not force a single confident answer when the signals are mixed.
 
 Check D: If the photo is blurry, too dark, taken in strongly coloured light, or does not show the face clearly — set confidence to UNCLEAR and explain what is needed.
+
+PRODUCT PRINCIPLE: Identify the most likely season, not the most likely muted season. A trustworthy BORDERLINE result is better than a confident but biased muted-season classification.
 
 OUTPUT
 
