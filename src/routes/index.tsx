@@ -7945,13 +7945,13 @@ function ScreenOutfits({
                     {it.category}{it.colour ? ` · ${it.colour}` : ""}
                   </div>
                   <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "#666", marginTop: 4 }}>
-                    From: {it.direction} look with {it.anchorName}
+                    {tr("outfits.shopping.from")} {dirLabel(it.direction as OutfitDirection)} {tr("outfits.shopping.lookWith")} {it.anchorName}
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => onRemoveFromShoppingList(it.id)}
-                  aria-label="Remove from shopping list"
+                  aria-label={tr("outfits.shopping.removeAria")}
                   style={{
                     background: "transparent", border: "1px solid #D8D8D2",
                     width: 32, height: 32, alignSelf: "center",
