@@ -4553,10 +4553,10 @@ function ScreenMeaningLoading({
   const showError = !!error || (timedOut && !hasMeaning && !loading);
 
   const steps = [
-    { label: "Colour season confirmed", status: "done" as const },
-    { label: "Body type confirmed", status: "done" as const },
+    { label: tML("s08load.step1"), status: "done" as const },
+    { label: tML("s08load.step2"), status: "done" as const },
     {
-      label: "Building your style profile",
+      label: tML("s08load.step3"),
       status: hasMeaning ? ("done" as const) : showError ? ("error" as const) : ("active" as const),
     },
   ];
@@ -4564,10 +4564,10 @@ function ScreenMeaningLoading({
   return (
     <div style={{ background: "#0D0D0D", color: "#F0F0EB", minHeight: "100vh", padding: 24, display: "flex", flexDirection: "column" }}>
       <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#C8E600", textTransform: "uppercase", letterSpacing: "0.12em" }}>
-        Finalising your results
+        {tML("s08load.eyebrow")}
       </div>
       <h1 style={{ fontFamily: "var(--font-display)", fontWeight: 700, fontSize: 20, color: "#F0F0EB", letterSpacing: "-0.03em", margin: "10px 0 24px" }}>
-        {showError ? "We hit a snag" : "Pulling it all together…"}
+        {showError ? tML("s08load.title.err") : tML("s08load.title.ok")}
       </h1>
 
       <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
@@ -4599,7 +4599,7 @@ function ScreenMeaningLoading({
       </div>
 
       <div style={{ marginTop: 24, fontFamily: "var(--font-mono)", fontSize: 11, color: "#444", letterSpacing: "0.1em", textTransform: "uppercase" }}>
-        Elapsed {elapsed}s
+        {tML("s08load.elapsed").replace("{n}", String(elapsed))}
       </div>
 
       {showError && (
@@ -4607,7 +4607,7 @@ function ScreenMeaningLoading({
           <div style={{ display: "flex", alignItems: "flex-start", gap: 10, padding: "12px 14px", background: "#1A1A1A", borderLeft: "2px solid #FFC107" }}>
             <span style={{ color: "#FFC107", fontSize: 16, lineHeight: 1, marginTop: 1 }}>⚠</span>
             <div style={{ fontFamily: "var(--font-display)", fontSize: 12, color: "#F0F0EB", lineHeight: 1.5 }}>
-              Something went wrong building your profile. Your season and body type are still saved.
+              {tML("s08load.errBody")}
             </div>
           </div>
           <button
@@ -4618,7 +4618,7 @@ function ScreenMeaningLoading({
               textTransform: "uppercase", cursor: "pointer",
             }}
           >
-            Try again
+            {tML("s08load.retry")}
           </button>
           <button
             onClick={() => onSkip?.()}
@@ -4628,7 +4628,7 @@ function ScreenMeaningLoading({
               textTransform: "uppercase", cursor: "pointer",
             }}
           >
-            See my results anyway
+            {tML("s08load.skip")}
           </button>
         </div>
       )}
