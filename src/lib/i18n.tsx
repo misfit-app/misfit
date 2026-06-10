@@ -990,11 +990,14 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>("en");
 
   useEffect(() => {
-    setLangState(readStored());
+    const stored = readStored();
+    setLangState(stored);
+    setCurrentLang(stored);
   }, []);
 
   const setLang = (l: Lang) => {
     setLangState(l);
+    setCurrentLang(l);
     try {
       window.localStorage.setItem(STORAGE_KEY, l);
     } catch {
@@ -1029,6 +1032,23 @@ export function useI18n(): Ctx {
 
 export function useT() {
   return useI18n().t;
+}
+
+/** Translate a key using the module-level cached language. Use in non-React
+ * contexts (class components, helper functions). */
+export function tStatic(key: string, fallback?: string): string {
+  const dict = DICTS[currentLang];
+  return dict[key] ?? fallback ?? DICTS.en[key] ?? key;
+}
+
+/** Display-only label for a canonical English feature value (skin / eye / hair
+ * undertone). Returns the original value when no translation is registered. */
+export function localizeFeatureValue(value: string, kind: "skin" | "eye" | "hair"): string {
+  if (!value) return value;
+  if (currentLang === "en") return value;
+  const key = `feature.${kind}.${value.toLowerCase()}`;
+  const dict = DICTS[currentLang];
+  return dict[key] ?? value;
 }
 
 /** Localized label for an OutfitDirection enum value. */
