@@ -2658,16 +2658,17 @@ function Screen01b({
 
 
 function Screen02({ onNext }: { onNext: () => void }) {
+  const t = useT();
   const rows = [
-    ["01", "Colour season", "From your selfie"],
-    ["02", "Kibbe body type", "From your full-body photo"],
-    ["03", "Wardrobe scoring", "Every item scored against both"],
+    ["01", t("s02.row01.label"), t("s02.row01.sub")],
+    ["02", t("s02.row02.label"), t("s02.row02.sub")],
+    ["03", t("s02.row03.label"), t("s02.row03.sub")],
   ];
   const privacy: [string, string][] = [
-    ["check", "Deleted immediately after analysis."],
-    ["check", "We store your results, not photos."],
-    ["check", "Never used to train AI without consent."],
-    ["check", "Never sold or shared."],
+    ["check", t("s02.privacy.1")],
+    ["check", t("s02.privacy.2")],
+    ["check", t("s02.privacy.3")],
+    ["check", t("s02.privacy.4")],
   ];
   return (
     <div
@@ -2693,7 +2694,7 @@ function Screen02({ onNext }: { onNext: () => void }) {
               letterSpacing: "0.12em",
             }}
           >
-            How it works
+            {t("s02.eyebrow")}
           </div>
           <h1
             style={{
@@ -2707,7 +2708,7 @@ function Screen02({ onNext }: { onNext: () => void }) {
               margin: "20px 0 0",
             }}
           >
-            Two photos.<br />Real answers.
+            {t("s02.title.l1")}<br />{t("s02.title.l2")}
           </h1>
         </div>
 
@@ -2748,7 +2749,7 @@ function Screen02({ onNext }: { onNext: () => void }) {
                         lineHeight: 1.4,
                       }}
                     >
-                      A system that maps your bone structure and proportions to dressing styles that work with your natural shape.
+                      {t("s02.row02.note")}
                     </div>
                   )}
                 </div>
@@ -2776,7 +2777,7 @@ function Screen02({ onNext }: { onNext: () => void }) {
                 marginBottom: 12,
               }}
             >
-              Your privacy
+              {t("s02.privacy")}
             </div>
             <div style={{ display: "flex", flexDirection: "column" }}>
               {privacy.map(([icon, text], i) => (
@@ -2811,9 +2812,9 @@ function Screen02({ onNext }: { onNext: () => void }) {
             color: "#888",
           }}
         >
-          dress like yourself.
+          {t("s02.tagline")}
         </div>
-        <button className="btn btn-primary-dark" onClick={onNext}>Got it, let's go</button>
+        <button className="btn btn-primary-dark" onClick={onNext}>{t("s02.cta")}</button>
       </div>
     </div>
   );
@@ -2841,6 +2842,7 @@ function Screen04(props: {
   onAnalyse: () => void;
   onSkip: () => void;
 }) {
+  const t = useT();
   const { variant } = props;
   const both = variant === "04d";
   const colourReady = props.colourKnown ? !!props.knownSeason : !!props.selfie;
@@ -2848,19 +2850,19 @@ function Screen04(props: {
   const ready = colourReady && kibbeReady;
 
   const ctaLabel =
-    variant === "04a" ? "Analyse my photos"
-    : variant === "04b" ? "Analyse Kibbe only"
-    : variant === "04c" ? "Analyse colour only"
-    : "Go to my wardrobe";
+    variant === "04a" ? t("s04.cta.both")
+    : variant === "04b" ? t("s04.cta.kibbe")
+    : variant === "04c" ? t("s04.cta.colour")
+    : t("s04.cta.skip");
 
   return (
     <div className="screen">
-      <div className="eyebrow light">Step 1 of 3</div>
-      <h1 className="h1">Upload your photos</h1>
+      <div className="eyebrow light">{t("s04.step")}</div>
+      <h1 className="h1">{t("s04.title")}</h1>
 
       {/* Colour block */}
       <BlockUpload
-        title="Colour season"
+        title={t("s04.colour.title")}
         known={props.colourKnown}
         setKnown={props.setColourKnown}
         photo={props.selfie}
@@ -2869,20 +2871,20 @@ function Screen04(props: {
         setKnownValue={props.setKnownSeason}
         groups={SEASONS_BY_GROUP}
         icon="ti-face-id"
-        photoLabel="SELFIE"
+        photoLabel={t("s04.selfie")}
         tips={[
-          "Natural light — near a window works best",
-          "No make-up, no filters",
-          "Face clearly visible, no sunglasses",
+          t("s04.colour.tip.1"),
+          t("s04.colour.tip.2"),
+          t("s04.colour.tip.3"),
         ]}
-        knownHint="Taken as your result — no photo needed."
+        knownHint={t("s04.knownHint")}
       />
 
       <div style={{ height: 18 }} />
 
       {/* Kibbe block */}
       <BlockUpload
-        title="Kibbe body type"
+        title={t("s04.kibbe.title")}
         known={props.kibbeKnown}
         setKnown={props.setKibbeKnown}
         photo={props.fullbody}
@@ -2891,22 +2893,22 @@ function Screen04(props: {
         setKnownValue={props.setKnownKibbe}
         groups={KIBBE_BY_GROUP}
         icon="ti-camera"
-        photoLabel="FULL BODY"
+        photoLabel={t("s04.fullbody")}
         tips={[
-          "Fitted clothing — avoid baggy layers",
-          "Head to toe — full height visible",
-          "No shoes — bare feet or socks only",
-          "Mirror selfie works great — phone below chest",
+          t("s04.kibbe.tip.1"),
+          t("s04.kibbe.tip.2"),
+          t("s04.kibbe.tip.3"),
+          t("s04.kibbe.tip.4"),
         ]}
-        knownHint="Taken as your result — no photo needed."
+        knownHint={t("s04.knownHint")}
         extra={!props.kibbeKnown ? (
           <div style={{ marginTop: 14 }}>
-            <label style={{ fontSize: 11, letterSpacing: "0.06em", textTransform: "uppercase", color: "#666" }}>Height</label>
+            <label style={{ fontSize: 11, letterSpacing: "0.06em", textTransform: "uppercase", color: "#666" }}>{t("s04.height")}</label>
             <div style={{ display: "flex", gap: 10, marginTop: 6 }}>
               <input
                 value={props.height}
                 onChange={(e) => props.setHeight(e.target.value)}
-                placeholder={props.heightUnit === "cm" ? "e.g. 168" : "e.g. 5'6\""}
+                placeholder={props.heightUnit === "cm" ? t("s04.height.placeholder.cm") : t("s04.height.placeholder.ft")}
                 style={{ flex: 1, padding: 12, border: "1px solid #d0d0c8", background: "#fff", borderRadius: 0 }}
               />
               <div className="toggle-row" style={{ width: 110 }}>
@@ -2920,7 +2922,7 @@ function Screen04(props: {
 
       {both && (
         <div style={{ marginTop: 20, borderLeft: "3px solid var(--color-primary)", padding: "10px 14px", background: "#fafaf6", fontSize: 13 }}>
-          No photos needed. You'll go straight to your results.
+          {t("s04.noPhotos")}
         </div>
       )}
 
@@ -2953,6 +2955,7 @@ function BlockUpload(props: {
   knownHint: string;
   extra?: React.ReactNode;
 }) {
+  const t = useT();
   const inputRef = useRef<HTMLInputElement>(null);
   return (
     <div style={{ border: "1px solid #d8d8d0", padding: 16 }}>
@@ -2974,7 +2977,7 @@ function BlockUpload(props: {
               whiteSpace: "nowrap",
             }}
           >
-            Analyse from photo
+            {t("s04.analyseFromPhoto")}
           </button>
           <button
             onClick={() => props.setKnown(true)}
@@ -2992,7 +2995,7 @@ function BlockUpload(props: {
               whiteSpace: "nowrap",
             }}
           >
-            I know it
+            {t("s04.iKnowIt")}
           </button>
         </div>
       </div>
@@ -3018,7 +3021,7 @@ function BlockUpload(props: {
                 ) : props.photoSub ? (
                   <div style={{ color: "#888", fontSize: 12 }}>{props.photoSub}</div>
                 ) : null}
-                <span className="upload-tap-pill">Tap to select photo</span>
+                <span className="upload-tap-pill">{t("s04.tapToSelect")}</span>
               </>
 
             )}
@@ -3042,7 +3045,7 @@ function BlockUpload(props: {
             onChange={(e) => props.setKnownValue(e.target.value)}
             style={{ width: "100%", padding: 12, border: "1px solid #d0d0c8", background: "#fff", borderRadius: 0 }}
           >
-            <option value="">Select…</option>
+            <option value="">{t("s04.select")}</option>
             {Object.entries(props.groups).map(([g, items]) => (
               <optgroup key={g} label={g}>
                 {items.map((i) => <option key={i} value={i}>{i}</option>)}
@@ -3059,12 +3062,13 @@ function BlockUpload(props: {
 // ---- Shared building blocks ------------------------------------------------
 
 function BackBar({ onBack, dark = false, disabled = false }: { onBack: () => void; dark?: boolean; disabled?: boolean }) {
+  const t = useT();
   const colour = dark ? "#F0F0EB" : "#0D0D0D";
   return (
     <button
       onClick={disabled ? undefined : onBack}
       disabled={disabled}
-      aria-label="Back"
+      aria-label={t("common.back.aria")}
       style={{
         display: "flex",
         flexDirection: "row",
@@ -3081,7 +3085,7 @@ function BackBar({ onBack, dark = false, disabled = false }: { onBack: () => voi
       }}
     >
       <i className="ti ti-arrow-left" style={{ fontSize: 18, color: colour }} />
-      <span style={{ fontFamily: "var(--font-main)", fontSize: 13, color: colour }}>Back</span>
+      <span style={{ fontFamily: "var(--font-main)", fontSize: 13, color: colour }}>{t("common.back")}</span>
     </button>
   );
 }
@@ -3101,6 +3105,7 @@ function LoadingScreen({
   showElapsedTimer?: boolean;
   onBack?: () => void;
 }) {
+  const tr = useT();
   const [elapsed, setElapsed] = useState(0);
   useEffect(() => {
     if (!showElapsedTimer) return;
@@ -3147,7 +3152,7 @@ function LoadingScreen({
       </div>
       {showElapsedTimer && (
         <div style={{ marginTop: "auto", paddingTop: 24, textAlign: "center", fontFamily: "var(--font-mono)", fontSize: 11, color: "#444" }}>
-          Analysing… {elapsed}s
+          {tr("load.analysing").replace("{n}", String(elapsed))}
         </div>
       )}
     </div>
@@ -3182,12 +3187,13 @@ function ItemReviewScreen({
   note?: string;
   onBack?: () => void;
 }) {
+  const tr = useT();
   const removeItem = (id: string) => setItems?.((arr) => arr.filter((it) => it.id !== id));
   return (
     <div className="screen" style={{ background: "#0D0D0D", color: "#F0F0EB", minHeight: "100vh", padding: "10px 12px 32px" }}>
       {onBack && <BackBar onBack={onBack} dark />}
       <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, letterSpacing: "0.12em", color: "#C8E600", textTransform: "uppercase", marginBottom: 4 }}>
-        Review items
+        {tr("load.review.eyebrow")}
       </div>
       <h1 style={{ fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 20, color: "#F0F0EB", letterSpacing: "-0.03em", margin: 0, marginBottom: 4 }}>
         {headline}
@@ -3196,13 +3202,13 @@ function ItemReviewScreen({
         <div style={{ fontFamily: "var(--font-main)", fontSize: 12, color: "#888", marginBottom: 4 }}>{subtext}</div>
       )}
       <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "#555", marginBottom: 8 }}>
-        {items.length} detected · tap to edit
+        {tr("load.review.count").replace("{n}", String(items.length))}
       </div>
       {note && (
         <div style={{ marginTop: 4, marginBottom: 8, fontFamily: "var(--font-main)", fontSize: 12, color: "#FFC107" }}>{note}</div>
       )}
       {items.length === 0 ? (
-        <div style={{ marginTop: 32, color: "#888", fontSize: 13, textAlign: "center" }}>All items removed.</div>
+        <div style={{ marginTop: 32, color: "#888", fontSize: 13, textAlign: "center" }}>{tr("load.review.empty")}</div>
       ) : (
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
           {items.map((it) => {
@@ -3585,10 +3591,11 @@ function Screen06({
     },
   ];
 
+  const tr = useT();
   return (
     <div className="screen dark">
-      <div className="eyebrow">colour · check my reading</div>
-      <h1 className="h1">Does this look right?</h1>
+      <div className="eyebrow">{tr("s06.eyebrow")}</div>
+      <h1 className="h1">{tr("s06.title")}</h1>
       <div style={{ marginTop: 20 }}>
         {rows.map((r) => (
           <ConfirmedRow
@@ -3609,7 +3616,7 @@ function Screen06({
       </div>
       <div style={{ marginTop: "auto" }}>
         <button className="btn btn-primary-dark" onClick={onContinue}>
-          Looks right — continue →
+          {tr("s06.cta")}
         </button>
       </div>
     </div>
@@ -4261,10 +4268,11 @@ function Screen07({
     line: overrides.line ?? aiValues.line,
   };
   const keys: KibbeFeatureKey[] = ["bone", "flesh", "line"];
+  const tr = useT();
   return (
     <div className="screen dark">
-      <div className="eyebrow">kibbe · check my reading</div>
-      <h1 className="h1">Does this look right?</h1>
+      <div className="eyebrow">{tr("s07.eyebrow")}</div>
+      <h1 className="h1">{tr("s07.title")}</h1>
       <div style={{ marginTop: 20 }}>
         {keys.map((k) => (
           <KibbeReadingRow
@@ -4283,7 +4291,7 @@ function Screen07({
       </div>
       <div style={{ marginTop: "auto" }}>
         <button className="btn btn-primary-dark" onClick={onContinue}>
-          Looks right — continue →
+          {tr("s07.cta")}
         </button>
       </div>
     </div>
@@ -5005,7 +5013,7 @@ function Screen08({
             disabled={!meaning}
             onClick={onContinue}
           >
-            {meaning ? "Reveal my full profile →" : "Analysing…"}
+            {meaning ? useT()("s08.cta") : useT()("s08.analysing")}
           </button>
           {meaning && (
             <div
