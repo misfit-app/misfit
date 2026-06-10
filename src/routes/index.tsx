@@ -4979,7 +4979,7 @@ function Screen08({
                 marginBottom: 3,
               }}
             >
-              Colour season
+              {t("s08.colourSeason")}
             </div>
             <div
               style={{
