@@ -3,6 +3,20 @@ import { Component, useEffect, useMemo, useRef, useState, type ErrorInfo, type R
 import { toast } from "sonner";
 import { useI18n, useT, aiLanguageInstruction, directionLabel, tStatic, localizeFeatureValue, translateAnalysisPhrase, type Lang } from "@/lib/i18n";
 import { InstallPromptSheet, hasSeenInstallPrompt } from "@/components/InstallPrompt";
+import { SaveProgressSheet } from "@/components/SaveProgressSheet";
+import { supabase } from "@/integrations/supabase/client";
+import {
+  hydrateFromCloud,
+  savePersistedAnalysis,
+  savePersistedWardrobeItem,
+  deletePersistedWardrobeItem,
+  savePersistedOutfit,
+  setOutfitSavedFlag,
+  savePersistedShoppingItem,
+  deletePersistedShoppingItem,
+  savePersistedProfile,
+  claimGuestDataNow,
+} from "@/lib/persistence";
 
 export const Route = createFileRoute("/")({
   component: App,
