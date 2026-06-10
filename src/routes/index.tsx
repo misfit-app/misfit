@@ -4993,7 +4993,7 @@ function Screen08({
             </div>
             {colour.confidence === "borderline" && (
               <div style={{ fontSize: 9, color: "#bbb", marginTop: 2 }}>
-                borderline
+                {t("s08.borderline")}
               </div>
             )}
           </div>
