@@ -3721,10 +3721,10 @@ function Screen06bDraping({
 
   const W = 220, H = 220, CX = 110, CY = 118, RX = 70, RY = 82;
   const wedges = useMemo(() => buildHaloWedges(CX, CY, W, H, 8), []);
-  const rays = SEASON_RAYS[activeSeason];
+  const rays = drapingRaysFor(activeSeason);
   const clipId = `halo-clip-${activeSeason.replace(/\s+/g, "-")}`;
   const selected = drapingChoice === activeSeason;
-  const labelColour = SEASON_LABEL_COLOUR[activeSeason];
+  const labelColour = drapingLabelColourFor(activeSeason);
 
   return (
     <div className="screen dark" style={{ padding: 0, background: "#0D0D0D", color: "#F0F0EB", minHeight: "100vh", display: "flex", flexDirection: "column" }}>
