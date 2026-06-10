@@ -1271,20 +1271,28 @@ function App() {
       }
       const validatedColour = validateColourResult(c);
       const validatedKibbe = k ? validateKibbeResult(k) : k;
+      // On retake, do NOT inherit stale alternateSeason from the previous result.
+      const inheritAlt = !isRetake && !colourKnown;
       const resolvedColour: ColourResult = {
         ...validatedColour,
         season: normaliseSeason(validatedColour.season) || validatedColour.season,
-        // Preserve previous alternateSeason if the new response returns null
         alternateSeason: validatedColour.alternateSeason
           ? (normaliseSeason(validatedColour.alternateSeason) || validatedColour.alternateSeason)
-          : (colour?.alternateSeason ?? null),
+          : (inheritAlt ? (colour?.alternateSeason ?? null) : null),
         palette: paletteForSeason(validatedColour.season, validatedColour.palette, "analysis-result"),
       };
-      setColour(resolvedColour);
-      setKibbe(validatedKibbe);
+      // Only overwrite the side that was actually analysed. The other side
+      // uses a placeholder (knownSeason/knownKibbe) which can be empty —
+      // never let it clobber an existing valid result (e.g. during a one-sided retake).
+      const nextColour = !colourKnown ? resolvedColour : (colour ?? resolvedColour);
+      const nextKibbe = !kibbeKnown ? validatedKibbe : (kibbe ?? validatedKibbe);
+      if (!colourKnown) setColour(resolvedColour);
+      if (!kibbeKnown) setKibbe(validatedKibbe);
+      // Any retake invalidates the previously generated style meaning.
+      if (isRetake) setMeaning(null);
       setColourAnalysisComplete(true);
       if (fullbody && !kibbeKnown) void startOutfitDetection(fullbody);
-      routeAfterAnalysis(resolvedColour, validatedKibbe);
+      routeAfterAnalysis(nextColour, nextKibbe);
     } catch (e) {
       const msg = (e as Error).message || "Unknown error";
       toast(msg.slice(0, 100), {
@@ -2059,6 +2067,9 @@ Return ONLY valid JSON:
         // Fresh check-my-reading + draping on retake — don't carry over previous picks.
         setColourConfirmed({}); setColourOverrides({});
         setDrapingChoice(null); setAiDrapingChoice(null);
+        // Clear stale colour result + derived style meaning so nothing old leaks through.
+        setColour(null); setMeaning(null); setMeaningError(null);
+        setColourAnalysisComplete(false);
         // Queue all existing wardrobe items for re-scoring against the new season.
         setWardrobe((arr) => arr.map((it) => ({ ...it, scored: false, paletteScore: 0 })));
         goto("04c");
@@ -2066,6 +2077,9 @@ Return ONLY valid JSON:
         setKibbeKnown(false); setColourKnown(true); setRetakeMode("kibbe");
         setIsRetake(true); retakeToastShownRef.current = false;
         setKibbeConfirmed({}); setKibbeOverrides({});
+        // Clear stale kibbe result + derived style meaning so nothing old leaks through.
+        setKibbe(null); setMeaning(null); setMeaningError(null);
+        setColourAnalysisComplete(false);
         setWardrobe((arr) => arr.map((it) => ({ ...it, scored: false, paletteScore: 0 })));
         goto("04b");
       }} /> : <ScreenMeaningLoading hasMeaning={!!meaning} loading={meaningLoading} error={meaningError} onRetry={retryMeaning} onSkip={() => goto(colour ? "results" : "01")} onContinue={() => goto(colour ? "results" : "01")} />;
