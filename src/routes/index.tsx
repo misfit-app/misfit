@@ -1890,7 +1890,7 @@ Return ONLY valid JSON:
       // Replace any previously generated outfits — we only show outfits for the current anchor + direction.
       setOutfits(parsed);
       setOutfitStatus("ready");
-      setGeneratedDirections([direction]);
+      setGeneratedDirections((prev) => (prev.includes(direction) ? prev : [...prev, direction]));
 
       parsed.forEach((outfit) => {
         if (outfit.boardPrompt) {
