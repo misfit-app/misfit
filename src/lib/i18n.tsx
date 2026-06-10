@@ -297,7 +297,38 @@ const en: Dict = {
 
   // Scoring placeholders (in item cards)
   "item.scoring": "Scoring…",
+
+  // Results screen (tabs + empty state)
+  "results.eyebrow": "Your results",
+  "results.tab.results": "Your results",
+  "results.tab.meaning": "What does it mean?",
+  "results.empty": "Complete your analysis to see results.",
+  "results.startAnalysis": "Start analysis",
+  "results.generating": "Generating…",
+
+  // Confidence badge
+  "conf.clear": "clear",
+  "conf.borderline": "borderline",
+  "conf.unclear": "unclear",
+
+  // Screen 09 — What does it mean
+  "s09.fullResult": "your full result",
+  "s09.or": "or",
+  "s09.kibbe.unclear": "Your photo was unclear — retake for a confident Kibbe reading.",
+  "s09.kibbe.cautious": "Your outfit or pose makes this harder to read, so we're keeping this result cautious.",
+  "s09.colour.unclear": "Your photo was unclear — retake for a confident colour reading.",
+  "s09.colour.borderlineNote": "Lighting may affect this result, so we're treating it as borderline.",
+  "s09.bestColours": "Your best colours",
+  "s09.sharedBetween": "Shared between {a} and {b}.",
+  "s09.whatThisMeans": "What this means",
+  "s09.lines": "Lines",
+  "s09.fabrics": "Fabrics",
+  "s09.avoid": "Avoid",
+  "s09.wearMore": "Wear more",
+  "s09.styleReferences": "Style references",
+  "s09.continue": "Continue →",
 };
+
 
 const pt: Dict = {
   "nav.wardrobe": "Guarda-roupa",
