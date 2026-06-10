@@ -5782,10 +5782,10 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
               <div style={{ background: "#0D0D0D", border: "1.5px solid #C8E600", borderRadius: 0, margin: "10px 12px 8px", padding: 12 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                   <span style={{ display: "inline-flex", alignItems: "center", gap: 3, background: "#C8E600", color: "#0D0D0D", fontFamily: "var(--font-mono)", fontSize: 8, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", padding: "3px 7px" }}>
-                    <i className="ti ti-plus" style={{ fontSize: 9 }} /> START HERE
+                    <i className="ti ti-plus" style={{ fontSize: 9 }} /> {tr("wardrobe.popup.startHere")}
                   </span>
                   <button
-                    aria-label="Dismiss"
+                    aria-label={tr("common.cancel")}
                     onClick={(e) => { e.stopPropagation(); onDismissOnboardingPopup?.(); }}
                     style={{ background: "transparent", padding: 0, color: "#555", display: "inline-flex" }}
                   >
@@ -5793,13 +5793,13 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
                   </button>
                 </div>
                 <h2 style={{ margin: "6px 0 0", fontFamily: "var(--font-serif)", fontStyle: "italic", fontWeight: 400, fontSize: 15, lineHeight: 1.2, color: "#F0F0EB" }}>
-                  Find out what actually works for you.
+                  {tr("wardrobe.popup.title")}
                 </h2>
                 <div style={{ marginTop: 8 }}>
                   {[
-                    "Colour season from your selfie",
-                    "Kibbe body type from a full-body photo",
-                    "Every wardrobe item scored against both",
+                    tr("wardrobe.popup.bullet1"),
+                    tr("wardrobe.popup.bullet2"),
+                    tr("wardrobe.popup.bullet3"),
                   ].map((t) => (
                     <div key={t} style={{ display: "flex", gap: 6, marginBottom: 3 }}>
                       <span style={{ width: 5, height: 5, background: "#C8E600", flexShrink: 0, marginTop: 4 }} />
@@ -5811,13 +5811,13 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
                   onClick={(e) => { e.stopPropagation(); onStartAnalysis?.(); }}
                   style={{ marginTop: 10, background: "#C8E600", color: "#0D0D0D", fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 10, letterSpacing: "0.07em", textTransform: "uppercase", padding: "10px 14px", borderRadius: 0, width: "100%" }}
                 >
-                  Start my analysis — 5 min
+                  {tr("wardrobe.popup.cta")}
                 </button>
                 <button
                   onClick={(e) => { e.stopPropagation(); onDismissOnboardingPopup?.(); }}
                   style={{ marginTop: 5, background: "transparent", color: "#555", border: "none", fontFamily: "var(--font-mono)", fontSize: 8, letterSpacing: "0.08em", textTransform: "uppercase", padding: 5, width: "100%" }}
                 >
-                  Skip — add items without analysis
+                  {tr("wardrobe.popup.skip")}
                 </button>
               </div>
               <div style={{ filter: "blur(2px)", opacity: 0.3, pointerEvents: "none" }}>
