@@ -7324,7 +7324,7 @@ function EmailCaptureSheet({ onClose }: { onClose: () => void }) {
                 textTransform: "uppercase",
               }}
             >
-              While you're here
+              {t("email.eyebrow")}
             </div>
             <h2
               style={{
@@ -7337,16 +7337,16 @@ function EmailCaptureSheet({ onClose }: { onClose: () => void }) {
                 margin: "8px 0 6px",
               }}
             >
-              Want to know when misfit launches properly?
+              {t("email.title")}
             </h2>
             <div style={{ fontFamily: "Space Grotesk", fontSize: 11, color: "#888", marginBottom: 14 }}>
-              No spam — just a launch notification.
+              {t("email.sub")}
             </div>
             <input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="your@email.com"
+              placeholder={t("email.placeholder")}
               className="email-capture-input"
               disabled={isSubmitting}
               style={{
@@ -7375,7 +7375,7 @@ function EmailCaptureSheet({ onClose }: { onClose: () => void }) {
                 color: validEmail && !isSubmitting ? "#0D0D0D" : "#444",
               }}
             >
-              {isSubmitting ? "Saving..." : "Notify me"}
+              {isSubmitting ? t("email.saving") : t("email.notify")}
             </button>
             <button
               onClick={close}
@@ -7392,7 +7392,7 @@ function EmailCaptureSheet({ onClose }: { onClose: () => void }) {
                 border: 0,
               }}
             >
-              Skip for now
+              {t("email.skip")}
             </button>
           </>
         )}
