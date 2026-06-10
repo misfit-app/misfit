@@ -7752,11 +7752,33 @@ function ScreenOutfits({
   const anchor = (anchorItemId && wardrobe.find((w) => w.id === anchorItemId)) || defaultAnchor || null;
 
   const addedSuggestionIds = useMemo(() => new Set(shoppingList.map((s) => s.suggestionId)), [shoppingList]);
+  const savedOutfitIds = useMemo(() => new Set(savedOutfits.map((o) => o.id)), [savedOutfits]);
+  const allDirectionsUsed = DIRECTIONS.every((d) => generatedDirections.includes(d));
+  const remainingDirections = DIRECTIONS.filter((d) => !generatedDirections.includes(d));
 
   const handleAddSuggestion = (outfitId: string, suggestionId: string) => {
+    if (addedSuggestionIds.has(suggestionId)) return;
+    if (shoppingList.length >= 10) {
+      setToast("Your shopping list is full for this beta.");
+      return;
+    }
     onAddToShoppingList(outfitId, suggestionId);
     setToast("Added to shopping list");
   };
+
+  const handleSaveOutfit = (outfitId: string) => {
+    if (savedOutfitIds.has(outfitId)) return;
+    onSaveOutfit(outfitId);
+    setToast("Outfit saved");
+  };
+
+  // Open the "show me something else" picker — default-select the first unused direction.
+  const openMorePicker = () => {
+    const first = remainingDirections[0] ?? direction;
+    setPickerChoice(first);
+    setPickerOpen(true);
+  };
+
 
   // STATE 1 — no wardrobe items
   if (wardrobe.length === 0) {
