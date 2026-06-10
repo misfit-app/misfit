@@ -7139,10 +7139,11 @@ function Screen14({
 
 
 function Screen17({
-  colour, kibbe, wardrobe, onRetakeColour, onRetakeKibbe,
+  colour, kibbe, wardrobe, onRetakeColour, onRetakeKibbe, onShowInstall,
 }: {
   colour: ColourResult; kibbe: KibbeResult; wardrobe: WardrobeItem[];
   onRetakeColour: () => void; onRetakeKibbe: () => void;
+  onShowInstall: () => void;
 }) {
   const t = useT();
   const { lang, setLang } = useI18n();
