@@ -6741,12 +6741,12 @@ function Screen12Photo({
         <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", gap: 14, padding: "0 20px" }}>
           <i className="ti ti-camera-off" style={{ fontSize: 32, color: "#D0D0CA" }} />
           <div style={{ fontFamily: "var(--font-main)", fontSize: 14, color: "#888", maxWidth: 280 }}>
-            We couldn’t spot any items in this photo.
+            {tDet("s12p.empty")}
           </div>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-          <button className="btn" onClick={pickAnother} style={{ background: "#C8E600", color: "#0D0D0D" }}>Try a different photo</button>
-          <button className="btn" onClick={onCancel} style={{ background: "transparent", color: "#0D0D0D", border: "1px solid #E8E8E2" }}>Add items manually</button>
+          <button className="btn" onClick={pickAnother} style={{ background: "#C8E600", color: "#0D0D0D" }}>{tDet("s12p.tryDifferent")}</button>
+          <button className="btn" onClick={onCancel} style={{ background: "transparent", color: "#0D0D0D", border: "1px solid #E8E8E2" }}>{tDet("s12p.addManually")}</button>
         </div>
       </div>
     );
@@ -6760,12 +6760,12 @@ function Screen12Photo({
         <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", gap: 14, padding: "0 20px" }}>
           <i className="ti ti-clock" style={{ fontSize: 32, color: "#D0D0CA" }} />
           <div style={{ fontFamily: "var(--font-main)", fontSize: 14, color: "#888", maxWidth: 280 }}>
-            This is taking longer than usual.
+            {tDet("s12p.timeout")}
           </div>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-          <button className="btn" onClick={retryDetection} style={{ background: "#C8E600", color: "#0D0D0D" }}>Retry</button>
-          <button className="btn" onClick={onCancel} style={{ background: "transparent", color: "#0D0D0D", border: "1px solid #E8E8E2" }}>Add items manually</button>
+          <button className="btn" onClick={retryDetection} style={{ background: "#C8E600", color: "#0D0D0D" }}>{tDet("s12p.retry")}</button>
+          <button className="btn" onClick={onCancel} style={{ background: "transparent", color: "#0D0D0D", border: "1px solid #E8E8E2" }}>{tDet("s12p.addManually")}</button>
         </div>
       </div>
     );
@@ -6779,12 +6779,12 @@ function Screen12Photo({
         <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", gap: 14, padding: "0 20px" }}>
           <i className="ti ti-alert-triangle" style={{ fontSize: 32, color: "#D0D0CA" }} />
           <div style={{ fontFamily: "var(--font-main)", fontSize: 14, color: "#888", maxWidth: 280 }}>
-            Something went wrong.
+            {tDet("s12p.failed")}
           </div>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-          <button className="btn" onClick={retryDetection} style={{ background: "#C8E600", color: "#0D0D0D" }}>Try again</button>
-          <button className="btn" onClick={onCancel} style={{ background: "transparent", color: "#0D0D0D", border: "1px solid #E8E8E2" }}>Add items manually</button>
+          <button className="btn" onClick={retryDetection} style={{ background: "#C8E600", color: "#0D0D0D" }}>{tDet("s12p.tryAgain")}</button>
+          <button className="btn" onClick={onCancel} style={{ background: "transparent", color: "#0D0D0D", border: "1px solid #E8E8E2" }}>{tDet("s12p.addManually")}</button>
         </div>
       </div>
     );
@@ -6793,16 +6793,16 @@ function Screen12Photo({
   // Ready — unified review
   return (
     <ItemReviewScreen
-      headline="We spotted these"
-      subtext="Here’s what we detected. Remove anything that’s wrong."
+      headline={tDet("s12p.review.title")}
+      subtext={tDet("s12p.review.sub")}
       items={items}
       setItems={setItems}
-      primaryCTA={items.length === 0 ? "Start fresh" : "Add to wardrobe"}
-      secondaryCTA="Start fresh"
+      primaryCTA={items.length === 0 ? tDet("s12p.review.start") : tDet("s12p.review.add")}
+      secondaryCTA={tDet("s12p.review.start")}
       onPrimary={() => (items.length === 0 ? onCancel() : onAdded(items))}
       onSecondary={onCancel}
       userKibbeType={userKibbeType}
-      note={allLowConfidence ? "These detections are uncertain — check them before saving." : undefined}
+      note={allLowConfidence ? tDet("s12p.review.low") : undefined}
       onBack={onCancel}
     />
   );
