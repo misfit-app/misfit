@@ -2,6 +2,7 @@ import { createFileRoute, useHydrated } from "@tanstack/react-router";
 import { Component, useEffect, useMemo, useRef, useState, type ErrorInfo, type ReactNode } from "react";
 import { toast } from "sonner";
 import { useI18n, useT, aiLanguageInstruction, directionLabel, tStatic, localizeFeatureValue, translateAnalysisPhrase, type Lang } from "@/lib/i18n";
+import { InstallPromptSheet, hasSeenInstallPrompt } from "@/components/InstallPrompt";
 
 export const Route = createFileRoute("/")({
   component: App,
@@ -881,6 +882,22 @@ function App() {
   const [anchorItemId, setAnchorItemId] = useState<string | null>(null);
   const [generatedDirections, setGeneratedDirections] = useState<OutfitDirection[]>([]);
   const previousSuggestionNamesRef = useRef<string[]>([]);
+
+  // PWA install prompt — fires once after the user's first outfit generation.
+  const [showInstallPrompt, setShowInstallPrompt] = useState(false);
+  const installManualOpenRef = useRef(false);
+  const installAutoTriggeredRef = useRef(false);
+  useEffect(() => {
+    if (installAutoTriggeredRef.current) return;
+    if (outfitStatus !== "ready") return;
+    if (!outfits || outfits.length === 0) return;
+    if (hasSeenInstallPrompt()) { installAutoTriggeredRef.current = true; return; }
+    installAutoTriggeredRef.current = true;
+    // Small delay so the user sees their outfits first.
+    const id = setTimeout(() => setShowInstallPrompt(true), 1200);
+    return () => clearTimeout(id);
+  }, [outfitStatus, outfits]);
+
   
 
   // Outfit detection (background, from full-body Kibbe photo)
@@ -2061,7 +2078,7 @@ Return ONLY valid JSON:
       goto("16");
     }} />; break;
     case "17":
-      content = colour && kibbe ? <Screen17 colour={colour} kibbe={kibbe} wardrobe={wardrobe} onRetakeColour={() => {
+      content = colour && kibbe ? <Screen17 colour={colour} kibbe={kibbe} wardrobe={wardrobe} onShowInstall={() => { installManualOpenRef.current = true; setShowInstallPrompt(true); }} onRetakeColour={() => {
         setColourKnown(false); setKibbeKnown(true); setRetakeMode("colour");
         setIsRetake(true); retakeToastShownRef.current = false;
         // Fresh check-my-reading + draping on retake — don't carry over previous picks.
@@ -2262,6 +2279,13 @@ Return ONLY valid JSON:
 
   return (
     <div className={hasNavClass ? "" : ""}>
+      <InstallPromptSheet
+        open={showInstallPrompt}
+        onClose={() => { setShowInstallPrompt(false); installManualOpenRef.current = false; }}
+        persistDismiss={!installManualOpenRef.current}
+      />
+
+
       {isWardrobeFlowScreen ? (
         <WardrobeFlowErrorBoundary onRecover={() => goto(wardrobeRecoveryTarget)}>
           {content}
@@ -7115,10 +7139,11 @@ function Screen14({
 
 
 function Screen17({
-  colour, kibbe, wardrobe, onRetakeColour, onRetakeKibbe,
+  colour, kibbe, wardrobe, onRetakeColour, onRetakeKibbe, onShowInstall,
 }: {
   colour: ColourResult; kibbe: KibbeResult; wardrobe: WardrobeItem[];
   onRetakeColour: () => void; onRetakeKibbe: () => void;
+  onShowInstall: () => void;
 }) {
   const t = useT();
   const { lang, setLang } = useI18n();
@@ -7191,6 +7216,22 @@ function Screen17({
           })}
         </div>
       </div>
+
+      <button
+        type="button"
+        onClick={onShowInstall}
+        style={{
+          background: "#fff", padding: 14, marginTop: 12,
+          display: "flex", alignItems: "center", justifyContent: "space-between",
+          gap: 12, border: 0, width: "100%", textAlign: "left", cursor: "pointer",
+        }}
+      >
+        <div>
+          <div style={{ fontWeight: 700, fontSize: 14 }}>{t("profile.installApp")}</div>
+          <div style={{ fontSize: 12, color: "#666", marginTop: 4 }}>{t("profile.installAppDesc")}</div>
+        </div>
+        <i className="ti ti-device-mobile-down" style={{ fontSize: 22, color: "#111" }} />
+      </button>
     </div>
   );
 }
