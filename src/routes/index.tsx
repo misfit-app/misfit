@@ -5117,7 +5117,7 @@ function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { mea
   const colourBorderHex = confidenceHex(colourState);
   const colourLabelColor = colourBorderHex;
   const kibbeLabelColor = kibbeBorderHex;
-  const stateLabel = (s: string) => s.toUpperCase();
+  const stateLabel = (s: string) => t(`conf.${s}`, s).toUpperCase();
 
   return (
     <div className="screen" style={{ padding: 0, background: "#fff" }}>
