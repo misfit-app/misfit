@@ -238,10 +238,10 @@ class ScreenErrorBoundary extends Component<{
     if (this.state.hasError) {
       return (
         <div className="screen dark" style={{ justifyContent: "center", gap: 18, padding: 24 }}>
-          <div className="eyebrow" style={{ color: "#C8E600" }}>Something went wrong</div>
-          <h1 className="h1" style={{ maxWidth: 360 }}>This step didn't load.</h1>
+          <div className="eyebrow" style={{ color: "#C8E600" }}>{tStatic("err.screen.eyebrow")}</div>
+          <h1 className="h1" style={{ maxWidth: 360 }}>{tStatic("err.screen.title")}</h1>
           <p style={{ color: "#aaa", fontSize: 13, lineHeight: 1.6, maxWidth: 360, margin: 0 }}>
-            {this.state.error?.message || "An unexpected error occurred."}
+            {this.state.error?.message || tStatic("err.screen.body")}
           </p>
           <button
             className="btn btn-primary-dark"
@@ -250,7 +250,7 @@ class ScreenErrorBoundary extends Component<{
               this.props.onRecover();
             }}
           >
-            Go back
+            {tStatic("err.screen.cta")}
           </button>
         </div>
       );
