@@ -3843,17 +3843,18 @@ function Screen06bDraping({
   const selected = drapingChoice === activeSeason;
   const labelColour = drapingLabelColourFor(activeSeason);
 
+  const tr = useT();
   return (
     <div className="screen dark" style={{ padding: 0, background: "#0D0D0D", color: "#F0F0EB", minHeight: "100vh", display: "flex", flexDirection: "column" }}>
       <div style={{ padding: "14px 13px 8px" }}>
         <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#C8E600", textTransform: "uppercase", letterSpacing: "0.12em" }}>
-          Colour draping
+          {tr("s06b.eyebrow")}
         </div>
         <h1 style={{ fontFamily: "var(--font-display)", fontWeight: 700, fontSize: 17, color: "#F0F0EB", margin: "6px 0 4px" }}>
-          Which makes your skin glow?
+          {tr("s06b.title")}
         </h1>
         <div style={{ fontFamily: "var(--font-display)", fontSize: 10, color: "#888" }}>
-          Swipe to compare seasons
+          {tr("s06b.swipe")}
         </div>
       </div>
 
