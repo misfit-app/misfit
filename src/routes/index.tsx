@@ -3591,10 +3591,11 @@ function Screen06({
     },
   ];
 
+  const tr = useT();
   return (
     <div className="screen dark">
-      <div className="eyebrow">{useT()("s06.eyebrow")}</div>
-      <h1 className="h1">{useT()("s06.title")}</h1>
+      <div className="eyebrow">{tr("s06.eyebrow")}</div>
+      <h1 className="h1">{tr("s06.title")}</h1>
       <div style={{ marginTop: 20 }}>
         {rows.map((r) => (
           <ConfirmedRow
