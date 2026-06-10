@@ -994,31 +994,53 @@ function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [screen, colour, kibbe, selfie]);
 
-  // ── Cloud persistence: hydrate on mount ────────────────────────────────
+  // ── Cloud persistence: hydrate (mount + after sign-in) ─────────────────
+  const applySnapshot = (snap: Awaited<ReturnType<typeof hydrateFromCloud>>, opts: { forceNavigate: boolean }) => {
+    if (!snap) return;
+    let hasWardrobe = false;
+    let hasAnalysis = false;
+    if (snap.analysis && !colour && !kibbe) {
+      if (snap.analysis.colour) { setColour(snap.analysis.colour as ColourResult); hasAnalysis = true; }
+      if (snap.analysis.kibbe) { setKibbe(snap.analysis.kibbe as KibbeResult); hasAnalysis = true; }
+      if (snap.analysis.meaning) setMeaning(snap.analysis.meaning as StyleMeaning);
+    } else if (colour || kibbe) {
+      hasAnalysis = true;
+    }
+    if (snap.wardrobe.length) {
+      if (wardrobe.length === 0) setWardrobe(snap.wardrobe as unknown as WardrobeItem[]);
+      hasWardrobe = true;
+    } else if (wardrobe.length > 0) {
+      hasWardrobe = true;
+    }
+    if (snap.outfits.length && (outfits === null || outfits.length === 0)) {
+      const saved = snap.outfits.filter((o) => o.isSaved) as unknown as Outfit[];
+      if (saved.length) setSavedOutfits(saved);
+    }
+    if (snap.shopping.length && shoppingList.length === 0) {
+      setShoppingList(snap.shopping as unknown as ShoppingItem[]);
+    }
+    if (snap.profile?.has_completed_onboarding) setHasCompletedOnboarding(true);
+
+    // Auto-navigate after sign-in (or on first mount if still on splash with data).
+    if ((opts.forceNavigate || screen === "01") && (hasWardrobe || hasAnalysis)) {
+      goto(hasWardrobe ? "11" : "results");
+    }
+  };
+
   useEffect(() => {
     if (hydratedRef.current) return;
     hydratedRef.current = true;
-    void hydrateFromCloud().then((snap) => {
-      if (!snap) return;
-      // Only hydrate when local state is empty (local is source of truth).
-      if (snap.analysis && !colour && !kibbe) {
-        if (snap.analysis.colour) setColour(snap.analysis.colour as ColourResult);
-        if (snap.analysis.kibbe) setKibbe(snap.analysis.kibbe as KibbeResult);
-        if (snap.analysis.meaning) setMeaning(snap.analysis.meaning as StyleMeaning);
-      }
-      if (snap.wardrobe.length && wardrobe.length === 0) {
-        setWardrobe(snap.wardrobe as unknown as WardrobeItem[]);
-      }
-      if (snap.outfits.length && (outfits === null || outfits.length === 0)) {
-        const saved = snap.outfits.filter((o) => o.isSaved) as unknown as Outfit[];
-        if (saved.length) setSavedOutfits(saved);
-      }
-      if (snap.shopping.length && shoppingList.length === 0) {
-        setShoppingList(snap.shopping as unknown as ShoppingItem[]);
-      }
-    });
+    // Wait for Supabase to restore the session from storage before hydrating,
+    // otherwise getUser() inside hydrateFromCloud returns null and we'd load
+    // guest rows instead of the signed-in user's rows.
+    void (async () => {
+      try { await supabase.auth.getSession(); } catch {}
+      const snap = await hydrateFromCloud();
+      applySnapshot(snap, { forceNavigate: false });
+    })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
 
   // ── Mirror state → cloud (fire-and-forget) ─────────────────────────────
   useEffect(() => {
@@ -1096,15 +1118,28 @@ function App() {
     });
   }, [appLang, userGender, hasCompletedOnboarding]);
 
-  // ── Auth listener: claim guest data when user signs in ─────────────────
+  // ── Auth listener: on sign-in, claim guest rows, re-hydrate, navigate ──
+  const signedInHandledRef = useRef(false);
   useEffect(() => {
     const { data: sub } = supabase.auth.onAuthStateChange((event) => {
-      if (event === "SIGNED_IN") {
-        void claimGuestDataNow();
-      }
+      if (event !== "SIGNED_IN") return;
+      if (signedInHandledRef.current) return;
+      signedInHandledRef.current = true;
+      // Defer awaits out of the callback to avoid Supabase auth deadlock.
+      setTimeout(async () => {
+        try {
+          await claimGuestDataNow();
+          const snap = await hydrateFromCloud();
+          applySnapshot(snap, { forceNavigate: true });
+        } catch (err) {
+          console.warn("[auth] post-signin hydrate failed:", err);
+        }
+      }, 0);
     });
     return () => sub.subscription.unsubscribe();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
 
 
 
