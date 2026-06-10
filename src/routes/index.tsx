@@ -5518,6 +5518,7 @@ function shapeLabelFor(tier: ScoreTier, t?: (k: string, f?: string) => string): 
 }
 
 function ItemDetailSheet({ item, userKibbeType, onClose, onDelete }: { item: WardrobeItem; userKibbeType?: string; onClose: () => void; onDelete?: () => void }) {
+  const t = useT();
   const [confirming, setConfirming] = useState(false);
   const tone = kibbeMatchTone(userKibbeType, item.kibbeMatch);
   const kibbeBadgeStyle =
@@ -5529,7 +5530,7 @@ function ItemDetailSheet({ item, userKibbeType, onClose, onDelete }: { item: War
   return (
     <div role="dialog" aria-modal="true" onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.55)", zIndex: 10000, display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
       <div onClick={(e) => e.stopPropagation()} style={{ width: "100%", maxWidth: 520, background: "#fff", borderTopLeftRadius: 16, borderTopRightRadius: 16, padding: 20, maxHeight: "90vh", overflowY: "auto", position: "relative" }}>
-        <button onClick={onClose} aria-label="Close" style={{ position: "absolute", top: 10, right: 12, width: 32, height: 32, fontSize: 22, color: "#555", background: "transparent" }}>×</button>
+        <button onClick={onClose} aria-label={t("item.aria.close")} style={{ position: "absolute", top: 10, right: 12, width: 32, height: 32, fontSize: 22, color: "#555", background: "transparent" }}>×</button>
         <div style={{ background: item.colourHex || "#d8d8d4", aspectRatio: "3 / 4", maxHeight: 320, display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", marginTop: 8 }}>
           {item.thumb && !item.imageFailed ? (
             <img src={item.thumb} alt={itemName} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
@@ -5553,14 +5554,14 @@ function ItemDetailSheet({ item, userKibbeType, onClose, onDelete }: { item: War
               <div style={{ marginTop: 18, paddingTop: 14, borderTop: "1px solid #ececeb" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                   <ScoreIconBadge icon="ti-palette" tier={cTier} />
-                  <span style={{ fontFamily: "var(--font-main)", fontSize: 12, color: "#333" }}>{colourLabelFor(cTier)}</span>
+                  <span style={{ fontFamily: "var(--font-main)", fontSize: 12, color: "#333" }}>{colourLabelFor(cTier, t)}</span>
                 </div>
                 {item.paletteNote && <div style={{ marginTop: 8, fontSize: 13, lineHeight: 1.5, color: "#333" }}>{item.paletteNote}</div>}
               </div>
               <div style={{ marginTop: 14, paddingTop: 14, borderTop: "1px solid #ececeb" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                   <ScoreIconBadge icon="ti-shirt" tier={sTier} />
-                  <span style={{ fontFamily: "var(--font-main)", fontSize: 12, color: "#333" }}>{shapeLabelFor(sTier)}</span>
+                  <span style={{ fontFamily: "var(--font-main)", fontSize: 12, color: "#333" }}>{shapeLabelFor(sTier, t)}</span>
                 </div>
                 {item.kibbeNote && <div style={{ marginTop: 8, fontSize: 13, lineHeight: 1.5, color: "#333" }}>{item.kibbeNote}</div>}
               </div>
@@ -5574,27 +5575,27 @@ function ItemDetailSheet({ item, userKibbeType, onClose, onDelete }: { item: War
                 onClick={() => setConfirming(true)}
                 style={{ width: "100%", background: "none", border: "1px solid #E8E8E2", padding: "12px 0", color: "#CC0000", fontFamily: "var(--font-main)", fontSize: 13, textTransform: "uppercase", letterSpacing: "0.06em", cursor: "pointer" }}
               >
-                Remove from wardrobe
+                {t("item.remove")}
               </button>
             ) : (
               <div>
-                <div style={{ fontSize: 13, color: "#333", marginBottom: 10 }}>Remove {itemName} from your wardrobe?</div>
+                <div style={{ fontSize: 13, color: "#333", marginBottom: 10 }}>{t("item.removeConfirm").replace("{name}", itemName)}</div>
                 <div style={{ display: "flex", gap: 8 }}>
                   <button
                     onClick={() => {
                       onDelete();
                       onClose();
-                      toast("Item removed", { duration: 2000 });
+                      toast(t("item.removed"), { duration: 2000 });
                     }}
                     style={{ flex: 1, background: "#CC0000", border: 0, padding: "12px 0", color: "#fff", fontFamily: "var(--font-main)", fontSize: 13, textTransform: "uppercase", letterSpacing: "0.06em", cursor: "pointer" }}
                   >
-                    Yes, remove
+                    {t("item.yesRemove")}
                   </button>
                   <button
                     onClick={() => setConfirming(false)}
                     style={{ flex: 1, background: "#f0f0eb", border: 0, padding: "12px 0", color: "#555", fontFamily: "var(--font-main)", fontSize: 13, textTransform: "uppercase", letterSpacing: "0.06em", cursor: "pointer" }}
                   >
-                    Cancel
+                    {t("common.cancel")}
                   </button>
                 </div>
               </div>
