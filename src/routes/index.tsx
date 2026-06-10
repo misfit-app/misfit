@@ -5958,12 +5958,12 @@ function ScreenPhotoInterstitial({
   if (status === "running") {
     return (
       <LoadingScreen
-        eyebrow="ANALYSING YOUR PHOTO"
-        title="Detecting what you’re wearing…"
+        eyebrow={tPhoto("s12p.load.eyebrow")}
+        title={tPhoto("s12p.load.title")}
         steps={[
-          { label: "Detecting clothing items", status: "active" },
-          { label: "Scoring each piece", status: "pending" },
-          { label: "Saving to wardrobe", status: "pending" },
+          { label: tPhoto("s12p.load.detecting"), status: "active" },
+          { label: tPhoto("s12p.load.scoring"), status: "pending" },
+          { label: tPhoto("s12p.load.saving"), status: "pending" },
         ]}
       />
     );
