@@ -3468,7 +3468,7 @@ function lookupSwatch(table: Array<[string, string]>, value: string, fallback?: 
 }
 
 function ConfirmedRow({
-  label, value, translation, swatch, open, onToggleOpen, options, onPick,
+  label, value, translation, swatch, open, onToggleOpen, options, onPick, kind,
 }: {
   label: string;
   value: string;
@@ -3478,6 +3478,7 @@ function ConfirmedRow({
   onToggleOpen: () => void;
   options?: string[];
   onPick?: (v: string) => void;
+  kind?: "skin" | "eye" | "hair";
 }) {
   const tr = useT();
   return (
@@ -3513,7 +3514,8 @@ function ConfirmedRow({
           <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#888", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 5 }}>{tr("s06.selectCorrect")}</div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
             {options.map((o) => {
-              const selected = o === value;
+              const display = kind ? localizeFeatureValue(o, kind) : o;
+              const selected = display === value;
               return (
                 <button
                   key={o}
@@ -3527,7 +3529,7 @@ function ConfirmedRow({
                     fontSize: 11,
                   }}
                 >
-                  {o}
+                  {display}
                 </button>
               );
             })}
