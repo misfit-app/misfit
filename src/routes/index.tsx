@@ -2168,6 +2168,7 @@ Return ONLY valid JSON:
           kibbe={kibbe}
           outfits={outfits}
           shoppingList={shoppingList}
+          savedOutfits={savedOutfits}
           anchorItemId={anchorItemId}
           status={outfitStatus}
           error={outfitError}
@@ -2178,7 +2179,6 @@ Return ONLY valid JSON:
             setAnchorItemId(id);
             setOutfits(null);
             setOutfitStatus("idle");
-            setGeneratedDirections([]);
             previousSuggestionNamesRef.current = [];
           }}
           onGenerate={(dir) => {
@@ -2190,10 +2190,18 @@ Return ONLY valid JSON:
             setOutfitDirection(dir);
             void runOutfitGeneration(dir);
           }}
+          onSaveOutfit={(outfitId) => {
+            const outfit = (outfits || []).find((o) => o.id === outfitId);
+            if (!outfit) return;
+            setSavedOutfits((prev) => (prev.find((o) => o.id === outfit.id) ? prev : [...prev, outfit]));
+          }}
+          onRemoveSavedOutfit={(id) => setSavedOutfits((prev) => prev.filter((o) => o.id !== id))}
           onAddToShoppingList={(outfitId, suggestionId) => {
             setShoppingList((prev) => {
+              if (prev.length >= 10) return prev;
               if (prev.find((it) => it.suggestionId === suggestionId)) return prev;
-              const outfit = (outfits || []).find((o) => o.id === outfitId);
+              const outfit = (outfits || []).find((o) => o.id === outfitId)
+                || savedOutfits.find((o) => o.id === outfitId);
               const sug = outfit?.suggestions.find((s) => s.id === suggestionId);
               if (!outfit || !sug) return prev;
               return [...prev, {
