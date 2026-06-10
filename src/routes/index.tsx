@@ -5268,7 +5268,7 @@ function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { mea
         <>
           <div style={{ height: 1, background: "#E8E8E2", margin: "20px 22px 16px" }} />
           <div style={{ padding: "0 22px 16px" }}>
-            <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "#888", textTransform: "uppercase", letterSpacing: "0.12em", marginBottom: 14 }}>Style references</div>
+            <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "#888", textTransform: "uppercase", letterSpacing: "0.12em", marginBottom: 14 }}>{t("s09.styleReferences")}</div>
             <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
               {referenceGroups.map((group) => (
                 <div key={group.label}>
