@@ -694,6 +694,19 @@ async function callClaude<T>(payload: {
   imageBase64?: string;
   imageMediaType?: string;
 }): Promise<T> {
+  // Inject language instruction so AI free-text comes back in the user's
+  // selected language. Reads localStorage directly to avoid threading a
+  // hook through hundreds of call sites.
+  let lang: Lang = "en";
+  try {
+    const stored = typeof window !== "undefined" ? window.localStorage.getItem("misfit.lang") : null;
+    if (stored === "pt-BR" || stored === "en") lang = stored;
+  } catch {
+    /* ignore */
+  }
+  const langSuffix = aiLanguageInstruction(lang);
+  const augmented = { ...payload, system: payload.system + langSuffix };
+
   // Retry once on transient upstream timeouts (502/504) — the colour
   // analysis prompt is large and can occasionally exceed the edge
   // gateway's first-try window.
@@ -705,7 +718,7 @@ async function callClaude<T>(payload: {
       res = await fetch("/api/claude", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(payload),
+        body: JSON.stringify(augmented),
       });
     } catch (e) {
       lastErr = e as Error;
