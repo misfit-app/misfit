@@ -8158,7 +8158,7 @@ function ScreenOutfits({
                     padding: "12px 16px", cursor: "pointer",
                   }}
                 >
-                  Go to wardrobe →
+                  {tr("outfits.goToWardrobe")} →
                 </button>
               )}
             </div>
