@@ -26,6 +26,8 @@ type ColourResult = {
   season: string;
   confidence: Confidence;
   alternateSeason: string | null;
+  depth?: string | null;
+  chroma?: string | null;
   features: {
     skinUndertone: string;
     skinUndertoneOptions?: string[];
