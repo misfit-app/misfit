@@ -8003,9 +8003,12 @@ function ScreenOutfits({
         <OutfitsSwipe
           outfits={outfits}
           wardrobe={wardrobe}
-          onShowMore={() => { setPickerChoice(direction); setPickerOpen(true); }}
+          onShowMore={openMorePicker}
           addedSuggestionIds={addedSuggestionIds}
           onAddSuggestion={handleAddSuggestion}
+          savedOutfitIds={savedOutfitIds}
+          onSaveOutfit={handleSaveOutfit}
+          allDirectionsUsed={allDirectionsUsed}
         />
         {toast && (
           <div role="status" style={{ position: "fixed", left: "50%", bottom: 100, transform: "translateX(-50%)", background: "#0D0D0D", color: "#C8E600", fontFamily: "var(--font-mono)", fontSize: 11, padding: "10px 14px", letterSpacing: "0.06em", zIndex: 50 }}>
