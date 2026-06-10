@@ -7809,9 +7809,9 @@ function ScreenOutfits({
       {(["generated", "saved", "shopping"] as const).map((t) => {
         const active = tab === t;
         const label =
-          t === "generated" ? "Generated" :
-          t === "saved" ? `Saved${savedOutfits.length ? ` (${savedOutfits.length})` : ""}` :
-          `Shopping list${shoppingList.length ? ` (${shoppingList.length})` : ""}`;
+          t === "generated" ? tr("outfits.generated") :
+          t === "saved" ? `${tr("outfits.saved")}${savedOutfits.length ? ` (${savedOutfits.length})` : ""}` :
+          `${tr("outfits.shoppingList")}${shoppingList.length ? ` (${shoppingList.length})` : ""}`;
         return (
           <button
             key={t}
