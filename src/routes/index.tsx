@@ -3330,6 +3330,15 @@ function Screen06({
   const skinValue = overrides.skin ?? colour.features.skinUndertone;
   const eyeValue = overrides.eye ?? colour.features.eyeColour;
   const hairValue = overrides.hair ?? colour.features.hairColour;
+  // Default option lists used when the colour API response does not include
+  // explicit options arrays (the current prompt omits eye/hair options
+  // entirely). Without these, the "change" drawer opens but renders empty.
+  const DEFAULT_SKIN_OPTIONS = ["Warm", "Neutral warm", "Neutral", "Neutral cool", "Cool", "Olive"];
+  const DEFAULT_EYE_OPTIONS = ["Blue", "Blue-grey", "Grey", "Green", "Hazel green", "Hazel brown", "Light brown", "Medium brown", "Dark brown", "Black-brown"];
+  const DEFAULT_HAIR_OPTIONS = ["Platinum", "Light blonde", "Dark blonde", "Auburn", "Red", "Light brown", "Medium brown", "Dark brown", "Black"];
+  const skinOptions = (colour.features.skinUndertoneOptions && colour.features.skinUndertoneOptions.length > 0) ? colour.features.skinUndertoneOptions : DEFAULT_SKIN_OPTIONS;
+  const eyeOptions = (colour.features.eyeColourOptions && colour.features.eyeColourOptions.length > 0) ? colour.features.eyeColourOptions : DEFAULT_EYE_OPTIONS;
+  const hairOptions = (colour.features.hairColourOptions && colour.features.hairColourOptions.length > 0) ? colour.features.hairColourOptions : DEFAULT_HAIR_OPTIONS;
   const rows = [
     {
       key: "skin",
@@ -3337,7 +3346,7 @@ function Screen06({
       value: skinValue,
       translation: lookupTranslation(TR_SKIN, skinValue),
       swatch: lookupSwatch(SKIN_SWATCHES, skinValue, colour.featureSwatches?.skinUndertone),
-      options: colour.features.skinUndertoneOptions ?? [],
+      options: skinOptions,
     },
     {
       key: "eye",
@@ -3345,7 +3354,7 @@ function Screen06({
       value: eyeValue,
       translation: lookupTranslation(TR_EYE, eyeValue),
       swatch: lookupSwatch(EYE_SWATCHES, eyeValue, colour.featureSwatches?.eyeColour ?? colour.palette[0]),
-      options: colour.features.eyeColourOptions ?? [],
+      options: eyeOptions,
     },
     {
       key: "hair",
@@ -3353,7 +3362,7 @@ function Screen06({
       value: hairValue,
       translation: lookupTranslation(TR_HAIR, hairValue),
       swatch: lookupSwatch(HAIR_SWATCHES, hairValue, colour.featureSwatches?.hairColour ?? colour.palette[2]),
-      options: colour.features.hairColourOptions ?? [],
+      options: hairOptions,
     },
   ];
 
