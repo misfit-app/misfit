@@ -3566,10 +3566,11 @@ function Screen06({
   const skinOptions = (colour.features.skinUndertoneOptions && colour.features.skinUndertoneOptions.length > 0) ? colour.features.skinUndertoneOptions : DEFAULT_SKIN_OPTIONS;
   const eyeOptions = (colour.features.eyeColourOptions && colour.features.eyeColourOptions.length > 0) ? colour.features.eyeColourOptions : DEFAULT_EYE_OPTIONS;
   const hairOptions = (colour.features.hairColourOptions && colour.features.hairColourOptions.length > 0) ? colour.features.hairColourOptions : DEFAULT_HAIR_OPTIONS;
+  const tr = useT();
   const rows = [
     {
       key: "skin",
-      label: "Skin undertone",
+      label: tr("s06.skin"),
       value: skinValue,
       translation: lookupTranslation(TR_SKIN, skinValue),
       swatch: lookupSwatch(SKIN_SWATCHES, skinValue, colour.featureSwatches?.skinUndertone),
@@ -3577,23 +3578,22 @@ function Screen06({
     },
     {
       key: "eye",
-      label: "Eye colour",
-      value: eyeValue,
+      label: tr("s06.eye"),
+      value: eyeMissing ? tr("s06.notDetected") : eyeValue,
       translation: eyeMissing ? "" : lookupTranslation(TR_EYE, eyeValue),
       swatch: eyeMissing ? "#888" : lookupSwatch(EYE_SWATCHES, eyeValue, colour.featureSwatches?.eyeColour ?? colour.palette[0]),
       options: eyeOptions,
     },
     {
       key: "hair",
-      label: "Natural hair",
-      value: hairValue,
+      label: tr("s06.hair"),
+      value: hairMissing ? tr("s06.notDetected") : hairValue,
       translation: hairMissing ? "" : lookupTranslation(TR_HAIR, hairValue),
       swatch: hairMissing ? "#888" : lookupSwatch(HAIR_SWATCHES, hairValue, colour.featureSwatches?.hairColour ?? colour.palette[2]),
       options: hairOptions,
     },
   ];
 
-  const tr = useT();
   return (
     <div className="screen dark">
       <div className="eyebrow">{tr("s06.eyebrow")}</div>
