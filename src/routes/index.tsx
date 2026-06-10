@@ -5128,7 +5128,7 @@ function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { mea
 
         <div style={{ borderLeft: `3px solid ${kibbeBorderHex}`, paddingLeft: 10, marginBottom: 12 }}>
           <div style={{ fontFamily: "var(--font-mono)", fontSize: 8, textTransform: "uppercase", letterSpacing: "0.1em", color: kibbeLabelColor }}>
-            KIBBE · {stateLabel(kibbeState)}
+            {t("s09.kibbeLabel")} · {stateLabel(kibbeState)}
           </div>
           <div className="serif-italic" style={{ fontSize: 20, lineHeight: 1.1, color: "#F0F0EB", marginTop: 4, display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: 6 }}>
             {kibbeState === "unclear" ? (
