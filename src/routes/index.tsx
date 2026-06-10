@@ -2563,29 +2563,30 @@ function Screen01b({
   onSelect: (g: UserGender) => void;
   onContinue: () => void;
 }) {
+  const t = useT();
   const cards: { id: UserGender; label: string; sub: string; available: boolean }[] = [
-    { id: "woman", label: "Woman", sub: "Kibbe body types + colour season", available: true },
-    { id: "man", label: "Man", sub: "Male style archetypes + colour season", available: false },
-    { id: "nonbinary", label: "Non-binary", sub: "Colour season + personal style", available: false },
+    { id: "woman", label: t("s01b.gender.woman"), sub: t("s01b.gender.woman.sub"), available: true },
+    { id: "man", label: t("s01b.gender.man"), sub: t("s01b.gender.man.sub"), available: false },
+    { id: "nonbinary", label: t("s01b.gender.nb"), sub: t("s01b.gender.nb.sub"), available: false },
   ];
   const active = selected === "woman";
   const privacy = [
-    "Photos deleted immediately after analysis",
-    "We store results, not photos",
-    "Never used to train AI without consent",
-    "Never sold or shared",
+    t("s01b.privacy.1"),
+    t("s01b.privacy.2"),
+    t("s01b.privacy.3"),
+    t("s01b.privacy.4"),
   ];
   return (
     <div className="screen dark" style={{ display: "flex", flexDirection: "column", minHeight: "100vh", background: "#0D0D0D" }}>
       <div style={{ flex: 1 }}>
         <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#C8E600", textTransform: "uppercase", letterSpacing: "0.12em" }}>
-          Before we start
+          {t("s01b.eyebrow")}
         </div>
         <h1 style={{ fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 20, color: "#F0F0EB", letterSpacing: "-0.03em", lineHeight: 1.15, margin: "10px 0 6px" }}>
-          How should we analyse you?
+          {t("s01b.title")}
         </h1>
         <p style={{ fontSize: 10, color: "#888", margin: "0 0 18px" }}>
-          This shapes your body type analysis and style recommendations.
+          {t("s01b.sub")}
         </p>
 
         <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
@@ -2609,7 +2610,7 @@ function Screen01b({
                   <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
                     <span style={{ fontWeight: 700, fontSize: 12, color: "#F0F0EB" }}>{c.label}</span>
                     {!c.available && (
-                      <span style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "#666", background: "#1A1A1A", border: "1px solid #333", padding: "2px 5px", letterSpacing: "0.1em" }}>SOON</span>
+                      <span style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "#666", background: "#1A1A1A", border: "1px solid #333", padding: "2px 5px", letterSpacing: "0.1em" }}>{t("s01b.soon")}</span>
                     )}
                   </span>
                   <span style={{ fontSize: 11, color: isSelected ? "#888" : "#666" }}>{c.sub}</span>
@@ -2621,19 +2622,19 @@ function Screen01b({
 
         <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "20px 0 14px" }}>
           <div style={{ flex: 1, height: 1, background: "#222" }} />
-          <span style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "#333", textTransform: "uppercase", letterSpacing: "0.08em" }}>Your privacy</span>
+          <span style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "#333", textTransform: "uppercase", letterSpacing: "0.08em" }}>{t("s01b.privacy.divider")}</span>
           <div style={{ flex: 1, height: 1, background: "#222" }} />
         </div>
 
         <div style={{ background: "#111", borderLeft: "2px solid #C8E600", padding: "10px 12px" }}>
           <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "#C8E600", textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 7 }}>
-            We promise
+            {t("s01b.privacy.title")}
           </div>
           <div style={{ display: "flex", flexDirection: "column" }}>
-            {privacy.map((t, i) => (
+            {privacy.map((tx, i) => (
               <div key={i} style={{ display: "flex", gap: 9, alignItems: "center", padding: "6px 0", borderTop: i === 0 ? "none" : "0.5px solid #1A1A1A" }}>
                 <i className="ti ti-check" style={{ fontSize: 12, color: "#C8E600" }} />
-                <div style={{ fontFamily: "var(--font-main)", fontSize: 11, color: "#aaa" }}>{t}</div>
+                <div style={{ fontFamily: "var(--font-main)", fontSize: 11, color: "#aaa" }}>{tx}</div>
               </div>
             ))}
           </div>
@@ -2650,7 +2651,7 @@ function Screen01b({
           cursor: active ? "pointer" : "not-allowed", marginTop: 20,
         }}
       >
-        {active ? "Let's go →" : "Select how to analyse you"}
+        {active ? t("s01b.cta.ready") : t("s01b.cta.pick")}
       </button>
     </div>
   );
