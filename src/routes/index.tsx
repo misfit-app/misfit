@@ -7071,22 +7071,24 @@ function BottomNav({
   setTab: (t: "wardrobe" | "outfits" | "results" | "profile") => void;
   locked?: boolean;
 }) {
+  const t = useT();
   const tabs: { k: "wardrobe" | "outfits" | "results" | "profile"; i: string; l: string; lockable: boolean; soonBadge?: "soon" | "locked" }[] = [
-    { k: "wardrobe", i: "ti-hanger", l: "Wardrobe", lockable: false },
-    { k: "outfits", i: "ti-shirt-sport", l: "Outfits", lockable: true, soonBadge: "locked" },
-    { k: "results", i: "ti-sparkles", l: "Results", lockable: true, soonBadge: "locked" },
-    { k: "profile", i: "ti-user", l: "Profile", lockable: false },
+    { k: "wardrobe", i: "ti-hanger", l: t("nav.wardrobe"), lockable: false },
+    { k: "outfits", i: "ti-shirt-sport", l: t("nav.outfits"), lockable: true, soonBadge: "locked" },
+    { k: "results", i: "ti-sparkles", l: t("nav.results"), lockable: true, soonBadge: "locked" },
+    { k: "profile", i: "ti-user", l: t("nav.profile"), lockable: false },
   ];
   return (
     <div className="bottom-nav">
       {tabs.map(({ k, i, l, lockable, soonBadge }) => {
         const isLocked = locked && lockable;
+        const badgeLabel = soonBadge === "locked" ? t("nav.locked") : t("nav.soon");
         return (
           <button key={k} className={tab === k ? "active" : ""} onClick={() => { if (!isLocked) setTab(k); }} style={{ opacity: isLocked ? 0.5 : 1, cursor: isLocked ? "not-allowed" : "pointer", position: "relative" }}>
             <i className={`ti ${i}`} />
             <div>{l}</div>
             {isLocked && soonBadge && (
-              <span style={{ position: "absolute", bottom: 2, left: "50%", transform: "translateX(-50%)", fontFamily: "var(--font-mono)", fontSize: 10, letterSpacing: "0.08em", textTransform: "uppercase", background: "#E8E8E2", color: "#aaa", padding: "1px 4px", borderRadius: 2 }}>{soonBadge}</span>
+              <span style={{ position: "absolute", bottom: 2, left: "50%", transform: "translateX(-50%)", fontFamily: "var(--font-mono)", fontSize: 10, letterSpacing: "0.08em", textTransform: "uppercase", background: "#E8E8E2", color: "#aaa", padding: "1px 4px", borderRadius: 2 }}>{badgeLabel}</span>
             )}
           </button>
         );
