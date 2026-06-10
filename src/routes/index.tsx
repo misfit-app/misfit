@@ -4162,15 +4162,17 @@ function KibbeReadingRow({
   onToggleOpen: () => void;
   onPick: (v: string) => void;
 }) {
+  const tr = useT();
   const options = KIBBE_OPTIONS[featureKey];
   const current = matchKibbeOption(featureKey, value);
   const aiOption = matchKibbeOption(featureKey, aiValue);
+  const labelKey = featureKey === "bone" ? "s07.bone" : featureKey === "flesh" ? "s07.flesh" : "s07.line";
   return (
     <div style={{ background: "#F5F5F0", borderBottom: "1px solid #E8E8E2" }}>
       <div style={{ padding: "10px 12px", display: "flex", alignItems: "center", gap: 12 }}>
         <DressForm variant={current.variant} state="confirmed" height={50} />
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#888", textTransform: "uppercase", letterSpacing: "0.08em" }}>{KIBBE_LABEL[featureKey]}</div>
+          <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#888", textTransform: "uppercase", letterSpacing: "0.08em" }}>{tr(labelKey, KIBBE_LABEL[featureKey])}</div>
           <div style={{ fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 13, color: "#0D0D0D", marginTop: 2 }}>{current.name}</div>
           <div style={{ fontFamily: "var(--font-main)", fontStyle: "italic", fontSize: 11, color: "#aaa", marginTop: 2, lineHeight: 1.3 }}>{current.celebs}</div>
         </div>
@@ -4179,7 +4181,7 @@ function KibbeReadingRow({
             onClick={(e) => { e.stopPropagation(); onToggleOpen(); }}
             style={{ fontFamily: "var(--font-main)", fontSize: 11, color: "#888", textDecoration: "underline", background: "transparent", padding: 0, border: "none", cursor: "pointer" }}
           >
-            change
+            {tr("s06.change")}
           </button>
           <div aria-hidden style={{ width: 20, height: 20, borderRadius: "50%", background: "#C8E600", display: "flex", alignItems: "center", justifyContent: "center", color: "#0D0D0D" }}>
             <i className="ti ti-check" style={{ fontSize: 11 }} />
@@ -4189,7 +4191,7 @@ function KibbeReadingRow({
       {open && (
         <div style={{ background: "#F8F8F4", borderTop: "1px solid #F0F0EA", padding: "10px 11px 12px" }}>
           <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#888", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 7 }}>
-            Select what feels closest to you:
+            {tr("s07.selectClosest")}
           </div>
           <div style={{ display: "flex", flexDirection: "row", gap: 5 }}>
             {options.map((o) => {
