@@ -5013,7 +5013,7 @@ function Screen08({
             disabled={!meaning}
             onClick={onContinue}
           >
-            {meaning ? "Reveal my full profile →" : "Analysing…"}
+            {meaning ? useT()("s08.cta") : useT()("s08.analysing")}
           </button>
           {meaning && (
             <div
