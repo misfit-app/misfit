@@ -4598,10 +4598,15 @@ function Screen08({
 
 function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { meaning: StyleMeaning; kibbe?: KibbeResult | null; colour?: ColourResult | null; onContinue: () => void; hideCta?: boolean }) {
   const typeName = kibbe?.type || meaning.finalType || "";
-  const primaryKnown = typeName ? (KIBBE_KNOWN[sanitizeKibbeMatch(typeName)] ?? []) : [];
+  const primarySanitized = typeName ? sanitizeKibbeMatch(typeName) : "";
+  const primaryKnown = primarySanitized ? (KIBBE_KNOWN[primarySanitized] ?? []).slice(0, 2) : [];
   const altTypeName = kibbe?.confidence === "borderline" ? (kibbe?.alternateType || "") : "";
-  const altKnown = altTypeName ? (KIBBE_KNOWN[sanitizeKibbeMatch(altTypeName)] ?? []) : [];
-  const known = Array.from(new Set([...primaryKnown, ...altKnown]));
+  const altSanitized = altTypeName ? sanitizeKibbeMatch(altTypeName) : "";
+  const altKnown = altSanitized && altSanitized !== primarySanitized ? (KIBBE_KNOWN[altSanitized] ?? []).slice(0, 2) : [];
+  const referenceGroups: Array<{ label: string; names: string[] }> = [];
+  if (primaryKnown.length) referenceGroups.push({ label: primarySanitized, names: primaryKnown });
+  if (altKnown.length) referenceGroups.push({ label: altSanitized, names: altKnown });
+  const hasReferences = referenceGroups.length > 0;
 
   // Truncate narrative to max 2 sentences
   const rawMeans = (meaning.narrative || meaning.kibbeDescription || meaning.headline || "").trim();
