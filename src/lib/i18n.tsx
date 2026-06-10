@@ -306,10 +306,8 @@ const en: Dict = {
   "results.startAnalysis": "Start analysis",
   "results.generating": "Generating…",
 
-  // Confidence badge
-  "conf.clear": "clear",
-  "conf.borderline": "borderline",
-  "conf.unclear": "unclear",
+
+
 
   // Screen 09 — What does it mean
   "s09.fullResult": "your full result",
