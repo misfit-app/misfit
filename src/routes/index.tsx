@@ -1063,6 +1063,8 @@ Examples of valid hairColour values: "dark brown", "ash brown", "warm chestnut",
 
 "alternateSeason" / "second_season": populate only if confidence is BORDERLINE (the other candidate season)
 
+"seasonScores": REQUIRED. Object mapping every one of the 12 canonical season names to a 0–100 integer score (Light Spring, Warm Spring, Bright Spring, Light Summer, Cool Summer, Soft Summer, Soft Autumn, Warm Autumn, Deep Autumn, Bright Winter, Cool Winter, Deep Winter). Always present, even at CLEAR confidence.
+
 "eyeColour" and "hairColour": REQUIRED. Always present at top level AND in features. Use "not detected" if you genuinely cannot identify.
 
 "photo_issues": populate only if confidence is UNCLEAR (what is wrong with the photo)
