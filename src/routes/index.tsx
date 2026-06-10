@@ -1087,30 +1087,77 @@ Return valid JSON only. No prose outside the JSON.
       // and may return a shape with different/missing fields. Fill in safe
       // defaults so downstream rendering never throws on missing properties.
       const cObj = (cRaw && typeof cRaw === "object" ? cRaw : {}) as Record<string, unknown>;
-      const rawConfidence = String(cObj.confidence ?? "unclear").toLowerCase();
+      const rawFeatures = (cObj.features && typeof cObj.features === "object" ? cObj.features : {}) as Record<string, unknown>;
+      const colourFeaturesObj = ((cObj as Record<string, unknown>).colourFeatures && typeof (cObj as Record<string, unknown>).colourFeatures === "object"
+        ? (cObj as Record<string, unknown>).colourFeatures
+        : {}) as Record<string, unknown>;
+      const pickStr = (...vals: unknown[]): string => {
+        for (const v of vals) {
+          if (v != null) {
+            const s = String(v).trim();
+            if (s.length > 0) return s;
+          }
+        }
+        return "";
+      };
+      const normalized = {
+        season: pickStr(cObj.season),
+        confidence: pickStr(cObj.confidence, "unclear").toLowerCase(),
+        undertone: pickStr(cObj.undertone, (cObj as Record<string, unknown>).skinUndertone, rawFeatures.undertone, rawFeatures.skinUndertone),
+        depth: pickStr(cObj.depth, (cObj as Record<string, unknown>).valueDepth, rawFeatures.valueDepth, rawFeatures.depth),
+        chroma: pickStr(cObj.chroma, (cObj as Record<string, unknown>).chromaQuality, rawFeatures.chroma, rawFeatures.chromaQuality),
+        eyeColour: pickStr(
+          (cObj as Record<string, unknown>).eyeColour,
+          (cObj as Record<string, unknown>).eye_color,
+          (cObj as Record<string, unknown>).eyeColor,
+          rawFeatures.eyeColour,
+          (rawFeatures as Record<string, unknown>).eye_color,
+          (rawFeatures as Record<string, unknown>).eyeColor,
+          colourFeaturesObj.eyeColour,
+        ),
+        hairColour: pickStr(
+          (cObj as Record<string, unknown>).hairColour,
+          (cObj as Record<string, unknown>).hair_color,
+          (cObj as Record<string, unknown>).hairColor,
+          (cObj as Record<string, unknown>).naturalHair,
+          (cObj as Record<string, unknown>).naturalHairColour,
+          rawFeatures.hairColour,
+          (rawFeatures as Record<string, unknown>).hair_color,
+          (rawFeatures as Record<string, unknown>).hairColor,
+          (rawFeatures as Record<string, unknown>).naturalHair,
+          (rawFeatures as Record<string, unknown>).naturalHairColour,
+          colourFeaturesObj.hairColour,
+        ),
+        lightingCorrection: (cObj as Record<string, unknown>).lightingCorrection ?? null,
+        photoQuality: (cObj.photoQuality as PhotoQuality) ?? undefined,
+      };
+      if (typeof window !== "undefined") {
+        // eslint-disable-next-line no-console
+        console.log("[colour] normalized finalColourFeatures", normalized);
+      }
+      const rawConfidence = normalized.confidence;
       const normalisedConfidence: Confidence =
         rawConfidence === "clear" || rawConfidence === "borderline" || rawConfidence === "unclear"
           ? (rawConfidence as Confidence)
           : "unclear";
       const rawAlt = (cObj.alternateSeason ?? (cObj as Record<string, unknown>).second_season ?? null) as string | null;
-      const rawFeatures = (cObj.features && typeof cObj.features === "object" ? cObj.features : {}) as Record<string, unknown>;
       const c: ColourResult = {
-        season: String(cObj.season ?? ""),
+        season: normalized.season,
         confidence: normalisedConfidence,
         alternateSeason: rawAlt ? String(rawAlt) : null,
-        depth: cObj.depth != null ? String(cObj.depth) : null,
-        chroma: cObj.chroma != null ? String(cObj.chroma) : null,
+        depth: normalized.depth || null,
+        chroma: normalized.chroma || null,
         features: {
-          skinUndertone: String(rawFeatures.skinUndertone ?? cObj.undertone ?? ""),
+          skinUndertone: normalized.undertone,
           skinUndertoneOptions: Array.isArray(rawFeatures.skinUndertoneOptions) ? rawFeatures.skinUndertoneOptions as string[] : [],
-          eyeColour: rawFeatures.eyeColour != null ? String(rawFeatures.eyeColour) : "",
+          eyeColour: normalized.eyeColour,
           eyeColourOptions: Array.isArray(rawFeatures.eyeColourOptions) ? rawFeatures.eyeColourOptions as string[] : [],
-          hairColour: rawFeatures.hairColour != null ? String(rawFeatures.hairColour) : "",
+          hairColour: normalized.hairColour,
           hairColourOptions: Array.isArray(rawFeatures.hairColourOptions) ? rawFeatures.hairColourOptions as string[] : [],
         },
         featureSwatches: (cObj.featureSwatches as ColourResult["featureSwatches"]) ?? undefined,
         featureConfidence: (cObj.featureConfidence as ColourResult["featureConfidence"]) ?? undefined,
-        photoQuality: (cObj.photoQuality as PhotoQuality) ?? undefined,
+        photoQuality: normalized.photoQuality,
         palette: Array.isArray(cObj.palette) ? (cObj.palette as string[]) : [],
         reasoning: String(cObj.reasoning ?? ""),
       };
