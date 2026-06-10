@@ -2955,6 +2955,7 @@ function BlockUpload(props: {
   knownHint: string;
   extra?: React.ReactNode;
 }) {
+  const t = useT();
   const inputRef = useRef<HTMLInputElement>(null);
   return (
     <div style={{ border: "1px solid #d8d8d0", padding: 16 }}>
