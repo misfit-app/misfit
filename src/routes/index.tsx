@@ -3628,11 +3628,22 @@ function Screen06bDraping({
   setAiDrapingChoice: (s: SeasonFamily | null) => void;
   onContinue: () => void;
 }) {
-  const [fan1, fan2] = useMemo(() => pickDrapingFans(confirmedUndertone), [confirmedUndertone]);
-  const fans: SeasonFamily[] = [fan1, fan2];
+  const fans: SeasonFamily[] = useMemo(() => {
+    const fromScores = pickDrapingFansFromScores(colour.seasonScores);
+    if (fromScores.length >= 2) {
+      // eslint-disable-next-line no-console
+      console.log("[draping] candidates from seasonScores:", fromScores, "scores:", colour.seasonScores);
+      return fromScores;
+    }
+    const fallback = pickDrapingFans(confirmedUndertone);
+    // eslint-disable-next-line no-console
+    console.log("[draping] candidates from undertone fallback:", fallback, "(no usable seasonScores)");
+    return [fallback[0], fallback[1]];
+  }, [colour.seasonScores, confirmedUndertone]);
   const [activeIdx, setActiveIdx] = useState(0);
-  const activeSeason = fans[activeIdx];
-  const otherSeason = fans[activeIdx === 0 ? 1 : 0];
+  const safeIdx = Math.min(activeIdx, fans.length - 1);
+  const activeSeason = fans[safeIdx];
+  const otherSeason = fans[(safeIdx + 1) % fans.length];
   const touchStartX = useRef<number | null>(null);
 
   // Reset selection if not on the chosen fan
@@ -3649,9 +3660,10 @@ function Screen06bDraping({
     firedRef.current = true;
     void (async () => {
       try {
+        const fanList = fans.join(", ");
         const r = await callClaude<{ aiDrapingChoice: string; confidence: "high" | "medium" | "low"; reasoning: string }>({
-          system: `You are an expert colour analyst. You will be shown a person's selfie and told which two colour season families are being compared for them. Based on the person's skin tone, eye colour and hair colour visible in the photo, determine which season family is a better match. Return ONLY valid JSON:\n{\n  "aiDrapingChoice": string,\n  "confidence": "high" | "medium" | "low",\n  "reasoning": string\n}`,
-          user: `This person's confirmed undertone is ${confirmedUndertone}. The two season families being compared are ${fan1} and ${fan2}. Which season family better suits this person's colouring?`,
+          system: `You are an expert colour analyst. You will be shown a person's selfie and told which colour season families are being compared for them. Based on the person's skin tone, eye colour and hair colour visible in the photo, determine which season family is the best match from the provided list. Return ONLY valid JSON:\n{\n  "aiDrapingChoice": string,\n  "confidence": "high" | "medium" | "low",\n  "reasoning": string\n}`,
+          user: `This person's confirmed undertone is ${confirmedUndertone}. The season families being compared are: ${fanList}. Which one best suits this person's colouring? Pick exactly one from that list.`,
           imageBase64: selfieData,
           imageMediaType: selfieMime,
         });
@@ -3676,9 +3688,10 @@ function Screen06bDraping({
     const dx = (e.changedTouches[0]?.clientX ?? 0) - touchStartX.current;
     touchStartX.current = null;
     if (Math.abs(dx) < 40) return;
-    if (dx < 0 && activeIdx === 0) setActiveIdx(1);
-    if (dx > 0 && activeIdx === 1) setActiveIdx(0);
+    if (dx < 0 && safeIdx < fans.length - 1) setActiveIdx(safeIdx + 1);
+    if (dx > 0 && safeIdx > 0) setActiveIdx(safeIdx - 1);
   };
+
 
   const W = 220, H = 220, CX = 110, CY = 118, RX = 70, RY = 82;
   const wedges = useMemo(() => buildHaloWedges(CX, CY, W, H, 8), []);
