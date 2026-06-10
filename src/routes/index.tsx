@@ -3793,20 +3793,22 @@ function KibbeReadingRow({
   );
 }
 
+// Verified Kibbe references — max 2 per subtype, widely accepted community consensus.
+// Avoid heavily debated typings. Prefer recognizable names.
 const KIBBE_KNOWN: Record<string, string[]> = {
-  "Dramatic": ["Tilda Swinton", "Marlene Dietrich", "Iman", "Cate Blanchett"],
-  "Soft Dramatic": ["Joan Crawford", "Sophia Loren", "Demi Moore", "Andie MacDowell"],
-  "Flamboyant Natural": ["Cher", "Cameron Diaz", "Cindy Crawford", "Lauren Bacall"],
-  "Natural": ["Meryl Streep", "Jennifer Aniston", "Carolyn Bessette-Kennedy", "Michelle Obama"],
-  "Soft Natural": ["Kate Winslet", "Cameron Diaz", "Brigitte Bardot", "Drew Barrymore"],
-  "Dramatic Classic": ["Demi Moore", "Victoria Beckham", "Sigourney Weaver", "Michelle Pfeiffer"],
-  "Classic": ["Grace Kelly", "Gwyneth Paltrow", "Carolyn Bessette-Kennedy", "Naomi Watts"],
-  "Soft Classic": ["Cate Blanchett", "Gwyneth Paltrow", "Princess Diana", "Katharine Hepburn"],
-  "Theatrical Romantic": ["Elizabeth Taylor", "Halle Berry", "Rachel Weisz", "Monica Bellucci"],
-  "Romantic": ["Marilyn Monroe", "Scarlett Johansson", "Sophia Loren", "Christina Hendricks"],
-  "Flamboyant Gamine": ["Twiggy", "Jean Seberg", "Mia Farrow", "Winona Ryder"],
-  "Gamine": ["Audrey Hepburn", "Natalie Portman", "Keira Knightley", "Kristin Kreuk"],
-  "Soft Gamine": ["Zooey Deschanel", "Reese Witherspoon", "Dolly Parton", "Shirley Temple"],
+  "Dramatic": ["Tilda Swinton", "Cate Blanchett"],
+  "Soft Dramatic": ["Sophia Loren", "Catherine Zeta-Jones"],
+  "Flamboyant Natural": ["Geena Davis", "Angelica Huston"],
+  "Natural": ["Jennifer Aniston", "Lauren Hutton"],
+  "Soft Natural": ["Brigitte Bardot", "Meg Ryan"],
+  "Dramatic Classic": ["Jackie Kennedy", "Diane Sawyer"],
+  "Classic": ["Grace Kelly", "Naomi Watts"],
+  "Soft Classic": ["Princess Diana", "Kim Basinger"],
+  "Theatrical Romantic": ["Vivien Leigh", "Elizabeth Taylor"],
+  "Romantic": ["Marilyn Monroe", "Ava Gardner"],
+  "Flamboyant Gamine": ["Bette Midler", "Edith Piaf"],
+  "Gamine": ["Audrey Hepburn", "Leslie Caron"],
+  "Soft Gamine": ["Reese Witherspoon", "Winona Ryder"],
 };
 
 function Screen07({
