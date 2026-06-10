@@ -4526,6 +4526,7 @@ function ScreenMeaningLoading({
   onSkip?: () => void;
   onContinue: () => void;
 }) {
+  const tML = useT();
   const [elapsed, setElapsed] = useState(0);
   const [timedOut, setTimedOut] = useState(false);
   useEffect(() => {
