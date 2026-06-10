@@ -882,6 +882,21 @@ function App() {
   const [anchorItemId, setAnchorItemId] = useState<string | null>(null);
   const [generatedDirections, setGeneratedDirections] = useState<OutfitDirection[]>([]);
   const previousSuggestionNamesRef = useRef<string[]>([]);
+
+  // PWA install prompt — fires once after the user's first outfit generation.
+  const [showInstallPrompt, setShowInstallPrompt] = useState(false);
+  const installAutoTriggeredRef = useRef(false);
+  useEffect(() => {
+    if (installAutoTriggeredRef.current) return;
+    if (outfitStatus !== "ready") return;
+    if (!outfits || outfits.length === 0) return;
+    if (hasSeenInstallPrompt()) { installAutoTriggeredRef.current = true; return; }
+    installAutoTriggeredRef.current = true;
+    // Small delay so the user sees their outfits first.
+    const id = setTimeout(() => setShowInstallPrompt(true), 1200);
+    return () => clearTimeout(id);
+  }, [outfitStatus, outfits]);
+
   
 
   // Outfit detection (background, from full-body Kibbe photo)
