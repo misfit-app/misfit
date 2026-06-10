@@ -3616,7 +3616,7 @@ function Screen06({
       </div>
       <div style={{ marginTop: "auto" }}>
         <button className="btn btn-primary-dark" onClick={onContinue}>
-          Looks right — continue →
+          {tr("s06.cta")}
         </button>
       </div>
     </div>
