@@ -1463,16 +1463,10 @@ Examples of valid hairColour values: "dark brown", "ash brown", "warm chestnut",
         console.log("[Call2b] aiDrapingChoice at fire time:", aiDrapingChoice);
         // eslint-disable-next-line no-console
         console.log("[Call2b-input] drapingChoice:", drapingChoice, "aiDrapingChoice:", aiDrapingChoice, "photoSeason:", workingColour.season, "photoConfidence:", workingColour.confidence);
-        const photoSeasonFamily = (() => {
-          const s = (workingColour.season || "").toLowerCase();
-          if (s.includes("spring")) return "Spring";
-          if (s.includes("summer")) return "Summer";
-          if (s.includes("autumn") || s.includes("fall")) return "Autumn";
-          if (s.includes("winter")) return "Winter";
-          return null;
-        })();
+        const photoSeasonFamily = seasonToBroadFamily(workingColour.season);
+        const drapingFamily = drapingChoice ? (seasonToBroadFamily(drapingChoice) ?? drapingChoice) : null;
         const effectiveAiDraping = aiDrapingChoice || drapingChoice;
-        const signalsAgree = photoSeasonFamily === drapingChoice;
+        const signalsAgree = photoSeasonFamily != null && drapingFamily != null && photoSeasonFamily === drapingFamily;
         const call2bUserMessage = `Signal 1 — Photo analysis: ${workingColour.season} (${workingColour.confidence})\nSignal 2 — User confirmed features: undertone=${finalColourFeatures.skinUndertone}, eyes=${finalColourFeatures.eyeColour}, hair=${finalColourFeatures.hairColour}\nSignal 3 — User draping choice: ${drapingChoice} (user selected the ${drapingChoice} season fan as more flattering — this is the user's lived choice and MUST appear in finalSeason or alternateSeason)\nSignal 4 — AI draping assessment: ${effectiveAiDraping} (AI assessed the ${effectiveAiDraping} fan as better for this person)\n\nCurrent result to evaluate: ${workingColour.season}\nUser chose draping fan: ${drapingChoice}\nThese signals ${signalsAgree ? "AGREE" : "CONFLICT"}.${!signalsAgree ? " Because the user's draping choice points to a DIFFERENT season family than the photo analysis, the final result MUST be BORDERLINE — name both families." : ""}`;
         // eslint-disable-next-line no-console
         console.log("[Call2b] message being sent:", call2bUserMessage);
