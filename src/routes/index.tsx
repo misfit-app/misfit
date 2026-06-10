@@ -3062,12 +3062,13 @@ function BlockUpload(props: {
 // ---- Shared building blocks ------------------------------------------------
 
 function BackBar({ onBack, dark = false, disabled = false }: { onBack: () => void; dark?: boolean; disabled?: boolean }) {
+  const t = useT();
   const colour = dark ? "#F0F0EB" : "#0D0D0D";
   return (
     <button
       onClick={disabled ? undefined : onBack}
       disabled={disabled}
-      aria-label="Back"
+      aria-label={t("common.back.aria")}
       style={{
         display: "flex",
         flexDirection: "row",
@@ -3084,7 +3085,7 @@ function BackBar({ onBack, dark = false, disabled = false }: { onBack: () => voi
       }}
     >
       <i className="ti ti-arrow-left" style={{ fontSize: 18, color: colour }} />
-      <span style={{ fontFamily: "var(--font-main)", fontSize: 13, color: colour }}>Back</span>
+      <span style={{ fontFamily: "var(--font-main)", fontSize: 13, color: colour }}>{t("common.back")}</span>
     </button>
   );
 }
