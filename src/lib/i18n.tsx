@@ -297,7 +297,36 @@ const en: Dict = {
 
   // Scoring placeholders (in item cards)
   "item.scoring": "Scoring…",
+
+  // Results screen (tabs + empty state)
+  "results.eyebrow": "Your results",
+  "results.tab.results": "Your results",
+  "results.tab.meaning": "What does it mean?",
+  "results.empty": "Complete your analysis to see results.",
+  "results.startAnalysis": "Start analysis",
+  "results.generating": "Generating…",
+
+
+
+
+  // Screen 09 — What does it mean
+  "s09.fullResult": "your full result",
+  "s09.or": "or",
+  "s09.kibbe.unclear": "Your photo was unclear — retake for a confident Kibbe reading.",
+  "s09.kibbe.cautious": "Your outfit or pose makes this harder to read, so we're keeping this result cautious.",
+  "s09.colour.unclear": "Your photo was unclear — retake for a confident colour reading.",
+  "s09.colour.borderlineNote": "Lighting may affect this result, so we're treating it as borderline.",
+  "s09.bestColours": "Your best colours",
+  "s09.sharedBetween": "Shared between {a} and {b}.",
+  "s09.whatThisMeans": "What this means",
+  "s09.lines": "Lines",
+  "s09.fabrics": "Fabrics",
+  "s09.avoid": "Avoid",
+  "s09.wearMore": "Wear more",
+  "s09.styleReferences": "Style references",
+  "s09.continue": "Continue →",
 };
+
 
 const pt: Dict = {
   "nav.wardrobe": "Guarda-roupa",
@@ -565,7 +594,31 @@ const pt: Dict = {
   "cat.Accessories": "Acessórios",
 
   "item.scoring": "Avaliando…",
+
+  "results.eyebrow": "Seus resultados",
+  "results.tab.results": "Seus resultados",
+  "results.tab.meaning": "O que isso significa?",
+  "results.empty": "Conclua sua análise para ver os resultados.",
+  "results.startAnalysis": "Iniciar análise",
+  "results.generating": "Gerando…",
+
+  "s09.fullResult": "seu resultado completo",
+  "s09.or": "ou",
+  "s09.kibbe.unclear": "Sua foto não ficou clara — refaça para uma leitura Kibbe confiável.",
+  "s09.kibbe.cautious": "Seu look ou pose dificulta a leitura, então mantemos esse resultado com cautela.",
+  "s09.colour.unclear": "Sua foto não ficou clara — refaça para uma leitura de cor confiável.",
+  "s09.colour.borderlineNote": "A iluminação pode afetar este resultado, então estamos tratando como limite.",
+  "s09.bestColours": "Suas melhores cores",
+  "s09.sharedBetween": "Compartilhadas entre {a} e {b}.",
+  "s09.whatThisMeans": "O que isso significa",
+  "s09.lines": "Linhas",
+  "s09.fabrics": "Tecidos",
+  "s09.avoid": "Evite",
+  "s09.wearMore": "Use mais",
+  "s09.styleReferences": "Referências de estilo",
+  "s09.continue": "Continuar →",
 };
+
 
 const DICTS: Record<Lang, Dict> = { en, "pt-BR": pt };
 

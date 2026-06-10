@@ -4299,9 +4299,11 @@ function Screen07({
 }
 
 function ConfBadge({ c }: { c: Confidence }) {
+  const t = useT();
   const map = { clear: "badge-clear", borderline: "badge-borderline", unclear: "badge-unclear" } as const;
-  return <span className={`badge ${map[c]}`}>{c}</span>;
+  return <span className={`badge ${map[c]}`}>{t(`conf.${c}`)}</span>;
 }
+
 
 const SEASON_PALETTES: Record<string, string[]> = {
   "Bright Spring": ["#FF6B6B", "#FF9F43", "#FFEAA7", "#00B894", "#0984E3", "#FD79A8"],
@@ -5036,6 +5038,8 @@ function Screen08({
 }
 
 function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { meaning: StyleMeaning; kibbe?: KibbeResult | null; colour?: ColourResult | null; onContinue: () => void; hideCta?: boolean }) {
+  const t = useT();
+
   const typeName = kibbe?.type || meaning.finalType || "";
   const primarySanitized = typeName ? sanitizeKibbeMatch(typeName) : "";
   const primaryKnown = primarySanitized ? (KIBBE_KNOWN[primarySanitized] ?? []).slice(0, 2) : [];
@@ -5057,10 +5061,11 @@ function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { mea
 
   const sil = meaning.silhouette || { lines: "", fabrics: "", avoid: "" };
   const silRows: Array<[string, string]> = ([
-    ["Lines", sil.lines],
-    ["Fabrics", sil.fabrics],
-    ["Avoid", sil.avoid],
+    [t("s09.lines"), sil.lines],
+    [t("s09.fabrics"), sil.fabrics],
+    [t("s09.avoid"), sil.avoid],
   ] as Array<[string, string]>).filter(([, v]) => !!v);
+
 
   // Read confidence directly from API state (single source of truth, same as Screen 08)
   const kibbeState: "clear" | "borderline" | "unclear" = (kibbe?.confidence as "clear" | "borderline" | "unclear") || "clear";
@@ -5099,8 +5104,9 @@ function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { mea
     <div className="screen" style={{ padding: 0, background: "#fff" }}>
       <div style={{ background: "#0D0D0D", color: "#F0F0EB", padding: 16 }}>
         <div style={{ fontFamily: "var(--font-mono)", fontSize: 8, textTransform: "uppercase", letterSpacing: "0.14em", color: "#C8E600", marginBottom: 12 }}>
-          your full result
+          {t("s09.fullResult")}
         </div>
+
         <div style={{ borderLeft: `3px solid ${kibbeBorderHex}`, paddingLeft: 10, marginBottom: 12 }}>
           <div style={{ fontFamily: "var(--font-mono)", fontSize: 8, textTransform: "uppercase", letterSpacing: "0.1em", color: kibbeLabelColor }}>
             KIBBE · {stateLabel(kibbeState)}
@@ -5111,20 +5117,21 @@ function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { mea
             ) : isKibbeBorderline ? (
               <>
                 <span>{kibbeSubtype}</span>
-                <span style={{ fontSize: 13, color: "#888", fontStyle: "normal" }}>or</span>
+                <span style={{ fontSize: 13, color: "#888", fontStyle: "normal" }}>{t("s09.or")}</span>
                 <span>{kibbeAltName}</span>
               </>
             ) : (
               <span>{kibbeSubtype}</span>
             )}
+
           </div>
           {kibbeState === "unclear" ? (
             <div style={{ marginTop: 6, fontSize: 11, color: "#888", lineHeight: 1.4 }}>
-              Your photo was unclear — retake for a confident Kibbe reading.
+              {t("s09.kibbe.unclear")}
             </div>
           ) : (kibbe?.photoQuality && kibbe.photoQuality.overall !== "good") ? (
             <div style={{ marginTop: 6, fontSize: 11, color: "#C8E600", lineHeight: 1.4 }}>
-              Your outfit or pose makes this harder to read, so we're keeping this result cautious.
+              {t("s09.kibbe.cautious")}
             </div>
           ) : null}
         </div>
@@ -5138,7 +5145,7 @@ function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { mea
             ) : isColourBorderlineHeader ? (
               <>
                 <span>{colourSubtype}</span>
-                <span style={{ fontSize: 13, color: "#888", fontStyle: "normal" }}>or</span>
+                <span style={{ fontSize: 13, color: "#888", fontStyle: "normal" }}>{t("s09.or")}</span>
                 <span>{colourAltName}</span>
               </>
             ) : (
@@ -5147,14 +5154,15 @@ function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { mea
           </div>
           {colourState === "unclear" ? (
             <div style={{ marginTop: 6, fontSize: 11, color: "#888", lineHeight: 1.4 }}>
-              Your photo was unclear — retake for a confident colour reading.
+              {t("s09.colour.unclear")}
             </div>
           ) : (colour?.photoQuality && colour.photoQuality.overall !== "good") ? (
             <div style={{ marginTop: 6, fontSize: 11, color: "#C8E600", lineHeight: 1.4 }}>
-              Lighting may affect this result, so we're treating it as borderline.
+              {t("s09.colour.borderlineNote")}
             </div>
           ) : null}
         </div>
+
       </div>
 
 
@@ -5167,18 +5175,19 @@ function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { mea
         if (!colours.length) return null;
 
         const subtitle = isColourBorderline
-          ? `Shared between ${colourSubtype} and ${colourAltName}.`
+          ? t("s09.sharedBetween").replace("{a}", colourSubtype).replace("{b}", colourAltName)
           : colourSubtype;
 
         const photoNote = colour?.photoQuality && colour.photoQuality.overall !== "good"
-          ? "Lighting may affect this result, so we're treating it as borderline."
+          ? t("s09.colour.borderlineNote")
           : null;
 
         return (
           <div style={{ padding: "20px 22px 18px", borderBottom: "0.5px solid #E8E8E2" }}>
             <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "#0D0D0D", textTransform: "uppercase", letterSpacing: "0.12em", fontWeight: 700 }}>
-              Your best colours
+              {t("s09.bestColours")}
             </div>
+
             <div style={{ marginTop: 4, fontFamily: "var(--font-main)", fontSize: 12, color: "#888" }}>
               {subtitle}
             </div>
@@ -5216,7 +5225,7 @@ function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { mea
 
       {whatThisMeans && (
         <div style={{ padding: "20px 22px 8px" }}>
-          <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#888", textTransform: "uppercase", letterSpacing: "0.1em" }}>What this means</div>
+          <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#888", textTransform: "uppercase", letterSpacing: "0.1em" }}>{t("s09.whatThisMeans")}</div>
           <div style={{ marginTop: 10, fontFamily: "var(--font-main)", fontSize: 13, color: "#0D0D0D", lineHeight: 1.5 }}>
             {whatThisMeans}
           </div>
@@ -5240,14 +5249,14 @@ function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { mea
       <div style={{ height: 1, background: "#E8E8E2", margin: "16px 22px" }} />
 
       <div style={{ padding: "0 22px" }}>
-        <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#3A5200", textTransform: "uppercase", letterSpacing: "0.1em" }}>Wear more</div>
+        <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#3A5200", textTransform: "uppercase", letterSpacing: "0.1em" }}>{t("s09.wearMore")}</div>
         <div style={{ marginTop: 8, display: "flex", flexWrap: "wrap", gap: 6 }}>
           {meaning.wearMore.slice(0, 3).map((w, i) => (
             <span key={i} style={{ background: "#F0F9D0", color: "#3A5200", fontFamily: "var(--font-main)", fontSize: 12, padding: "5px 10px", borderRadius: 999, lineHeight: 1.3 }}>{w}</span>
           ))}
         </div>
 
-        <div style={{ marginTop: 14, fontFamily: "var(--font-mono)", fontSize: 11, color: "#888", textTransform: "uppercase", letterSpacing: "0.1em" }}>Avoid</div>
+        <div style={{ marginTop: 14, fontFamily: "var(--font-mono)", fontSize: 11, color: "#888", textTransform: "uppercase", letterSpacing: "0.1em" }}>{t("s09.avoid")}</div>
         <div style={{ marginTop: 8, display: "flex", flexWrap: "wrap", gap: 6 }}>
           {meaning.avoid.slice(0, 2).map((w, i) => (
             <span key={i} style={{ background: "#F5F5F5", color: "#888", fontFamily: "var(--font-main)", fontSize: 12, padding: "5px 10px", borderRadius: 999, lineHeight: 1.3 }}>{w}</span>
@@ -5259,7 +5268,7 @@ function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { mea
         <>
           <div style={{ height: 1, background: "#E8E8E2", margin: "20px 22px 16px" }} />
           <div style={{ padding: "0 22px 16px" }}>
-            <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "#888", textTransform: "uppercase", letterSpacing: "0.12em", marginBottom: 14 }}>Style references</div>
+            <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "#888", textTransform: "uppercase", letterSpacing: "0.12em", marginBottom: 14 }}>{t("s09.styleReferences")}</div>
             <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
               {referenceGroups.map((group) => (
                 <div key={group.label}>
@@ -5278,7 +5287,7 @@ function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { mea
 
       {!hideCta && (
         <div style={{ padding: 20 }}>
-          <button className="btn btn-primary-light" onClick={onContinue}>Continue →</button>
+          <button className="btn btn-primary-light" onClick={onContinue}>{t("s09.continue")}</button>
         </div>
       )}
     </div>
@@ -5301,8 +5310,10 @@ function ScreenResults({
   meaningLoading: boolean;
   onStartAnalysis: () => void;
 }) {
+  const t = useT();
   const [tab, setTabState] = useState<"results" | "meaning">(lastResultsTab);
-  const setTab = (t: "results" | "meaning") => { lastResultsTab = t; setTabState(t); };
+  const setTab = (next: "results" | "meaning") => { lastResultsTab = next; setTabState(next); };
+
 
   if (!colour || !kibbe) {
     return (
@@ -5310,11 +5321,12 @@ function ScreenResults({
         <div>
           <i className="ti ti-sparkles" style={{ color: "#D0D0CA", fontSize: 32 }} />
           <div style={{ color: "#888", fontSize: 13, marginTop: 12, marginBottom: 20 }}>
-            Complete your analysis to see results.
+            {t("results.empty")}
           </div>
           <button className="btn btn-primary-dark" onClick={onStartAnalysis} style={{ maxWidth: 240, margin: "0 auto" }}>
-            Start analysis
+            {t("results.startAnalysis")}
           </button>
+
         </div>
       </div>
     );
@@ -5346,11 +5358,11 @@ function ScreenResults({
   return (
     <div style={{ background: "var(--color-cream)", minHeight: "100vh", paddingBottom: 84, display: "flex", flexDirection: "column" }}>
       <div style={{ padding: "20px 20px 0", background: "#fff" }}>
-        <div className="eyebrow" style={{ color: "var(--color-grey)" }}>Your results</div>
+        <div className="eyebrow" style={{ color: "var(--color-grey)" }}>{t("results.eyebrow")}</div>
       </div>
       <div style={{ display: "flex", background: "#fff", borderBottom: "1px solid #E8E8E2", marginTop: 12 }}>
-        {tabBtn("results", "Your results")}
-        {tabBtn("meaning", "What does it mean?")}
+        {tabBtn("results", t("results.tab.results"))}
+        {tabBtn("meaning", t("results.tab.meaning"))}
       </div>
       <div style={{ flex: 1, display: "flex", flexDirection: "column" }}>
         {tab === "results" ? (
@@ -5359,9 +5371,10 @@ function ScreenResults({
           <Screen09 meaning={meaning} kibbe={kibbe} colour={colour} onContinue={() => {}} hideCta />
         ) : (
           <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", color: "#888", fontSize: 13 }}>
-            Generating…
+            {t("results.generating")}
           </div>
         )}
+
       </div>
     </div>
   );
