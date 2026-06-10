@@ -14,13 +14,222 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      analysis_features: {
+        Row: {
+          colour: Json | null
+          created_at: string
+          id: string
+          kibbe: Json | null
+          meaning: Json | null
+          session_id: string
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          colour?: Json | null
+          created_at?: string
+          id?: string
+          kibbe?: Json | null
+          meaning?: Json | null
+          session_id: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          colour?: Json | null
+          created_at?: string
+          id?: string
+          kibbe?: Json | null
+          meaning?: Json | null
+          session_id?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      feedback: {
+        Row: {
+          created_at: string
+          id: string
+          kind: string | null
+          payload: Json | null
+          session_id: string
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          kind?: string | null
+          payload?: Json | null
+          session_id: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          kind?: string | null
+          payload?: Json | null
+          session_id?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      generated_outfits: {
+        Row: {
+          anchor_item_id: string | null
+          client_id: string | null
+          created_at: string
+          direction: string | null
+          hero_image_url: string | null
+          id: string
+          is_saved: boolean
+          outfit_data: Json | null
+          outfit_score: number | null
+          session_id: string
+          suggested_items: Json | null
+          updated_at: string
+          user_id: string | null
+          weather_category: string | null
+        }
+        Insert: {
+          anchor_item_id?: string | null
+          client_id?: string | null
+          created_at?: string
+          direction?: string | null
+          hero_image_url?: string | null
+          id?: string
+          is_saved?: boolean
+          outfit_data?: Json | null
+          outfit_score?: number | null
+          session_id: string
+          suggested_items?: Json | null
+          updated_at?: string
+          user_id?: string | null
+          weather_category?: string | null
+        }
+        Update: {
+          anchor_item_id?: string | null
+          client_id?: string | null
+          created_at?: string
+          direction?: string | null
+          hero_image_url?: string | null
+          id?: string
+          is_saved?: boolean
+          outfit_data?: Json | null
+          outfit_score?: number | null
+          session_id?: string
+          suggested_items?: Json | null
+          updated_at?: string
+          user_id?: string | null
+          weather_category?: string | null
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          data: Json | null
+          has_completed_onboarding: boolean | null
+          id: string
+          language: string | null
+          session_id: string
+          updated_at: string
+          user_gender: string | null
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          data?: Json | null
+          has_completed_onboarding?: boolean | null
+          id?: string
+          language?: string | null
+          session_id: string
+          updated_at?: string
+          user_gender?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          data?: Json | null
+          has_completed_onboarding?: boolean | null
+          id?: string
+          language?: string | null
+          session_id?: string
+          updated_at?: string
+          user_gender?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      shopping_list_items: {
+        Row: {
+          client_id: string | null
+          created_at: string
+          id: string
+          item: Json
+          session_id: string
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          client_id?: string | null
+          created_at?: string
+          id?: string
+          item: Json
+          session_id: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          client_id?: string | null
+          created_at?: string
+          id?: string
+          item?: Json
+          session_id?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      wardrobe_items: {
+        Row: {
+          client_id: string | null
+          created_at: string
+          id: string
+          item: Json
+          session_id: string
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          client_id?: string | null
+          created_at?: string
+          id?: string
+          item: Json
+          session_id: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          client_id?: string | null
+          created_at?: string
+          id?: string
+          item?: Json
+          session_id?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      claim_guest_data: { Args: { p_session_id: string }; Returns: undefined }
     }
     Enums: {
       [_ in never]: never
