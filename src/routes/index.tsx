@@ -6435,12 +6435,13 @@ function Screen12({ onFlatlay, onSingle, onPhotoOfSelf, onBack, wardrobeCount }:
 }
 
 function Screen13({ onPhoto, onBack }: { onPhoto: (img: { data: string; mime: string; url: string }) => void; onBack: () => void }) {
+  const t = useT();
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const tips = [
-    ["ti-sun", "Good light", "natural, no shadows"],
-    ["ti-layout-grid", "No overlapping", "each piece visible"],
-    ["ti-background", "Plain surface", "white floor or bed"],
-    ["ti-camera", "Shoot overhead", "directly above"],
+  const tips: [string, string, string][] = [
+    ["ti-sun", t("s13.tip.light"), t("s13.tip.light.sub")],
+    ["ti-layout-grid", t("s13.tip.overlap"), t("s13.tip.overlap.sub")],
+    ["ti-background", t("s13.tip.surface"), t("s13.tip.surface.sub")],
+    ["ti-camera", t("s13.tip.overhead"), t("s13.tip.overhead.sub")],
   ];
   const onPick = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
@@ -6455,9 +6456,9 @@ function Screen13({ onPhoto, onBack }: { onPhoto: (img: { data: string; mime: st
         style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: 6, background: "transparent", border: 0, padding: 0, marginBottom: 12, color: "#0D0D0D" }}
       >
         <i className="ti ti-arrow-left" style={{ fontSize: 18, color: "#0D0D0D" }} />
-        <span style={{ fontFamily: "var(--font-main)", fontSize: 13, color: "#0D0D0D" }}>Back</span>
+        <span style={{ fontFamily: "var(--font-main)", fontSize: 13, color: "#0D0D0D" }}>{t("common.back")}</span>
       </button>
-      <h1 className="h1">Before you shoot</h1>
+      <h1 className="h1">{t("s13.title")}</h1>
       <div style={{ marginTop: 18, display: "flex", flexDirection: "column", gap: 16 }}>
         {tips.map(([icon, label, sub]) => (
           <div key={icon} style={{ display: "flex", gap: 14, alignItems: "flex-start" }}>
@@ -6470,11 +6471,11 @@ function Screen13({ onPhoto, onBack }: { onPhoto: (img: { data: string; mime: st
         ))}
       </div>
       <div style={{ borderLeft: "3px solid var(--color-primary)", padding: "10px 14px", background: "#fafaf6", marginTop: 20, fontSize: 13 }}>
-        Max 8 items per photo for best detection.
+        {t("s13.maxItems")}
       </div>
       <div style={{ marginTop: "auto" }}>
         <input ref={inputRef} type="file" accept="image/*" style={{ display: "none" }} onChange={onPick} />
-        <button className="btn btn-primary-light" onClick={() => inputRef.current?.click()}>Take flat-lay photo</button>
+        <button className="btn btn-primary-light" onClick={() => inputRef.current?.click()}>{t("s13.cta")}</button>
       </div>
     </div>
   );
