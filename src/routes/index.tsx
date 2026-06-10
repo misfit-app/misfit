@@ -1035,6 +1035,20 @@ Step 18 — Borderline logic Return BORDERLINE when ANY of these is true: the to
 
 Step 19 — Validation layer Before finalizing, verify ALL of: all 12 seasons were scored; at least one Bright season was actively considered; at least one Deep season was actively considered; at least one Soft/muted season was actively considered; the top season passed the challenge step in Step 17. If any check fails, re-run scoring from Step 9.
 
+Step 19a — Depth vs chroma independence CRITICAL. Depth (light / medium / deep) and chroma (muted / moderate / clear) are INDEPENDENT dimensions. Score them separately. Never let depth contaminate chroma. Specifically you must NOT assume any of: dark = muted; deep colouring = Autumn; olive skin = Autumn; brown eyes = Autumn; dark hair = Autumn; medium-deep or deep skin = Autumn or muted. Dark hair, dark eyes, olive skin, and deep skin tones exist across ALL 12 seasons. If you catch yourself raising any Autumn or Soft season score because the features are dark, deep, olive, or brown — reverse that adjustment.
+
+Step 19b — Anti-Autumn bias rule Autumn must be EARNED, never defaulted to. Warmth alone is not Autumn — it could be Spring. Before raising any Autumn subtype (Soft Autumn, True/Warm Autumn, Deep Autumn) above 50, explicitly compare Spring vs Autumn. Spring signals: bright/reflective eyes, clear eye definition, luminous skin, fresh appearance, colour clarity, visual energy, ability to support vibrant colours. Autumn signals: blended features, earthy appearance, softened edges, lower chroma, muted/dusty colouring, ability to support dusty colours. If Spring signals are present, raise Spring subtypes (Bright Spring, True/Warm Spring, Light Spring) instead.
+
+Step 19c — Bright Spring protection Before assigning any Autumn subtype, explicitly ask: could this person successfully wear coral, bright peach, warm turquoise, grass green, and clear tomato red without appearing overwhelmed? If yes, significantly raise Bright Spring and True/Warm Spring, and do NOT default to Autumn.
+
+Step 19d — Bright Winter protection Before assigning any Summer or Autumn subtype, explicitly ask: could this person successfully wear black, optic white, cobalt blue, emerald, and magenta without appearing overwhelmed? If yes, significantly raise Bright Winter, True/Cool Winter, and Deep Winter.
+
+Step 19e — Deep skin tone safeguard For medium-deep and deep skin tones, do NOT use overall darkness as evidence of Autumn or mutedness. Evaluate skin luminosity, eye clarity, contrast, colour intensity, and chroma independently. A deep-skinned person can belong to any of the 12 seasons. Darkness alone must not influence chroma scoring.
+
+Step 19f — Olive skin safeguard Olive undertones are frequently misclassified. Olive does NOT equal Autumn and does NOT equal muted. Olive can appear in Bright Spring, Bright Winter, Deep Winter, Deep Autumn, and Soft Autumn. Determine season using chroma, contrast, and clarity — not olive colouring alone.
+
+Step 19g — Earn-the-Autumn / earn-the-Soft validation Before selecting Soft Autumn, True/Warm Autumn, or Soft Summer as the leader, the model must internally answer: "Why is this person NOT Bright Spring, Bright Winter, or Deep Winter?" with concrete evidence (not just "the features look dark" or "the features look warm"). If the answer is weak or amounts to depth/darkness alone, reduce the leading muted/Autumn score and re-rank.
+
 Step 20 — Sanity checks Before producing output, run these final checks:
 
 Check A: If the result is a warm season and the skin is medium-deep or deep — is there actual warm evidence (golden glow, olive tone, warm hair, warm eye flecks)? Or did you default to warm because the skin is dark? If the latter, re-examine for cool signals.
