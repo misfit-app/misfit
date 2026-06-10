@@ -776,6 +776,7 @@ function App() {
   const [outfitError, setOutfitError] = useState<string | null>(null);
   const [outfitDirection, setOutfitDirection] = useState<OutfitDirection>("Everyday");
   const [shoppingList, setShoppingList] = useState<ShoppingItem[]>([]);
+  const [savedOutfits, setSavedOutfits] = useState<Outfit[]>([]);
   const [anchorItemId, setAnchorItemId] = useState<string | null>(null);
   const [generatedDirections, setGeneratedDirections] = useState<OutfitDirection[]>([]);
   const previousSuggestionNamesRef = useRef<string[]>([]);
@@ -1889,7 +1890,7 @@ Return ONLY valid JSON:
       // Replace any previously generated outfits — we only show outfits for the current anchor + direction.
       setOutfits(parsed);
       setOutfitStatus("ready");
-      setGeneratedDirections([direction]);
+      setGeneratedDirections((prev) => (prev.includes(direction) ? prev : [...prev, direction]));
 
       parsed.forEach((outfit) => {
         if (outfit.boardPrompt) {
@@ -2167,6 +2168,7 @@ Return ONLY valid JSON:
           kibbe={kibbe}
           outfits={outfits}
           shoppingList={shoppingList}
+          savedOutfits={savedOutfits}
           anchorItemId={anchorItemId}
           status={outfitStatus}
           error={outfitError}
@@ -2177,7 +2179,6 @@ Return ONLY valid JSON:
             setAnchorItemId(id);
             setOutfits(null);
             setOutfitStatus("idle");
-            setGeneratedDirections([]);
             previousSuggestionNamesRef.current = [];
           }}
           onGenerate={(dir) => {
@@ -2189,10 +2190,18 @@ Return ONLY valid JSON:
             setOutfitDirection(dir);
             void runOutfitGeneration(dir);
           }}
+          onSaveOutfit={(outfitId) => {
+            const outfit = (outfits || []).find((o) => o.id === outfitId);
+            if (!outfit) return;
+            setSavedOutfits((prev) => (prev.find((o) => o.id === outfit.id) ? prev : [...prev, outfit]));
+          }}
+          onRemoveSavedOutfit={(id) => setSavedOutfits((prev) => prev.filter((o) => o.id !== id))}
           onAddToShoppingList={(outfitId, suggestionId) => {
             setShoppingList((prev) => {
+              if (prev.length >= 10) return prev;
               if (prev.find((it) => it.suggestionId === suggestionId)) return prev;
-              const outfit = (outfits || []).find((o) => o.id === outfitId);
+              const outfit = (outfits || []).find((o) => o.id === outfitId)
+                || savedOutfits.find((o) => o.id === outfitId);
               const sug = outfit?.suggestions.find((s) => s.id === suggestionId);
               if (!outfit || !sug) return prev;
               return [...prev, {
@@ -7390,12 +7399,14 @@ function DirectionChips({ value, onChange }: { value: OutfitDirection; onChange:
 }
 
 function OutfitCard({
-  outfit, wardrobe, addedSuggestionIds, onAddSuggestion,
+  outfit, wardrobe, addedSuggestionIds, onAddSuggestion, isSaved, onSaveOutfit,
 }: {
   outfit: Outfit;
   wardrobe: WardrobeItem[];
   addedSuggestionIds: Set<string>;
   onAddSuggestion: (outfitId: string, suggestionId: string) => void;
+  isSaved?: boolean;
+  onSaveOutfit?: (outfitId: string) => void;
 }) {
   const anchor = wardrobe.find((w) => w.id === outfit.anchorItemId);
   return (
@@ -7503,18 +7514,42 @@ function OutfitCard({
           })}
         </div>
       </div>
+      {onSaveOutfit && (
+        <div style={{ padding: "0 12px 12px" }}>
+          <button
+            type="button"
+            onClick={() => { if (!isSaved) onSaveOutfit(outfit.id); }}
+            disabled={isSaved}
+            style={{
+              width: "100%", padding: "12px 14px", cursor: isSaved ? "default" : "pointer",
+              background: isSaved ? "#0D0D0D" : "#C8E600", color: isSaved ? "#C8E600" : "#0D0D0D",
+              border: "1px solid #0D0D0D",
+              fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 11,
+              letterSpacing: "0.1em", textTransform: "uppercase",
+              display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8,
+            }}
+          >
+            <i className={isSaved ? "ti ti-check" : "ti ti-bookmark"} style={{ fontSize: 14 }} />
+            {isSaved ? "Saved" : "Save outfit"}
+          </button>
+        </div>
+      )}
     </div>
   );
 }
 
 function OutfitsSwipe({
   outfits, wardrobe, onShowMore, addedSuggestionIds, onAddSuggestion,
+  savedOutfitIds, onSaveOutfit, allDirectionsUsed,
 }: {
   outfits: Outfit[];
   wardrobe: WardrobeItem[];
   onShowMore: () => void;
   addedSuggestionIds: Set<string>;
   onAddSuggestion: (outfitId: string, suggestionId: string) => void;
+  savedOutfitIds: Set<string>;
+  onSaveOutfit: (outfitId: string) => void;
+  allDirectionsUsed: boolean;
 }) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const [index, setIndex] = useState(0);
@@ -7562,25 +7597,39 @@ function OutfitsSwipe({
       >
         {outfits.map((outfit) => (
           <div key={outfit.id} style={{ flex: "0 0 100%", scrollSnapAlign: "center", width: "100%" }}>
-            <OutfitCard outfit={outfit} wardrobe={wardrobe} addedSuggestionIds={addedSuggestionIds} onAddSuggestion={onAddSuggestion} />
+            <OutfitCard
+              outfit={outfit}
+              wardrobe={wardrobe}
+              addedSuggestionIds={addedSuggestionIds}
+              onAddSuggestion={onAddSuggestion}
+              isSaved={savedOutfitIds.has(outfit.id)}
+              onSaveOutfit={onSaveOutfit}
+            />
           </div>
         ))}
       </div>
-      <button
-        onClick={onShowMore}
-        style={{
-          background: "#C8E600", border: "1px solid #0D0D0D",
-          fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 11,
-          color: "#0D0D0D", letterSpacing: "0.08em", textTransform: "uppercase",
-          padding: "14px 20px", cursor: "pointer", display: "block",
-          width: "100%", textAlign: "center", marginTop: 14,
-        }}
-      >
-        SHOW ME SOMETHING ELSE
-      </button>
+      {allDirectionsUsed ? (
+        <div style={{ marginTop: 14, padding: "14px 16px", border: "1px solid #D8D8D2", background: "#FFFFFF", textAlign: "center", fontFamily: "var(--font-mono)", fontSize: 11, letterSpacing: "0.06em", color: "#0D0D0D" }}>
+          You've explored all four styling directions.
+        </div>
+      ) : (
+        <button
+          onClick={onShowMore}
+          style={{
+            background: "#C8E600", border: "1px solid #0D0D0D",
+            fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 11,
+            color: "#0D0D0D", letterSpacing: "0.08em", textTransform: "uppercase",
+            padding: "14px 20px", cursor: "pointer", display: "block",
+            width: "100%", textAlign: "center", marginTop: 14,
+          }}
+        >
+          SHOW ME SOMETHING ELSE
+        </button>
+      )}
     </div>
   );
 }
+
 
 function AnchorPicker({
   wardrobe, currentAnchorId, onPick, onClose,
@@ -7654,9 +7703,11 @@ function AnchorPicker({
 }
 
 function ScreenOutfits({
-  wardrobe, colour, kibbe, outfits, shoppingList, anchorItemId, status, error,
+  wardrobe, colour, kibbe, outfits, shoppingList, savedOutfits, anchorItemId, status, error,
   direction, onDirectionChange,
-  onGenerate, onRegenerate, onSelectAnchor, onAddToShoppingList, onRemoveFromShoppingList, onAddItems,
+  onGenerate, onRegenerate, onSelectAnchor,
+  onSaveOutfit, onRemoveSavedOutfit,
+  onAddToShoppingList, onRemoveFromShoppingList, onAddItems,
   generatedDirections,
 }: {
   wardrobe: WardrobeItem[];
@@ -7664,6 +7715,7 @@ function ScreenOutfits({
   kibbe: KibbeResult | null;
   outfits: Outfit[] | null;
   shoppingList: ShoppingItem[];
+  savedOutfits: Outfit[];
   anchorItemId: string | null;
   status: "idle" | "loading" | "ready" | "error";
   error: string | null;
@@ -7672,12 +7724,14 @@ function ScreenOutfits({
   onGenerate: (d: OutfitDirection) => void;
   onRegenerate: (d: OutfitDirection) => void;
   onSelectAnchor: (id: string) => void;
+  onSaveOutfit: (outfitId: string) => void;
+  onRemoveSavedOutfit: (outfitId: string) => void;
   onAddToShoppingList: (outfitId: string, suggestionId: string) => void;
   onRemoveFromShoppingList: (id: string) => void;
   onAddItems: () => void;
   generatedDirections: OutfitDirection[];
 }) {
-  const [tab, setTab] = useState<"generated" | "shopping">("generated");
+  const [tab, setTab] = useState<"generated" | "saved" | "shopping">("generated");
   const [toast, setToast] = useState<string | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerChoice, setPickerChoice] = useState<OutfitDirection>(direction);
@@ -7698,11 +7752,33 @@ function ScreenOutfits({
   const anchor = (anchorItemId && wardrobe.find((w) => w.id === anchorItemId)) || defaultAnchor || null;
 
   const addedSuggestionIds = useMemo(() => new Set(shoppingList.map((s) => s.suggestionId)), [shoppingList]);
+  const savedOutfitIds = useMemo(() => new Set(savedOutfits.map((o) => o.id)), [savedOutfits]);
+  const allDirectionsUsed = DIRECTIONS.every((d) => generatedDirections.includes(d));
+  const remainingDirections = DIRECTIONS.filter((d) => !generatedDirections.includes(d));
 
   const handleAddSuggestion = (outfitId: string, suggestionId: string) => {
+    if (addedSuggestionIds.has(suggestionId)) return;
+    if (shoppingList.length >= 10) {
+      setToast("Your shopping list is full for this beta.");
+      return;
+    }
     onAddToShoppingList(outfitId, suggestionId);
     setToast("Added to shopping list");
   };
+
+  const handleSaveOutfit = (outfitId: string) => {
+    if (savedOutfitIds.has(outfitId)) return;
+    onSaveOutfit(outfitId);
+    setToast("Outfit saved");
+  };
+
+  // Open the "show me something else" picker — default-select the first unused direction.
+  const openMorePicker = () => {
+    const first = remainingDirections[0] ?? direction;
+    setPickerChoice(first);
+    setPickerOpen(true);
+  };
+
 
   // STATE 1 — no wardrobe items
   if (wardrobe.length === 0) {
@@ -7735,8 +7811,12 @@ function ScreenOutfits({
 
   const SubTabs = (
     <div style={{ display: "flex", gap: 0, marginTop: 14, marginBottom: 16, borderBottom: "1px solid #D8D8D2" }}>
-      {(["generated", "shopping"] as const).map((t) => {
+      {(["generated", "saved", "shopping"] as const).map((t) => {
         const active = tab === t;
+        const label =
+          t === "generated" ? "Generated" :
+          t === "saved" ? `Saved${savedOutfits.length ? ` (${savedOutfits.length})` : ""}` :
+          `Shopping list${shoppingList.length ? ` (${shoppingList.length})` : ""}`;
         return (
           <button
             key={t}
@@ -7744,14 +7824,14 @@ function ScreenOutfits({
             style={{
               background: "transparent", border: 0,
               fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 12,
-              letterSpacing: "0.1em", textTransform: "uppercase",
-              padding: "10px 16px", marginRight: 4, cursor: "pointer",
+              letterSpacing: "0.08em", textTransform: "uppercase",
+              padding: "10px 12px", marginRight: 2, cursor: "pointer",
               color: active ? "#0D0D0D" : "#888",
               borderBottom: active ? "2px solid #0D0D0D" : "2px solid transparent",
               marginBottom: -1,
             }}
           >
-            {t === "generated" ? "Generated" : `Shopping list${shoppingList.length ? ` (${shoppingList.length})` : ""}`}
+            {label}
           </button>
         );
       })}
@@ -7789,6 +7869,56 @@ function ScreenOutfits({
       </button>
     </div>
   ) : null;
+
+  // SAVED OUTFITS tab
+  if (tab === "saved") {
+    return (
+      <div className="screen has-nav" style={{ background: "#F0F0EB" }}>
+        <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, letterSpacing: "0.1em", textTransform: "uppercase", color: "#0D0D0D" }}>My outfits</div>
+        {SubTabs}
+        {savedOutfits.length === 0 ? (
+          <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", padding: "40px 20px" }}>
+            <h2 style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 22, margin: "0 0 10px", color: "#0D0D0D" }}>No saved outfits yet.</h2>
+            <p style={{ fontFamily: '"Space Mono", monospace', fontSize: 12, lineHeight: 1.55, color: "#444", maxWidth: 280 }}>
+              Save a look when one feels like you.
+            </p>
+          </div>
+        ) : (
+          <div style={{ display: "flex", flexDirection: "column", gap: 14, paddingBottom: 20 }}>
+            {savedOutfits.map((o) => (
+              <div key={o.id} style={{ position: "relative" }}>
+                <OutfitCard
+                  outfit={o}
+                  wardrobe={wardrobe}
+                  addedSuggestionIds={addedSuggestionIds}
+                  onAddSuggestion={handleAddSuggestion}
+                />
+                <button
+                  type="button"
+                  onClick={() => onRemoveSavedOutfit(o.id)}
+                  aria-label="Remove saved outfit"
+                  style={{
+                    position: "absolute", top: 8, right: 8,
+                    width: 30, height: 30, borderRadius: "50%",
+                    background: "#FFFFFF", border: "1px solid #0D0D0D",
+                    display: "flex", alignItems: "center", justifyContent: "center",
+                    cursor: "pointer", color: "#0D0D0D", boxShadow: "0 1px 4px rgba(0,0,0,0.12)",
+                  }}
+                >
+                  <i className="ti ti-x" style={{ fontSize: 14 }} />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+        {toast && (
+          <div role="status" style={{ position: "fixed", left: "50%", bottom: 100, transform: "translateX(-50%)", background: "#0D0D0D", color: "#C8E600", fontFamily: "var(--font-mono)", fontSize: 11, padding: "10px 14px", letterSpacing: "0.06em", zIndex: 50 }}>
+            ✓ {toast}
+          </div>
+        )}
+      </div>
+    );
+  }
 
   // SHOPPING LIST tab
   if (tab === "shopping") {
@@ -7873,9 +8003,12 @@ function ScreenOutfits({
         <OutfitsSwipe
           outfits={outfits}
           wardrobe={wardrobe}
-          onShowMore={() => { setPickerChoice(direction); setPickerOpen(true); }}
+          onShowMore={openMorePicker}
           addedSuggestionIds={addedSuggestionIds}
           onAddSuggestion={handleAddSuggestion}
+          savedOutfitIds={savedOutfitIds}
+          onSaveOutfit={handleSaveOutfit}
+          allDirectionsUsed={allDirectionsUsed}
         />
         {toast && (
           <div role="status" style={{ position: "fixed", left: "50%", bottom: 100, transform: "translateX(-50%)", background: "#0D0D0D", color: "#C8E600", fontFamily: "var(--font-mono)", fontSize: 11, padding: "10px 14px", letterSpacing: "0.06em", zIndex: 50 }}>
@@ -7898,21 +8031,25 @@ function ScreenOutfits({
               <h2 style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 18, color: "#0D0D0D", margin: "0 0 10px" }}>What's the mood?</h2>
               <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 12 }}>
                 {DIRECTIONS.map((d) => {
-                  const active = d === pickerChoice;
+                  const used = generatedDirections.includes(d);
+                  const active = d === pickerChoice && !used;
                   return (
                     <button
                       key={d}
-                      onClick={() => setPickerChoice(d)}
+                      onClick={() => { if (!used) setPickerChoice(d); }}
+                      disabled={used}
                       style={{
                         background: active ? "#0D0D0D" : "#FFFFFF",
-                        color: active ? "#C8E600" : "#0D0D0D",
+                        color: used ? "#999" : active ? "#C8E600" : "#0D0D0D",
                         border: active ? "1px solid #0D0D0D" : "1px solid #D8D8D2",
-                        padding: "10px 14px", textAlign: "left", cursor: "pointer",
+                        padding: "10px 14px", textAlign: "left",
+                        cursor: used ? "not-allowed" : "pointer",
+                        opacity: used ? 0.7 : 1,
                         fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 13,
                         letterSpacing: "0.04em", display: "flex", alignItems: "center", justifyContent: "space-between",
                       }}
                     >
-                      <span>{d}</span>
+                      <span>{used ? `✓ ${d}` : d}</span>
                       {active && <i className="ti ti-check" style={{ fontSize: 15, color: "#C8E600" }} />}
                     </button>
                   );
@@ -7928,11 +8065,15 @@ function ScreenOutfits({
                   }}
                 >Cancel</button>
                 <button
-                  onClick={() => { setPickerOpen(false); onRegenerate(pickerChoice); }}
+                  onClick={() => { if (!generatedDirections.includes(pickerChoice)) { setPickerOpen(false); onRegenerate(pickerChoice); } }}
+                  disabled={generatedDirections.includes(pickerChoice)}
                   style={{
-                    flex: 2, background: "#C8E600", color: "#0D0D0D", border: 0,
+                    flex: 2,
+                    background: generatedDirections.includes(pickerChoice) ? "#D8D8D2" : "#C8E600",
+                    color: "#0D0D0D", border: 0,
                     fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 12,
-                    letterSpacing: "0.1em", textTransform: "uppercase", padding: "14px 16px", cursor: "pointer",
+                    letterSpacing: "0.1em", textTransform: "uppercase", padding: "14px 16px",
+                    cursor: generatedDirections.includes(pickerChoice) ? "not-allowed" : "pointer",
                     display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8,
                   }}
                 >Generate →</button>
@@ -7976,27 +8117,37 @@ function ScreenOutfits({
 
           <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 12 }}>
             {DIRECTIONS.map((d) => {
-              const active = d === direction;
+              const used = generatedDirections.includes(d);
+              const active = d === direction && !used;
               return (
                 <button
                   key={d}
-                  onClick={() => onDirectionChange(d)}
+                  onClick={() => { if (!used) onDirectionChange(d); }}
+                  disabled={used}
                   style={{
                     background: active ? "#0D0D0D" : "#FFFFFF",
-                    color: active ? "#C8E600" : "#0D0D0D",
+                    color: used ? "#999" : active ? "#C8E600" : "#0D0D0D",
                     border: active ? "1px solid #0D0D0D" : "1px solid #D8D8D2",
-                    padding: "10px 14px", textAlign: "left", cursor: "pointer",
+                    padding: "10px 14px", textAlign: "left",
+                    cursor: used ? "not-allowed" : "pointer",
+                    opacity: used ? 0.7 : 1,
                     fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 13,
                     letterSpacing: "0.04em", display: "flex", alignItems: "center", justifyContent: "space-between",
                     minHeight: 44,
                   }}
                 >
-                  <span>{d}</span>
+                  <span>{used ? `✓ ${d}` : d}</span>
                   {active && <i className="ti ti-check" style={{ fontSize: 15, color: "#C8E600" }} />}
                 </button>
               );
             })}
           </div>
+
+          {allDirectionsUsed && (
+            <div style={{ marginBottom: 12, padding: "12px 14px", border: "1px solid #D8D8D2", background: "#FFFFFF", textAlign: "center", fontFamily: "var(--font-mono)", fontSize: 11, letterSpacing: "0.06em", color: "#0D0D0D" }}>
+              You've explored all four styling directions.
+            </div>
+          )}
 
           {error && (
             <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#B42318", marginBottom: 10 }}>
@@ -8018,18 +8169,24 @@ function ScreenOutfits({
             </div>
           )}
 
-          <button
-            onClick={() => onGenerate(direction)}
-            style={{
-              width: "100%", background: "#C8E600", color: "#0D0D0D", border: 0,
-              fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 12,
-              letterSpacing: "0.1em", textTransform: "uppercase",
-              padding: "14px 18px", cursor: "pointer",
-              display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8,
-            }}
-          >
-            Generate outfits <span>→</span>
-          </button>
+          {!allDirectionsUsed && (
+            <button
+              onClick={() => { if (!generatedDirections.includes(direction)) onGenerate(direction); }}
+              disabled={generatedDirections.includes(direction)}
+              style={{
+                width: "100%",
+                background: generatedDirections.includes(direction) ? "#D8D8D2" : "#C8E600",
+                color: "#0D0D0D", border: 0,
+                fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 12,
+                letterSpacing: "0.1em", textTransform: "uppercase",
+                padding: "14px 18px",
+                cursor: generatedDirections.includes(direction) ? "not-allowed" : "pointer",
+                display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8,
+              }}
+            >
+              Generate outfits <span>→</span>
+            </button>
+          )}
         </div>
       </div>
       {anchorPickerOpen && (
