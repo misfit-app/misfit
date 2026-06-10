@@ -37,9 +37,9 @@ export function savePersistedProfile(patch: {
       .is("user_id", null)
       .maybeSingle();
     if (existing?.id) {
-      await supabase.from("profiles").update(patch).eq("id", existing.id);
+      await supabase.from("profiles").update(patch as any).eq("id", existing.id);
     } else {
-      await supabase.from("profiles").insert({ session_id, ...patch });
+      await supabase.from("profiles").insert({ session_id, ...patch } as any);
     }
   });
 }
@@ -59,9 +59,9 @@ export function savePersistedAnalysis(patch: {
       .is("user_id", null)
       .maybeSingle();
     if (existing?.id) {
-      await supabase.from("analysis_features").update(patch).eq("id", existing.id);
+      await supabase.from("analysis_features").update(patch as any).eq("id", existing.id);
     } else {
-      await supabase.from("analysis_features").insert({ session_id, ...patch });
+      await supabase.from("analysis_features").insert({ session_id, ...patch } as any);
     }
   });
 }
@@ -78,11 +78,11 @@ export function savePersistedWardrobeItem(item: { id: string; [k: string]: unkno
       .is("user_id", null)
       .maybeSingle();
     if (existing?.id) {
-      await supabase.from("wardrobe_items").update({ item }).eq("id", existing.id);
+      await supabase.from("wardrobe_items").update({ item } as any).eq("id", existing.id);
     } else {
       await supabase
         .from("wardrobe_items")
-        .insert({ session_id, client_id: item.id, item });
+        .insert({ session_id, client_id: item.id, item } as any);
     }
   });
 }
@@ -132,9 +132,9 @@ export function savePersistedOutfit(outfit: {
       .is("user_id", null)
       .maybeSingle();
     if (existing?.id) {
-      await supabase.from("generated_outfits").update(row).eq("id", existing.id);
+      await supabase.from("generated_outfits").update(row as any).eq("id", existing.id);
     } else {
-      await supabase.from("generated_outfits").insert(row);
+      await supabase.from("generated_outfits").insert(row as any);
     }
   });
 }
@@ -162,11 +162,11 @@ export function savePersistedShoppingItem(item: { id: string; [k: string]: unkno
       .is("user_id", null)
       .maybeSingle();
     if (existing?.id) {
-      await supabase.from("shopping_list_items").update({ item }).eq("id", existing.id);
+      await supabase.from("shopping_list_items").update({ item } as any).eq("id", existing.id);
     } else {
       await supabase
         .from("shopping_list_items")
-        .insert({ session_id, client_id: item.id, item });
+        .insert({ session_id, client_id: item.id, item } as any);
     }
   });
 }
@@ -186,7 +186,7 @@ export function deletePersistedShoppingItem(clientId: string) {
 export function savePersistedFeedback(kind: string, payload: unknown) {
   void safe(async () => {
     const { session_id } = ctx();
-    await supabase.from("feedback").insert({ session_id, kind, payload });
+    await supabase.from("feedback").insert({ session_id, kind, payload } as any);
   });
 }
 
