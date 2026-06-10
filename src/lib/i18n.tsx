@@ -41,6 +41,10 @@ const en: Dict = {
   "common.loading": "Loading…",
   "common.analysing": "Analysing…",
 
+  // splash
+  "splash.getStarted": "Get started",
+  "splash.haveAccount": "I already have an account",
+
   // outfits
   "outfits.generated": "Generated",
   "outfits.saved": "Saved",
@@ -100,6 +104,9 @@ const pt: Dict = {
   "common.retry": "Tentar de novo",
   "common.loading": "Carregando…",
   "common.analysing": "Analisando…",
+
+  "splash.getStarted": "Começar",
+  "splash.haveAccount": "Já tenho uma conta",
 
   "outfits.generated": "Gerados",
   "outfits.saved": "Salvos",
