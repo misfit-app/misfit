@@ -5249,7 +5249,7 @@ function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { mea
       <div style={{ height: 1, background: "#E8E8E2", margin: "16px 22px" }} />
 
       <div style={{ padding: "0 22px" }}>
-        <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#3A5200", textTransform: "uppercase", letterSpacing: "0.1em" }}>Wear more</div>
+        <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#3A5200", textTransform: "uppercase", letterSpacing: "0.1em" }}>{t("s09.wearMore")}</div>
         <div style={{ marginTop: 8, display: "flex", flexWrap: "wrap", gap: 6 }}>
           {meaning.wearMore.slice(0, 3).map((w, i) => (
             <span key={i} style={{ background: "#F0F9D0", color: "#3A5200", fontFamily: "var(--font-main)", fontSize: 12, padding: "5px 10px", borderRadius: 999, lineHeight: 1.3 }}>{w}</span>
