@@ -123,6 +123,9 @@ const en: Dict = {
   "results.kibbeFamily": "Kibbe family",
   "results.colourSeason": "Colour season",
 
+  // connectors
+  "connector.or": "or",
+
   // confidence
   "conf.clear": "clear",
   "conf.borderline": "borderline",
@@ -623,6 +626,8 @@ const pt: Dict = {
   "results.whatDoesItMean": "O que isso significa?",
   "results.kibbeFamily": "Família Kibbe",
   "results.colourSeason": "Estação cromática",
+
+  "connector.or": "ou",
 
   "conf.clear": "Definido",
   "conf.borderline": "Limite",

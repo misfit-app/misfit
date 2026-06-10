@@ -4799,18 +4799,19 @@ function Screen08({
   const rawDescriptor = meaning?.narrative || meaning?.headline || "";
   const descriptor = rawDescriptor.split(".")[0].trim().slice(0, 80);
 
+  const orConnector = t("connector.or", "or");
   const kibbeDetailValue =
     kibbe.confidence === "unclear"
-      ? "Unclear"
+      ? t("s08.unclear", "Unclear")
       : kibbe.confidence === "borderline" && kibbe.alternateType
-        ? `${getKibbeFamily(kibbe.type)} or ${getKibbeFamily(kibbe.alternateType)}`
+        ? `${getKibbeFamily(kibbe.type)} ${orConnector} ${getKibbeFamily(kibbe.alternateType)}`
         : getKibbeFamily(kibbe.type);
 
   const colourDetailValue =
     colour.confidence === "unclear"
-      ? "Unclear"
+      ? t("s08.unclear", "Unclear")
       : colour.confidence === "borderline" && (alternateSeason || colour.alternateSeason)
-        ? `${primarySeason || colour.season} or ${alternateSeason || colour.alternateSeason}`
+        ? `${primarySeason || colour.season} ${orConnector} ${alternateSeason || colour.alternateSeason}`
         : primarySeason || colour.season;
 
   const paletteDots = paletteForSeason(
@@ -4939,7 +4940,7 @@ function Screen08({
                 marginBottom: 3,
               }}
             >
-              Kibbe family
+              {t("s08.kibbeFamily")}
             </div>
             <div
               style={{
@@ -4953,7 +4954,7 @@ function Screen08({
             </div>
             {kibbe.confidence === "borderline" && (
               <div style={{ fontSize: 9, color: "#bbb", marginTop: 2 }}>
-                borderline
+                {t("s08.borderline")}
               </div>
             )}
           </div>
@@ -4978,7 +4979,7 @@ function Screen08({
                 marginBottom: 3,
               }}
             >
-              Colour season
+              {t("s08.colourSeason")}
             </div>
             <div
               style={{
@@ -4992,7 +4993,7 @@ function Screen08({
             </div>
             {colour.confidence === "borderline" && (
               <div style={{ fontSize: 9, color: "#bbb", marginTop: 2 }}>
-                borderline
+                {t("s08.borderline")}
               </div>
             )}
           </div>
