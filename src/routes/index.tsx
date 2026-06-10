@@ -885,6 +885,7 @@ function App() {
 
   // PWA install prompt — fires once after the user's first outfit generation.
   const [showInstallPrompt, setShowInstallPrompt] = useState(false);
+  const installManualOpenRef = useRef(false);
   const installAutoTriggeredRef = useRef(false);
   useEffect(() => {
     if (installAutoTriggeredRef.current) return;
