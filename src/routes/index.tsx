@@ -7060,11 +7060,11 @@ function Screen14({
 
   // Detect phase — loading
   const steps: LoadingStep[] = [
-    { label: "Detecting items in photo", status: "active" },
-    { label: "Cropping each item", status: "pending" },
+    { label: tS14("load.detect.step1"), status: "active" },
+    { label: tS14("load.detect.step2"), status: "pending" },
   ];
   return (
-    <LoadingScreen eyebrow="DETECTING ITEMS" title="Detecting items in your photo" steps={steps} onBack={onBack} />
+    <LoadingScreen eyebrow={tS14("load.detect.eyebrow")} title={tS14("load.detect.title")} steps={steps} onBack={onBack} />
   );
 }
 
