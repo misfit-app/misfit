@@ -7214,6 +7214,7 @@ function BottomNav({
 
 // ──────────────────────────────────────────────────────────────────────────
 function EmailCaptureSheet({ onClose }: { onClose: () => void }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [submitted, setSubmitted] = useState(false);
