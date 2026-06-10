@@ -5175,18 +5175,19 @@ function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { mea
         if (!colours.length) return null;
 
         const subtitle = isColourBorderline
-          ? `Shared between ${colourSubtype} and ${colourAltName}.`
+          ? t("s09.sharedBetween").replace("{a}", colourSubtype).replace("{b}", colourAltName)
           : colourSubtype;
 
         const photoNote = colour?.photoQuality && colour.photoQuality.overall !== "good"
-          ? "Lighting may affect this result, so we're treating it as borderline."
+          ? t("s09.colour.borderlineNote")
           : null;
 
         return (
           <div style={{ padding: "20px 22px 18px", borderBottom: "0.5px solid #E8E8E2" }}>
             <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "#0D0D0D", textTransform: "uppercase", letterSpacing: "0.12em", fontWeight: 700 }}>
-              Your best colours
+              {t("s09.bestColours")}
             </div>
+
             <div style={{ marginTop: 4, fontFamily: "var(--font-main)", fontSize: 12, color: "#888" }}>
               {subtitle}
             </div>
