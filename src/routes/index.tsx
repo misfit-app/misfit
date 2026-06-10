@@ -2995,7 +2995,7 @@ function BlockUpload(props: {
               whiteSpace: "nowrap",
             }}
           >
-            I know it
+            {t("s04.iKnowIt")}
           </button>
         </div>
       </div>
