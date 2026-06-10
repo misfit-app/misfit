@@ -8022,8 +8022,8 @@ function ScreenOutfits({
                 boxShadow: "0 -10px 30px rgba(0,0,0,0.18)",
               }}
             >
-              <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: "#666", marginBottom: 4 }}>Choose a direction</div>
-              <h2 style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 18, color: "#0D0D0D", margin: "0 0 10px" }}>What's the mood?</h2>
+              <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: "#666", marginBottom: 4 }}>{tr("outfits.picker.eyebrow")}</div>
+              <h2 style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 18, color: "#0D0D0D", margin: "0 0 10px" }}>{tr("outfits.picker.title")}</h2>
               <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 12 }}>
                 {DIRECTIONS.map((d) => {
                   const used = generatedDirections.includes(d);
