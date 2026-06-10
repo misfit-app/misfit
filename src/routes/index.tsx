@@ -6083,7 +6083,7 @@ function ItemCard({ item, onRemove, userKibbeType, onCategoryChange, onRefresh, 
         {showRefresh && (
           <button
             onClick={(e) => { e.stopPropagation(); setImgFailed(false); onRefresh!(); }}
-            aria-label="Regenerate image"
+            aria-label={t("item.aria.regen")}
             disabled={item.rendering}
             style={{
               position: "absolute",
