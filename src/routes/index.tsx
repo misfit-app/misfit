@@ -5156,7 +5156,7 @@ function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { mea
         </div>
         <div style={{ borderLeft: `3px solid ${colourBorderHex}`, paddingLeft: 10 }}>
           <div style={{ fontFamily: "var(--font-mono)", fontSize: 8, textTransform: "uppercase", letterSpacing: "0.1em", color: colourLabelColor }}>
-            COLOUR · {stateLabel(colourState)}
+            {t("s09.colourLabel")} · {stateLabel(colourState)}
           </div>
           <div className="serif-italic" style={{ fontSize: 18, lineHeight: 1.2, color: "#F0F0EB", marginTop: 4, display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: 6 }}>
             {colourState === "unclear" ? (
