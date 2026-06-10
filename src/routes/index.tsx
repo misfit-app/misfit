@@ -4187,7 +4187,7 @@ function KibbeReadingRow({
         <DressForm variant={current.variant} state="confirmed" height={50} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#888", textTransform: "uppercase", letterSpacing: "0.08em" }}>{tr(labelKey, KIBBE_LABEL[featureKey])}</div>
-          <div style={{ fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 13, color: "#0D0D0D", marginTop: 2 }}>{current.name}</div>
+          <div style={{ fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 13, color: "#0D0D0D", marginTop: 2 }}>{translateAnalysisPhrase(current.name)}</div>
           <div style={{ fontFamily: "var(--font-main)", fontStyle: "italic", fontSize: 11, color: "#aaa", marginTop: 2, lineHeight: 1.3 }}>{current.celebs}</div>
         </div>
         <div style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: 8, flexShrink: 0 }}>
