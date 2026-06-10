@@ -3931,10 +3931,10 @@ function Screen06bDraping({
           ))}
         </div>
         <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#444", textAlign: "center" }}>
-          {fans.length > 1 ? `← swipe to compare ${fans.length} options →` : "Tap to confirm"}
+          {fans.length > 1 ? tr("s06b.swipeCompare").replace("{n}", String(fans.length)) : tr("s06b.tapConfirm")}
         </div>
         <div style={{ background: "#111", borderLeft: "2px solid #C8E600", padding: "5px 8px", fontSize: 11, color: "#888", lineHeight: 1.5 }}>
-          <span style={{ color: "#C8E600", fontWeight: 700 }}>AI checking</span> simultaneously — analysing all options against your photo
+          <span style={{ color: "#C8E600", fontWeight: 700 }}>{tr("s06b.aiChecking")}</span> {tr("s06b.aiCheckingBody")}
         </div>
         <button
           className="btn"
@@ -3953,7 +3953,7 @@ function Screen06bDraping({
             textTransform: "uppercase",
           }}
         >
-          {drapingChoice ? `This one — ${drapingChoice} ✓` : "Swipe to compare, then choose"}
+          {drapingChoice ? tr("s06b.thisOne").replace("{season}", drapingChoice) : tr("s06b.swipeThenChoose")}
         </button>
       </div>
     </div>
