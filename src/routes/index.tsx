@@ -7355,6 +7355,22 @@ function Screen17({
 
       <button
         type="button"
+        onClick={onShowSaveProgress}
+        style={{
+          background: "#fff", padding: 14, marginTop: 12,
+          display: "flex", alignItems: "center", justifyContent: "space-between",
+          gap: 12, border: 0, width: "100%", textAlign: "left", cursor: "pointer",
+        }}
+      >
+        <div>
+          <div style={{ fontWeight: 700, fontSize: 14 }}>{t("profile.saveProgress")}</div>
+          <div style={{ fontSize: 12, color: "#666", marginTop: 4 }}>{t("profile.saveProgressDesc")}</div>
+        </div>
+        <i className="ti ti-cloud-upload" style={{ fontSize: 22, color: "#111" }} />
+      </button>
+
+      <button
+        type="button"
         onClick={onShowInstall}
         style={{
           background: "#fff", padding: 14, marginTop: 12,
