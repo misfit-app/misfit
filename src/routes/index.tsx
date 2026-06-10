@@ -29,6 +29,16 @@ type ColourResult = {
   depth?: string | null;
   chroma?: string | null;
   seasonScores?: Record<string, number>;
+  metrics?: {
+    temperature?: string;
+    depth?: string;
+    chroma?: string;
+    contrast?: string;
+    clarity?: string;
+    luminosity?: string;
+    winterStrength?: string;
+    springEnergy?: string;
+  };
   features: {
     skinUndertone: string;
     skinUndertoneOptions?: string[];
