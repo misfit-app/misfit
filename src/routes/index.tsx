@@ -1118,15 +1118,28 @@ function App() {
     });
   }, [appLang, userGender, hasCompletedOnboarding]);
 
-  // ── Auth listener: claim guest data when user signs in ─────────────────
+  // ── Auth listener: on sign-in, claim guest rows, re-hydrate, navigate ──
+  const signedInHandledRef = useRef(false);
   useEffect(() => {
     const { data: sub } = supabase.auth.onAuthStateChange((event) => {
-      if (event === "SIGNED_IN") {
-        void claimGuestDataNow();
-      }
+      if (event !== "SIGNED_IN") return;
+      if (signedInHandledRef.current) return;
+      signedInHandledRef.current = true;
+      // Defer awaits out of the callback to avoid Supabase auth deadlock.
+      setTimeout(async () => {
+        try {
+          await claimGuestDataNow();
+          const snap = await hydrateFromCloud();
+          applySnapshot(snap, { forceNavigate: true });
+        } catch (err) {
+          console.warn("[auth] post-signin hydrate failed:", err);
+        }
+      }, 0);
     });
     return () => sub.subscription.unsubscribe();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
 
 
 
