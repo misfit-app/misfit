@@ -3021,7 +3021,7 @@ function BlockUpload(props: {
                 ) : props.photoSub ? (
                   <div style={{ color: "#888", fontSize: 12 }}>{props.photoSub}</div>
                 ) : null}
-                <span className="upload-tap-pill">Tap to select photo</span>
+                <span className="upload-tap-pill">{t("s04.tapToSelect")}</span>
               </>
 
             )}
