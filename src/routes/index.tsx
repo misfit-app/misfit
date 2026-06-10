@@ -994,6 +994,120 @@ function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [screen, colour, kibbe, selfie]);
 
+  // ── Cloud persistence: hydrate on mount ────────────────────────────────
+  useEffect(() => {
+    if (hydratedRef.current) return;
+    hydratedRef.current = true;
+    void hydrateFromCloud().then((snap) => {
+      if (!snap) return;
+      // Only hydrate when local state is empty (local is source of truth).
+      if (snap.analysis && !colour && !kibbe) {
+        if (snap.analysis.colour) setColour(snap.analysis.colour as ColourResult);
+        if (snap.analysis.kibbe) setKibbe(snap.analysis.kibbe as KibbeResult);
+        if (snap.analysis.meaning) setMeaning(snap.analysis.meaning as StyleMeaning);
+      }
+      if (snap.wardrobe.length && wardrobe.length === 0) {
+        setWardrobe(snap.wardrobe as unknown as WardrobeItem[]);
+      }
+      if (snap.outfits.length && (outfits === null || outfits.length === 0)) {
+        const saved = snap.outfits.filter((o) => o.isSaved) as unknown as Outfit[];
+        if (saved.length) setSavedOutfits(saved);
+      }
+      if (snap.shopping.length && shoppingList.length === 0) {
+        setShoppingList(snap.shopping as unknown as ShoppingItem[]);
+      }
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // ── Mirror state → cloud (fire-and-forget) ─────────────────────────────
+  useEffect(() => {
+    if (!colour && !kibbe && !meaning) return;
+    savePersistedAnalysis({ colour, kibbe, meaning });
+  }, [colour, kibbe, meaning]);
+
+  useEffect(() => {
+    const snap = savedSnapshotRef.current;
+    for (const item of wardrobe) {
+      const key = `w:${item.id}`;
+      const json = JSON.stringify(item);
+      if (snap.get(key) !== json) {
+        snap.set(key, json);
+        savePersistedWardrobeItem(item as unknown as { id: string });
+      }
+    }
+  }, [wardrobe]);
+
+  useEffect(() => {
+    if (!outfits) return;
+    for (const o of outfits) {
+      const key = `o:${o.id}`;
+      const json = JSON.stringify(o);
+      if (savedSnapshotRef.current.get(key) !== json) {
+        savedSnapshotRef.current.set(key, json);
+        savePersistedOutfit({ ...(o as unknown as Record<string, unknown>), id: o.id, isSaved: false } as { id: string });
+      }
+    }
+  }, [outfits]);
+
+  useEffect(() => {
+    const savedIds = new Set(savedOutfits.map((o) => o.id));
+    for (const o of savedOutfits) {
+      savePersistedOutfit({ ...(o as unknown as Record<string, unknown>), id: o.id, isSaved: true } as { id: string });
+    }
+    // Flip is_saved=false for previously-saved outfits no longer in the saved list.
+    for (const key of savedSnapshotRef.current.keys()) {
+      if (!key.startsWith("savedFlag:")) continue;
+      const id = key.slice("savedFlag:".length);
+      if (!savedIds.has(id)) {
+        savedSnapshotRef.current.delete(key);
+        setOutfitSavedFlag(id, false);
+      }
+    }
+    for (const o of savedOutfits) savedSnapshotRef.current.set(`savedFlag:${o.id}`, "1");
+  }, [savedOutfits]);
+
+  useEffect(() => {
+    const seenIds = new Set<string>();
+    for (const item of shoppingList) {
+      seenIds.add(item.id);
+      const key = `s:${item.id}`;
+      const json = JSON.stringify(item);
+      if (savedSnapshotRef.current.get(key) !== json) {
+        savedSnapshotRef.current.set(key, json);
+        savePersistedShoppingItem(item as unknown as { id: string });
+      }
+    }
+    for (const key of [...savedSnapshotRef.current.keys()]) {
+      if (!key.startsWith("s:")) continue;
+      const id = key.slice(2);
+      if (!seenIds.has(id)) {
+        savedSnapshotRef.current.delete(key);
+        deletePersistedShoppingItem(id);
+      }
+    }
+  }, [shoppingList]);
+
+  useEffect(() => {
+    savePersistedProfile({
+      language: appLang,
+      user_gender: userGender ?? null,
+      has_completed_onboarding: hasCompletedOnboarding,
+    });
+  }, [appLang, userGender, hasCompletedOnboarding]);
+
+  // ── Auth listener: claim guest data when user signs in ─────────────────
+  useEffect(() => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_IN") {
+        void claimGuestDataNow();
+      }
+    });
+    return () => sub.subscription.unsubscribe();
+  }, []);
+
+
+
   const loadReturningUserMock = () => {
     const mockColour: ColourResult = {
       season: "Soft Autumn",
