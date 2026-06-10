@@ -3472,6 +3472,7 @@ function ConfirmedRow({
   options?: string[];
   onPick?: (v: string) => void;
 }) {
+  const tr = useT();
   return (
     <div style={{ background: "#F5F5F0", marginBottom: 10, borderLeft: "3px solid var(--color-primary)" }}>
       <div style={{ padding: "12px 14px", display: "flex", alignItems: "flex-start", gap: 10 }}>
@@ -3490,7 +3491,7 @@ function ConfirmedRow({
             onClick={(e) => { e.stopPropagation(); onToggleOpen(); }}
             style={{ fontFamily: "var(--font-main)", fontSize: 11, color: "#888", textDecoration: "underline", background: "transparent", padding: 0 }}
           >
-            change
+            {tr("s06.change")}
           </button>
           <div
             aria-hidden
@@ -3502,7 +3503,7 @@ function ConfirmedRow({
       </div>
       {open && options && options.length > 0 && (
         <div style={{ background: "#F0F0EA", padding: "8px 13px", borderTop: "1px solid #E5E5DC" }}>
-          <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#888", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 5 }}>Select correct:</div>
+          <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#888", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 5 }}>{tr("s06.selectCorrect")}</div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
             {options.map((o) => {
               const selected = o === value;
