@@ -1,7 +1,7 @@
 import { createFileRoute, useHydrated } from "@tanstack/react-router";
 import { Component, useEffect, useMemo, useRef, useState, type ErrorInfo, type ReactNode } from "react";
 import { toast } from "sonner";
-import { useI18n, useT, aiLanguageInstruction, type Lang } from "@/lib/i18n";
+import { useI18n, useT, aiLanguageInstruction, directionLabel, type Lang } from "@/lib/i18n";
 
 export const Route = createFileRoute("/")({
   component: App,
