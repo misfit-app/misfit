@@ -2,6 +2,7 @@ import { createFileRoute, useHydrated } from "@tanstack/react-router";
 import { Component, useEffect, useMemo, useRef, useState, type ErrorInfo, type ReactNode } from "react";
 import { toast } from "sonner";
 import { useI18n, useT, aiLanguageInstruction, directionLabel, tStatic, localizeFeatureValue, translateAnalysisPhrase, type Lang } from "@/lib/i18n";
+import { InstallPromptSheet, hasSeenInstallPrompt } from "@/components/InstallPrompt";
 
 export const Route = createFileRoute("/")({
   component: App,
