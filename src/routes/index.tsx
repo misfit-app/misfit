@@ -612,13 +612,29 @@ async function callClaude<T>(payload: {
   imageBase64?: string;
   imageMediaType?: string;
 }): Promise<T> {
-  const res = await fetch("/api/claude", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-  const text = await res.text();
-  if (!res.ok) {
+  // Retry once on transient upstream timeouts (502/504) — the colour
+  // analysis prompt is large and can occasionally exceed the edge
+  // gateway's first-try window.
+  const RETRYABLE = new Set([502, 503, 504]);
+  let lastErr: Error | null = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    let res: Response;
+    try {
+      res = await fetch("/api/claude", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+    } catch (e) {
+      lastErr = e as Error;
+      if (attempt === 0) {
+        await new Promise((r) => setTimeout(r, 750));
+        continue;
+      }
+      throw lastErr;
+    }
+    const text = await res.text();
+    if (res.ok) return JSON.parse(text) as T;
     let msg = text;
     try {
       const parsed = JSON.parse(text);
@@ -627,9 +643,14 @@ async function callClaude<T>(payload: {
       /* keep raw */
     }
     console.error("[callClaude] failed", res.status, msg);
+    if (RETRYABLE.has(res.status) && attempt === 0) {
+      lastErr = new Error(msg || `Request failed (${res.status})`);
+      await new Promise((r) => setTimeout(r, 750));
+      continue;
+    }
     throw new Error(msg || `Request failed (${res.status})`);
   }
-  return JSON.parse(text) as T;
+  throw lastErr ?? new Error("Request failed");
 }
 
 function readFileDataUrl(file: File): Promise<string> {
