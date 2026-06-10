@@ -1241,10 +1241,29 @@ Internal validation: before assigning Soft Autumn, True/Warm Autumn, or Soft Sum
           }
           return Object.keys(out).length ? out : undefined;
         })(),
+        metrics: (() => {
+          const raw = (cObj as Record<string, unknown>).metrics;
+          if (!raw || typeof raw !== "object") return undefined;
+          const r = raw as Record<string, unknown>;
+          const str = (v: unknown) => (typeof v === "string" ? v : undefined);
+          const out = {
+            temperature: str(r.temperature),
+            depth: str(r.depth),
+            chroma: str(r.chroma),
+            contrast: str(r.contrast),
+            clarity: str(r.clarity),
+            luminosity: str(r.luminosity),
+            winterStrength: str(r.winterStrength ?? r.winter_strength),
+            springEnergy: str(r.springEnergy ?? r.spring_energy),
+          };
+          return Object.values(out).some((v) => v !== undefined) ? out : undefined;
+        })(),
       };
       if (typeof window !== "undefined") {
         // eslint-disable-next-line no-console
         console.log("[colour] seasonScores", c.seasonScores);
+        // eslint-disable-next-line no-console
+        console.log("[colour] metrics", c.metrics);
       }
       if (typeof window !== "undefined") {
         // eslint-disable-next-line no-console
