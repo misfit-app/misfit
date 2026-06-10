@@ -7295,10 +7295,10 @@ function EmailCaptureSheet({ onClose }: { onClose: () => void }) {
               <i className="ti ti-check" style={{ fontSize: 20, color: "#0D0D0D" }} />
             </div>
             <div style={{ fontFamily: "Space Grotesk", fontWeight: 700, fontSize: 16, color: "#F0F0EB" }}>
-              You're on the list.
+              {t("email.success.title")}
             </div>
             <div style={{ fontFamily: "Space Grotesk", fontSize: 11, color: "#888", marginTop: 6 }}>
-              We'll let you know when misfit launches for real.
+              {t("email.success.sub")}
             </div>
             <div
               style={{
@@ -7310,7 +7310,7 @@ function EmailCaptureSheet({ onClose }: { onClose: () => void }) {
                 textTransform: "uppercase",
               }}
             >
-              Closing in a moment...
+              {t("email.success.closing")}
             </div>
           </div>
         ) : (
