@@ -569,6 +569,16 @@ const pt: Dict = {
   "profile.language": "Idioma",
   "profile.lang.en": "English",
   "profile.lang.pt": "Português do Brasil",
+  "profile.installApp": "Instalar app Misfit",
+  "profile.installAppDesc": "Adicione o Misfit à tela inicial para acesso com um toque.",
+
+  "install.title": "Mantenha o Misfit na sua tela inicial",
+  "install.description": "Abra o Misfit como um app e acesse seu guarda-roupa instantaneamente.",
+  "install.primary": "Adicionar à tela inicial",
+  "install.later": "Talvez mais tarde",
+  "install.iosSteps": "Toque em Compartilhar → Adicionar à Tela de Início",
+  "install.androidSteps": "Toque no Menu → Instalar app",
+  "install.desktopSteps": "Use o menu do navegador → Instalar app",
 
   "common.back": "Voltar",
   "common.next": "Próximo",
