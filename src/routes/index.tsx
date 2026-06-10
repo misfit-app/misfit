@@ -4940,7 +4940,7 @@ function Screen08({
                 marginBottom: 3,
               }}
             >
-              Kibbe family
+              {t("s08.kibbeFamily")}
             </div>
             <div
               style={{
