@@ -1,7 +1,7 @@
 import { createFileRoute, useHydrated } from "@tanstack/react-router";
 import { Component, useEffect, useMemo, useRef, useState, type ErrorInfo, type ReactNode } from "react";
 import { toast } from "sonner";
-import { useI18n, useT, aiLanguageInstruction, directionLabel, tStatic, localizeFeatureValue, type Lang } from "@/lib/i18n";
+import { useI18n, useT, aiLanguageInstruction, directionLabel, tStatic, localizeFeatureValue, translateAnalysisPhrase, type Lang } from "@/lib/i18n";
 
 export const Route = createFileRoute("/")({
   component: App,
@@ -4187,7 +4187,7 @@ function KibbeReadingRow({
         <DressForm variant={current.variant} state="confirmed" height={50} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#888", textTransform: "uppercase", letterSpacing: "0.08em" }}>{tr(labelKey, KIBBE_LABEL[featureKey])}</div>
-          <div style={{ fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 13, color: "#0D0D0D", marginTop: 2 }}>{current.name}</div>
+          <div style={{ fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 13, color: "#0D0D0D", marginTop: 2 }}>{translateAnalysisPhrase(current.name)}</div>
           <div style={{ fontFamily: "var(--font-main)", fontStyle: "italic", fontSize: 11, color: "#aaa", marginTop: 2, lineHeight: 1.3 }}>{current.celebs}</div>
         </div>
         <div style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: 8, flexShrink: 0 }}>
@@ -4234,7 +4234,7 @@ function KibbeReadingRow({
                   }}
                 >
                   <DressForm variant={o.variant} state={state} height={36} />
-                  <div style={{ fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 11, color: nameColor, textAlign: "center", lineHeight: 1.2 }}>{o.name}</div>
+                  <div style={{ fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 11, color: nameColor, textAlign: "center", lineHeight: 1.2 }}>{translateAnalysisPhrase(o.name)}</div>
                   <div style={{ fontFamily: "var(--font-main)", fontStyle: "italic", fontSize: 10, color: celebColor, textAlign: "center", lineHeight: 1.2 }}>{o.celebs}</div>
                 </button>
               );
@@ -4715,6 +4715,7 @@ function Screen08({
   meaningError?: string | null;
   onRetryMeaning?: () => void;
 }) {
+  const t = useT();
   // Guard: never render partial / intermediate results. If the style meaning
   // hasn't loaded yet (or failed), show the unified loading screen instead.
   const resultsReady = !!(
@@ -4820,10 +4821,10 @@ function Screen08({
   const borderlineNote =
     overallConfidence === "borderline"
       ? colour.confidence === "borderline" && kibbe.confidence === "borderline"
-        ? "Your proportions and colouring both sit between two types. Both are explored in your full results."
+        ? t("s08.borderlineBoth")
         : colour.confidence === "borderline"
-          ? "Your colouring sits between two seasons. Both palettes are shown in your full results."
-          : "Your proportions sit between two Kibbe types. Both are explored in your full results."
+          ? t("s08.borderlineColour")
+          : t("s08.borderlineKibbe")
       : null;
 
   const confLabel = overallConfidence.toUpperCase();
@@ -5117,7 +5118,7 @@ function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { mea
   const colourBorderHex = confidenceHex(colourState);
   const colourLabelColor = colourBorderHex;
   const kibbeLabelColor = kibbeBorderHex;
-  const stateLabel = (s: string) => s.toUpperCase();
+  const stateLabel = (s: string) => t(`conf.${s}`, s).toUpperCase();
 
   return (
     <div className="screen" style={{ padding: 0, background: "#fff" }}>
@@ -5128,7 +5129,7 @@ function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { mea
 
         <div style={{ borderLeft: `3px solid ${kibbeBorderHex}`, paddingLeft: 10, marginBottom: 12 }}>
           <div style={{ fontFamily: "var(--font-mono)", fontSize: 8, textTransform: "uppercase", letterSpacing: "0.1em", color: kibbeLabelColor }}>
-            KIBBE · {stateLabel(kibbeState)}
+            {t("s09.kibbeLabel")} · {stateLabel(kibbeState)}
           </div>
           <div className="serif-italic" style={{ fontSize: 20, lineHeight: 1.1, color: "#F0F0EB", marginTop: 4, display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: 6 }}>
             {kibbeState === "unclear" ? (
@@ -5156,7 +5157,7 @@ function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { mea
         </div>
         <div style={{ borderLeft: `3px solid ${colourBorderHex}`, paddingLeft: 10 }}>
           <div style={{ fontFamily: "var(--font-mono)", fontSize: 8, textTransform: "uppercase", letterSpacing: "0.1em", color: colourLabelColor }}>
-            COLOUR · {stateLabel(colourState)}
+            {t("s09.colourLabel")} · {stateLabel(colourState)}
           </div>
           <div className="serif-italic" style={{ fontSize: 18, lineHeight: 1.2, color: "#F0F0EB", marginTop: 4, display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: 6 }}>
             {colourState === "unclear" ? (

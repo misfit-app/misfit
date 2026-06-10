@@ -624,9 +624,9 @@ const pt: Dict = {
   "results.kibbeFamily": "Família Kibbe",
   "results.colourSeason": "Estação cromática",
 
-  "conf.clear": "claro",
-  "conf.borderline": "limite",
-  "conf.unclear": "indefinido",
+  "conf.clear": "Definido",
+  "conf.borderline": "Limite",
+  "conf.unclear": "Inconclusivo",
 
   "s02.eyebrow": "Como funciona",
   "s02.title.l1": "Duas fotos.",
@@ -1152,8 +1152,172 @@ export function localizeFeatureValue(value: string, kind: "skin" | "eye" | "hair
   if (currentLang === "en") return value;
   const key = `feature.${kind}.${value.toLowerCase()}`;
   const dict = DICTS[currentLang];
-  return dict[key] ?? value;
+  return dict[key] ?? translateAnalysisPhrase(value);
 }
+
+// ---------------------------------------------------------------------------
+// Centralized analysis-value localization. The AI may return free-text feature
+// descriptions (e.g. "hazel-green with warm tones", "golden blonde with warm
+// highlights", "very petite"). We translate those phrases on render so the UI
+// stays pt-BR even when the model echoes English tokens. Multi-word entries
+// take precedence over single words (longest-match-first).
+// ---------------------------------------------------------------------------
+
+const PT_PHRASE_DICT: Record<string, string> = {
+  // Compound descriptive phrases
+  "with warm highlights": "com reflexos quentes",
+  "with cool highlights": "com reflexos frios",
+  "with golden highlights": "com reflexos dourados",
+  "with warm tones": "com tons quentes",
+  "with cool tones": "com tons frios",
+  "with warm undertones": "com subtons quentes",
+  "with cool undertones": "com subtons frios",
+  "warm highlights": "reflexos quentes",
+  "cool highlights": "reflexos frios",
+  "golden highlights": "reflexos dourados",
+  "warm tones": "tons quentes",
+  "cool tones": "tons frios",
+  "warm undertones": "subtons quentes",
+  "cool undertones": "subtons frios",
+  "neutral warm": "neutro quente",
+  "neutral-warm": "neutro quente",
+  "neutral cool": "neutro frio",
+  "neutral-cool": "neutro frio",
+  // Eye / hair compounds
+  "dark brown": "castanho escuro",
+  "medium brown": "castanho médio",
+  "light brown": "castanho claro",
+  "ash brown": "castanho acinzentado",
+  "warm brown": "castanho quente",
+  "cool brown": "castanho frio",
+  "golden brown": "castanho dourado",
+  "golden blonde": "loiro dourado",
+  "light blonde": "loiro claro",
+  "dark blonde": "loiro escuro",
+  "strawberry blonde": "loiro morango",
+  "platinum blonde": "loiro platinado",
+  "honey blonde": "loiro mel",
+  "ash blonde": "loiro acinzentado",
+  "dirty blonde": "loiro escurecido",
+  "blue-grey": "azul-acinzentado",
+  "blue grey": "azul-acinzentado",
+  "blue-gray": "azul-acinzentado",
+  "hazel green": "verde-mel",
+  "hazel-green": "verde-mel",
+  "hazel brown": "castanho-mel",
+  "hazel-brown": "castanho-mel",
+  "black-brown": "castanho quase preto",
+  "salt and pepper": "sal e pimenta",
+  // Kibbe — bone structure
+  "very delicate": "muito delicada",
+  "very broad": "muito larga",
+  // Kibbe — vertical line
+  "very petite": "muito baixa",
+  "very tall": "muito alta",
+  "below avg": "abaixo da média",
+  "below average": "abaixo da média",
+  // Kibbe — flesh
+  "very lean": "muito magra",
+  "very full": "muito plena",
+  "very soft": "muito suave",
+  "full curves": "curvas plenas",
+  // Single words — connectors
+  "with": "com",
+  "and": "e",
+  // Single words — descriptors
+  "tones": "tons",
+  "highlights": "reflexos",
+  "undertones": "subtons",
+  "undertone": "subtom",
+  "hues": "matizes",
+  "hue": "matiz",
+  "cast": "matiz",
+  "warm": "quente",
+  "cool": "frio",
+  "neutral": "neutro",
+  "olive": "oliva",
+  "muted": "suave",
+  "bright": "vivo",
+  "deep": "profundo",
+  "light": "claro",
+  "dark": "escuro",
+  "rich": "rico",
+  // Single words — colours (eye/hair)
+  "blue": "azul",
+  "grey": "cinza",
+  "gray": "cinza",
+  "green": "verde",
+  "hazel": "mel",
+  "brown": "castanho",
+  "amber": "âmbar",
+  "black": "preto",
+  "blonde": "loiro",
+  "auburn": "ruivo acastanhado",
+  "red": "ruivo",
+  "platinum": "platinado",
+  "silver": "prateado",
+  "copper": "cobreado",
+  "chestnut": "castanho",
+  "ash": "acinzentado",
+  "golden": "dourado",
+  "honey": "mel",
+  "strawberry": "morango",
+  // Kibbe — single words
+  "petite": "baixa",
+  "tall": "alta",
+  "average": "média",
+  "moderate": "moderada",
+  "delicate": "delicada",
+  "broad": "larga",
+  "lean": "magra",
+  "full": "plena",
+  "soft": "suave",
+  "taut": "firme",
+  "balanced": "equilibrada",
+  "curves": "curvas",
+};
+
+function escapeRegex(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function preserveCase(source: string, replacement: string): string {
+  if (!source || !replacement) return replacement;
+  const first = source[0];
+  if (first >= "A" && first <= "Z") {
+    return replacement[0].toUpperCase() + replacement.slice(1);
+  }
+  return replacement;
+}
+
+/**
+ * Translate free-text analysis values (eye/hair/skin descriptions, Kibbe
+ * feature labels, descriptors) to the active language. Longest matches win;
+ * unmatched words are left untouched. Returns input unchanged when language
+ * is English. Safe to call from anywhere (uses module-level current lang).
+ */
+export function translateAnalysisPhrase(value: string, lang?: Lang): string {
+  if (!value) return value;
+  const L = lang ?? currentLang;
+  if (L === "en") return value;
+  const dict = L === "pt-BR" ? PT_PHRASE_DICT : null;
+  if (!dict) return value;
+
+  const entries = Object.entries(dict).sort((a, b) => b[0].length - a[0].length);
+  const placeholders: string[] = [];
+  let work = value;
+
+  for (const [en, pt] of entries) {
+    const re = new RegExp(`(^|[^A-Za-zÀ-ÿ])(${escapeRegex(en)})(?=$|[^A-Za-zÀ-ÿ])`, "gi");
+    work = work.replace(re, (_m, pre: string, matched: string) => {
+      const idx = placeholders.length;
+      placeholders.push(preserveCase(matched, pt));
+      return `${pre}\u0001${idx}\u0002`;
+    });
+  }
+  return work.replace(/\u0001(\d+)\u0002/g, (_m, i) => placeholders[Number(i)]);
+}
+
 
 /** Localized label for an OutfitDirection enum value. */
 export function directionLabel(direction: string, t: Ctx["t"]): string {
