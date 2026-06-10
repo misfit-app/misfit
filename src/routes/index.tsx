@@ -5127,11 +5127,11 @@ function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { mea
           </div>
           {kibbeState === "unclear" ? (
             <div style={{ marginTop: 6, fontSize: 11, color: "#888", lineHeight: 1.4 }}>
-              Your photo was unclear — retake for a confident Kibbe reading.
+              {t("s09.kibbe.unclear")}
             </div>
           ) : (kibbe?.photoQuality && kibbe.photoQuality.overall !== "good") ? (
             <div style={{ marginTop: 6, fontSize: 11, color: "#C8E600", lineHeight: 1.4 }}>
-              Your outfit or pose makes this harder to read, so we're keeping this result cautious.
+              {t("s09.kibbe.cautious")}
             </div>
           ) : null}
         </div>
@@ -5145,7 +5145,7 @@ function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { mea
             ) : isColourBorderlineHeader ? (
               <>
                 <span>{colourSubtype}</span>
-                <span style={{ fontSize: 13, color: "#888", fontStyle: "normal" }}>or</span>
+                <span style={{ fontSize: 13, color: "#888", fontStyle: "normal" }}>{t("s09.or")}</span>
                 <span>{colourAltName}</span>
               </>
             ) : (
@@ -5154,14 +5154,15 @@ function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { mea
           </div>
           {colourState === "unclear" ? (
             <div style={{ marginTop: 6, fontSize: 11, color: "#888", lineHeight: 1.4 }}>
-              Your photo was unclear — retake for a confident colour reading.
+              {t("s09.colour.unclear")}
             </div>
           ) : (colour?.photoQuality && colour.photoQuality.overall !== "good") ? (
             <div style={{ marginTop: 6, fontSize: 11, color: "#C8E600", lineHeight: 1.4 }}>
-              Lighting may affect this result, so we're treating it as borderline.
+              {t("s09.colour.borderlineNote")}
             </div>
           ) : null}
         </div>
+
       </div>
 
 
