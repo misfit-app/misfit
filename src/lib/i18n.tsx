@@ -495,6 +495,44 @@ const en: Dict = {
   "app.feedback": "Feedback",
   "app.outfits.soon": "Outfits — coming soon.",
   "app.dismiss": "Dismiss",
+
+  // Feature value display (skin/eye/hair). Keys use lowercased English values.
+  // English dict leaves these undefined; localizeFeatureValue returns the
+  // canonical English value in that case.
+
+  // Descriptor sub-labels shown under each confirmed feature value.
+  "desc.skin.warm": "golden, peachy cast",
+  "desc.skin.neutral-warm": "leans warm, not fully",
+  "desc.skin.neutral-cool": "leans cool, not fully",
+  "desc.skin.neutral": "no clear cast",
+  "desc.skin.cool": "pink, blue cast",
+  "desc.skin.olive": "yellow-green cast",
+  "desc.eye.blue-grey": "cool, soft blue",
+  "desc.eye.grey-green": "cool with green fleck",
+  "desc.eye.hazel": "warm mix of green-brown",
+  "desc.eye.light brown": "warm, medium depth",
+  "desc.eye.medium brown": "warm mid-tone",
+  "desc.eye.dark brown": "deep, rich brown",
+  "desc.eye.black-brown": "near-black depth",
+  "desc.eye.blue": "clear blue iris",
+  "desc.eye.grey": "no colour, neutral",
+  "desc.hair.light blonde": "cool or warm pale",
+  "desc.hair.dark blonde": "warm golden tone",
+  "desc.hair.light brown": "warm mid tone",
+  "desc.hair.medium brown": "classic warm brown",
+  "desc.hair.dark brown": "deep warm-cool",
+  "desc.hair.black": "high depth, cool",
+  "desc.hair.red": "warm, vivid tone",
+  "desc.hair.auburn": "warm red-brown",
+  "desc.kibbe.moderate balanced": "even, neither extreme",
+  "desc.kibbe.delicate fine": "small, narrow frame",
+  "desc.kibbe.broad strong": "wide, substantial frame",
+  "desc.kibbe.soft with gentle": "rounded, soft tissue",
+  "desc.kibbe.angular and minimal": "lean, little softness",
+  "desc.kibbe.lush and rounded": "full, very soft flesh",
+  "desc.kibbe.petite compact": "short, compact frame",
+  "desc.kibbe.moderate vertical": "average height range",
+  "desc.kibbe.elongated vertical": "long, tall frame",
 };
 
 
