@@ -6922,6 +6922,7 @@ function Screen14({
   onBack?: () => void;
   onAddToWardrobe: () => void;
 }) {
+  const tS14 = useT();
   type Detected = {
     id: number;
     category: string;
