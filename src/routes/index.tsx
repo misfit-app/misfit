@@ -3045,7 +3045,7 @@ function BlockUpload(props: {
             onChange={(e) => props.setKnownValue(e.target.value)}
             style={{ width: "100%", padding: 12, border: "1px solid #d0d0c8", background: "#fff", borderRadius: 0 }}
           >
-            <option value="">Select…</option>
+            <option value="">{t("s04.select")}</option>
             {Object.entries(props.groups).map(([g, items]) => (
               <optgroup key={g} label={g}>
                 {items.map((i) => <option key={i} value={i}>{i}</option>)}
