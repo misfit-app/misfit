@@ -6277,9 +6277,9 @@ async function renderProductImage(
       body,
     });
 
-    if (res.status === 429) {
+    if (res.status === 429 || res.status === 502 || res.status === 504) {
       const text = await res.clone().text().catch(() => "");
-      const waitMs = parseRetryAfterMs(res, text);
+      const waitMs = res.status === 429 ? parseRetryAfterMs(res, text) : 1500;
       await new Promise((r) => setTimeout(r, waitMs));
       res = await fetch("/api/generate-product-image", {
         method: "POST",
