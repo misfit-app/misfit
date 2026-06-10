@@ -1077,6 +1077,8 @@ Return valid JSON only. No prose outside the JSON.
       const [cRaw, k] = (await Promise.all(tasks)) as [unknown, KibbeResult];
       if (typeof window !== "undefined") {
         // eslint-disable-next-line no-console
+        console.log("colour API raw response:", cRaw);
+        // eslint-disable-next-line no-console
         console.log("[colour-parse] Full API response:", (() => { try { return JSON.stringify(cRaw); } catch { return String(cRaw); } })());
       }
       // Defensive normalisation: the colour API prompt has evolved over time
