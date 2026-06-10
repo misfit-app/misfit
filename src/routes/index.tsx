@@ -7368,7 +7368,14 @@ function DirectionChips({ value, onChange }: { value: OutfitDirection; onChange:
   );
 }
 
-function OutfitCard({ outfit, wardrobe, onSave }: { outfit: Outfit; wardrobe: WardrobeItem[]; onSave?: (id: string) => void }) {
+function OutfitCard({
+  outfit, wardrobe, addedSuggestionIds, onAddSuggestion,
+}: {
+  outfit: Outfit;
+  wardrobe: WardrobeItem[];
+  addedSuggestionIds: Set<string>;
+  onAddSuggestion: (outfitId: string, suggestionId: string) => void;
+}) {
   const anchor = wardrobe.find((w) => w.id === outfit.anchorItemId);
   return (
     <div style={{ background: "#FFFFFF", display: "flex", flexDirection: "column", border: "1px solid #E8E8E2" }}>
@@ -7383,6 +7390,12 @@ function OutfitCard({ outfit, wardrobe, onSave }: { outfit: Outfit; wardrobe: Wa
         </span>
       </div>
 
+      {outfit.vibe && (
+        <div style={{ padding: "0 12px 6px", fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 13, color: "#0D0D0D" }}>
+          {outfit.vibe}
+        </div>
+      )}
+
       {/* HERO outfit board image */}
       <div style={{ position: "relative", width: "100%", aspectRatio: "1 / 1", background: "#F0F0EB", overflow: "hidden" }}>
         {outfit.boardRendering ? (
@@ -7396,24 +7409,6 @@ function OutfitCard({ outfit, wardrobe, onSave }: { outfit: Outfit; wardrobe: Wa
           <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
             <i className="ti ti-hanger" style={{ fontSize: 36, color: "#bbb" }} />
           </div>
-        )}
-        {onSave && (
-          <button
-            onClick={() => onSave(outfit.id)}
-            disabled={!!outfit.saved}
-            aria-label={outfit.saved ? "Saved" : "Save outfit"}
-            style={{
-              position: "absolute", top: 10, right: 10,
-              background: outfit.saved ? "#0D0D0D" : "#FFFFFF",
-              color: outfit.saved ? "#C8E600" : "#0D0D0D",
-              border: 0, width: 36, height: 36, borderRadius: "50%",
-              display: "flex", alignItems: "center", justifyContent: "center",
-              cursor: outfit.saved ? "default" : "pointer",
-              boxShadow: "0 2px 8px rgba(0,0,0,0.18)",
-            }}
-          >
-            <i className={outfit.saved ? "ti ti-bookmark-filled" : "ti ti-bookmark"} style={{ fontSize: 18 }} />
-          </button>
         )}
       </div>
 
@@ -7439,38 +7434,66 @@ function OutfitCard({ outfit, wardrobe, onSave }: { outfit: Outfit; wardrobe: Wa
         </div>
       </div>
 
-      {/* Suggested pieces — image + name only */}
+      {/* Suggested pieces — image + name + add */}
       <div style={{ padding: 8 }}>
         <div style={{ display: "grid", gridTemplateColumns: `repeat(${Math.max(outfit.suggestions.length, 3)}, 1fr)`, gap: 6 }}>
-          {outfit.suggestions.map((s) => (
-            <div key={s.id} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-              <div style={{ width: "100%", aspectRatio: "1 / 1", background: "#F0F0EB", border: "1px solid #E8E8E2", overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                {s.rendering ? (
-                  <div style={{ width: 14, height: 14, border: "2px solid #0D0D0D", borderTopColor: "transparent", borderRadius: "50%", animation: "outfit-spin 0.9s linear infinite" }} />
-                ) : s.imageDataUrl ? (
-                  <img src={s.imageDataUrl} alt={s.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                ) : s.failed ? (
-                  <i className="ti ti-photo-off" style={{ fontSize: 14, color: "#999" }} />
-                ) : (
-                  <i className="ti ti-shirt" style={{ fontSize: 14, color: "#999" }} />
-                )}
+          {outfit.suggestions.map((s) => {
+            const added = addedSuggestionIds.has(s.id);
+            return (
+              <div key={s.id} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                <div style={{ position: "relative", width: "100%", aspectRatio: "1 / 1", background: "#F0F0EB", border: "1px solid #E8E8E2", overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  {s.rendering ? (
+                    <div style={{ width: 14, height: 14, border: "2px solid #0D0D0D", borderTopColor: "transparent", borderRadius: "50%", animation: "outfit-spin 0.9s linear infinite" }} />
+                  ) : s.imageDataUrl ? (
+                    <img src={s.imageDataUrl} alt={s.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                  ) : s.failed ? (
+                    <i className="ti ti-photo-off" style={{ fontSize: 14, color: "#999" }} />
+                  ) : (
+                    <i className="ti ti-shirt" style={{ fontSize: 14, color: "#999" }} />
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => { if (!added && !s.rendering) onAddSuggestion(outfit.id, s.id); }}
+                    disabled={added || s.rendering}
+                    aria-label={added ? "Added to shopping list" : "Add to shopping list"}
+                    style={{
+                      position: "absolute", top: 4, right: 4,
+                      width: 24, height: 24, borderRadius: "50%",
+                      background: added ? "#0D0D0D" : "#FFFFFF",
+                      color: added ? "#C8E600" : "#0D0D0D",
+                      border: added ? "1px solid #0D0D0D" : "1px solid #D8D8D2",
+                      display: "flex", alignItems: "center", justifyContent: "center",
+                      cursor: added || s.rendering ? "default" : "pointer",
+                      boxShadow: "0 1px 4px rgba(0,0,0,0.12)",
+                      padding: 0,
+                    }}
+                  >
+                    <i className={added ? "ti ti-check" : "ti ti-plus"} style={{ fontSize: 13 }} />
+                  </button>
+                </div>
+                <div style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 600, fontSize: 10, lineHeight: 1.25, color: "#0D0D0D", overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }}>
+                  {s.name}
+                </div>
+                <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: added ? "#0D0D0D" : "#888", letterSpacing: "0.04em" }}>
+                  {added ? "Added" : "Add"}
+                </div>
               </div>
-              <div style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 600, fontSize: 10, lineHeight: 1.25, color: "#0D0D0D", overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }}>
-                {s.name}
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
     </div>
   );
 }
-function OutfitsSwipe({ outfits, wardrobe, onSave, onShowMore, allExplored }: {
+
+function OutfitsSwipe({
+  outfits, wardrobe, onShowMore, addedSuggestionIds, onAddSuggestion,
+}: {
   outfits: Outfit[];
   wardrobe: WardrobeItem[];
-  onSave: (id: string) => void;
   onShowMore: () => void;
-  allExplored: boolean;
+  addedSuggestionIds: Set<string>;
+  onAddSuggestion: (outfitId: string, suggestionId: string) => void;
 }) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const [index, setIndex] = useState(0);
@@ -7494,7 +7517,6 @@ function OutfitsSwipe({ outfits, wardrobe, onSave, onShowMore, allExplored }: {
   };
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 0, paddingBottom: 12 }}>
-      {/* Pagination dots */}
       <div style={{ display: "flex", justifyContent: "center", gap: 8, marginBottom: 14 }}>
         {outfits.map((_, i) => (
           <button
@@ -7513,95 +7535,153 @@ function OutfitsSwipe({ outfits, wardrobe, onSave, onShowMore, allExplored }: {
         ref={scrollRef}
         onScroll={handleScroll}
         style={{
-          display: "flex",
-          overflowX: "auto",
-          scrollSnapType: "x mandatory",
-          scrollbarWidth: "none",
-          WebkitOverflowScrolling: "touch",
-          gap: 0,
+          display: "flex", overflowX: "auto", scrollSnapType: "x mandatory",
+          scrollbarWidth: "none", WebkitOverflowScrolling: "touch", gap: 0,
         }}
       >
         {outfits.map((outfit) => (
           <div key={outfit.id} style={{ flex: "0 0 100%", scrollSnapAlign: "center", width: "100%" }}>
-            <OutfitCard outfit={outfit} wardrobe={wardrobe} onSave={onSave} />
+            <OutfitCard outfit={outfit} wardrobe={wardrobe} addedSuggestionIds={addedSuggestionIds} onAddSuggestion={onAddSuggestion} />
           </div>
         ))}
       </div>
-      {/* CTA */}
-      {allExplored ? (
-        <p style={{
-          fontFamily: '"Space Mono", monospace',
-          fontSize: 12,
-          color: "#666",
-          textAlign: "center",
-          marginTop: 14,
-          lineHeight: 1.5,
-        }}>
-          You've explored all four styling directions.
-        </p>
-      ) : (
-        <button
-          onClick={onShowMore}
-          style={{
-            background: "#C8E600",
-            border: "1px solid #0D0D0D",
-            fontFamily: '"Space Grotesk", sans-serif',
-            fontWeight: 700,
-            fontSize: 11,
-            color: "#0D0D0D",
-            letterSpacing: "0.08em",
-            textTransform: "uppercase",
-            padding: "14px 20px",
-            cursor: "pointer",
-            display: "block",
-            width: "100%",
-            textAlign: "center",
-            marginTop: 14,
-          }}
-        >
-          SHOW ME SOMETHING ELSE
-        </button>
-      )}
+      <button
+        onClick={onShowMore}
+        style={{
+          background: "#C8E600", border: "1px solid #0D0D0D",
+          fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 11,
+          color: "#0D0D0D", letterSpacing: "0.08em", textTransform: "uppercase",
+          padding: "14px 20px", cursor: "pointer", display: "block",
+          width: "100%", textAlign: "center", marginTop: 14,
+        }}
+      >
+        SHOW ME SOMETHING ELSE
+      </button>
     </div>
   );
 }
 
+function AnchorPicker({
+  wardrobe, currentAnchorId, onPick, onClose,
+}: {
+  wardrobe: WardrobeItem[];
+  currentAnchorId: string | null;
+  onPick: (id: string) => void;
+  onClose: () => void;
+}) {
+  const eligible = wardrobe.filter(isEligibleAnchor);
+  const navTop = "calc(72px + env(safe-area-inset-bottom))";
+  return (
+    <div role="dialog" aria-modal="true" style={{ position: "fixed", left: 0, right: 0, top: 0, bottom: navTop, zIndex: 60 }} onClick={onClose}>
+      <div style={{ position: "absolute", inset: 0, background: "rgba(13,13,13,0.55)" }} />
+      <div
+        onClick={(e) => e.stopPropagation()}
+        style={{
+          position: "absolute", left: "50%", bottom: 0, transform: "translateX(-50%)",
+          width: "100%", maxWidth: 430, background: "#F0F0EB",
+          padding: "16px 20px", borderTop: "4px solid #C8E600",
+          boxShadow: "0 -10px 30px rgba(0,0,0,0.18)",
+          maxHeight: "70vh", display: "flex", flexDirection: "column",
+        }}
+      >
+        <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: "#666", marginBottom: 4 }}>Styling this item</div>
+        <h2 style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 18, color: "#0D0D0D", margin: "0 0 12px" }}>Pick a piece to style</h2>
+        <div style={{ overflowY: "auto", display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, paddingBottom: 12 }}>
+          {eligible.length === 0 && (
+            <p style={{ gridColumn: "1 / -1", fontFamily: '"Space Mono", monospace', fontSize: 12, color: "#666" }}>
+              No eligible items. Underwear, swimwear and sleepwear can't be used as anchors.
+            </p>
+          )}
+          {eligible.map((it) => {
+            const active = it.id === currentAnchorId;
+            return (
+              <button
+                key={it.id}
+                type="button"
+                onClick={() => { onPick(it.id); onClose(); }}
+                style={{
+                  background: "#FFFFFF", border: active ? "2px solid #0D0D0D" : "1px solid #D8D8D2",
+                  padding: 4, cursor: "pointer", display: "flex", flexDirection: "column", gap: 4, textAlign: "left",
+                }}
+              >
+                <div style={{ width: "100%", aspectRatio: "1 / 1", background: "#F0F0EB", overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  {it.thumb ? (
+                    <img src={it.thumb} alt={it.garmentType || it.category} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                  ) : (
+                    <i className="ti ti-shirt" style={{ fontSize: 18, color: "#999" }} />
+                  )}
+                </div>
+                <div style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 10, color: "#0D0D0D", lineHeight: 1.2, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }}>
+                  {it.colour} {it.garmentType || it.category}
+                </div>
+                <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "#666" }}>{it.paletteScore}%</div>
+              </button>
+            );
+          })}
+        </div>
+        <button
+          onClick={onClose}
+          style={{
+            background: "transparent", color: "#0D0D0D", border: "1px solid #0D0D0D",
+            fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 12,
+            letterSpacing: "0.1em", textTransform: "uppercase", padding: "12px 16px", cursor: "pointer",
+          }}
+        >Cancel</button>
+      </div>
+    </div>
+  );
+}
 
 function ScreenOutfits({
-  wardrobe, colour, kibbe, outfits, savedOutfits, status, error,
+  wardrobe, colour, kibbe, outfits, shoppingList, anchorItemId, status, error,
   direction, onDirectionChange,
-  onGenerate, onRegenerate, onSave, onAddItems,
+  onGenerate, onRegenerate, onSelectAnchor, onAddToShoppingList, onRemoveFromShoppingList, onAddItems,
   generatedDirections,
 }: {
   wardrobe: WardrobeItem[];
   colour: ColourResult | null;
   kibbe: KibbeResult | null;
   outfits: Outfit[] | null;
-  savedOutfits: Outfit[];
+  shoppingList: ShoppingItem[];
+  anchorItemId: string | null;
   status: "idle" | "loading" | "ready" | "error";
   error: string | null;
   direction: OutfitDirection;
   onDirectionChange: (d: OutfitDirection) => void;
   onGenerate: (d: OutfitDirection) => void;
   onRegenerate: (d: OutfitDirection) => void;
-  onSave: (id: string) => void;
+  onSelectAnchor: (id: string) => void;
+  onAddToShoppingList: (outfitId: string, suggestionId: string) => void;
+  onRemoveFromShoppingList: (id: string) => void;
   onAddItems: () => void;
   generatedDirections: OutfitDirection[];
 }) {
-  const [tab, setTab] = useState<"generated" | "saved">("generated");
-  const [savedToast, setSavedToast] = useState<string | null>(null);
+  const [tab, setTab] = useState<"generated" | "shopping">("generated");
+  const [toast, setToast] = useState<string | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerChoice, setPickerChoice] = useState<OutfitDirection>(direction);
+  const [anchorPickerOpen, setAnchorPickerOpen] = useState(false);
   const navReserve = "calc(72px + 24px + env(safe-area-inset-bottom))";
   const navTop = "calc(72px + env(safe-area-inset-bottom))";
+
   useEffect(() => {
-    if (!savedToast) return;
-    const t = setTimeout(() => setSavedToast(null), 2000);
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 2000);
     return () => clearTimeout(t);
-  }, [savedToast]);
-  useEffect(() => {
-    setPickerChoice(direction);
-  }, [direction]);
+  }, [toast]);
+  useEffect(() => { setPickerChoice(direction); }, [direction]);
+
+  // Resolve the effective anchor: explicit selection → lowest-scoring eligible default.
+  const eligible = wardrobe.filter(isEligibleAnchor);
+  const defaultAnchor = [...eligible].sort((a, b) => (a.paletteScore || 0) - (b.paletteScore || 0))[0];
+  const anchor = (anchorItemId && wardrobe.find((w) => w.id === anchorItemId)) || defaultAnchor || null;
+
+  const addedSuggestionIds = useMemo(() => new Set(shoppingList.map((s) => s.suggestionId)), [shoppingList]);
+
+  const handleAddSuggestion = (outfitId: string, suggestionId: string) => {
+    onAddToShoppingList(outfitId, suggestionId);
+    setToast("Added to shopping list");
+  };
 
   // STATE 1 — no wardrobe items
   if (wardrobe.length === 0) {
@@ -7614,7 +7694,7 @@ function ScreenOutfits({
           </div>
           <h1 style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 28, lineHeight: 1.15, letterSpacing: "-0.02em", margin: "0 0 12px", color: "#0D0D0D" }}>No wardrobe,<br />no outfits.</h1>
           <p style={{ fontFamily: '"Space Mono", monospace', fontSize: 13, lineHeight: 1.55, color: "#0D0D0D", maxWidth: 280, margin: "0 0 28px" }}>
-            Add items to your wardrobe first. We'll style your trickiest pieces from what you actually own.
+            Add items first. We'll show you different ways to style one piece.
           </p>
           <button
             onClick={onAddItems}
@@ -7634,7 +7714,7 @@ function ScreenOutfits({
 
   const SubTabs = (
     <div style={{ display: "flex", gap: 0, marginTop: 14, marginBottom: 16, borderBottom: "1px solid #D8D8D2" }}>
-      {(["generated", "saved"] as const).map((t) => {
+      {(["generated", "shopping"] as const).map((t) => {
         const active = tab === t;
         return (
           <button
@@ -7650,29 +7730,93 @@ function ScreenOutfits({
               marginBottom: -1,
             }}
           >
-            {t === "generated" ? "Generated" : `Saved${savedOutfits.length ? ` (${savedOutfits.length})` : ""}`}
+            {t === "generated" ? "Generated" : `Shopping list${shoppingList.length ? ` (${shoppingList.length})` : ""}`}
           </button>
         );
       })}
     </div>
   );
 
-  // SAVED tab
-  if (tab === "saved") {
+  const AnchorBar = anchor ? (
+    <div style={{ background: "#FFFFFF", border: "1px solid #E8E8E2", padding: 10, marginBottom: 14, display: "flex", gap: 12, alignItems: "center" }}>
+      <div style={{ width: 52, height: 52, background: "#F0F0EB", border: "1px solid #E8E8E2", overflow: "hidden", flexShrink: 0 }}>
+        {anchor.thumb ? (
+          <img src={anchor.thumb} alt={anchor.garmentType || anchor.category} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+        ) : (
+          <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <i className="ti ti-shirt" style={{ fontSize: 18, color: "#999" }} />
+          </div>
+        )}
+      </div>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, letterSpacing: "0.14em", textTransform: "uppercase", color: "#666" }}>Styling this item</div>
+        <div style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 13, color: "#0D0D0D", lineHeight: 1.25, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+          {anchor.colour} {anchor.garmentType || anchor.category}
+        </div>
+        <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "#0D0D0D" }}>{anchor.paletteScore}%</div>
+      </div>
+      <button
+        type="button"
+        onClick={() => setAnchorPickerOpen(true)}
+        style={{
+          background: "transparent", color: "#0D0D0D", border: "1px solid #0D0D0D",
+          fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 10,
+          letterSpacing: "0.1em", textTransform: "uppercase", padding: "8px 10px", cursor: "pointer",
+        }}
+      >
+        Change item
+      </button>
+    </div>
+  ) : null;
+
+  // SHOPPING LIST tab
+  if (tab === "shopping") {
     return (
       <div className="screen has-nav" style={{ background: "#F0F0EB" }}>
         <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, letterSpacing: "0.1em", textTransform: "uppercase", color: "#0D0D0D" }}>My outfits</div>
         {SubTabs}
-        {savedOutfits.length === 0 ? (
+        {shoppingList.length === 0 ? (
           <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", padding: "40px 20px" }}>
-            <h2 style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 22, margin: "0 0 10px", color: "#0D0D0D" }}>No saved outfits yet.</h2>
-            <p style={{ fontFamily: '"Space Mono", monospace', fontSize: 12, lineHeight: 1.55, color: "#444", maxWidth: 260 }}>
-              Save a look when one feels like you.
+            <h2 style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 22, margin: "0 0 10px", color: "#0D0D0D" }}>No shopping list yet.</h2>
+            <p style={{ fontFamily: '"Space Mono", monospace', fontSize: 12, lineHeight: 1.55, color: "#444", maxWidth: 280 }}>
+              Add pieces from your outfit suggestions when something feels worth looking for.
             </p>
           </div>
         ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: 16, paddingBottom: 20 }}>
-            {savedOutfits.map((o) => <OutfitCard key={o.id} outfit={o} wardrobe={wardrobe} />)}
+          <div style={{ display: "flex", flexDirection: "column", gap: 10, paddingBottom: 20 }}>
+            {shoppingList.map((it) => (
+              <div key={it.id} style={{ background: "#FFFFFF", border: "1px solid #E8E8E2", padding: 10, display: "flex", gap: 10, alignItems: "stretch" }}>
+                <div style={{ width: 72, height: 72, background: "#F0F0EB", border: "1px solid #E8E8E2", flexShrink: 0, overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  {it.imageDataUrl ? (
+                    <img src={it.imageDataUrl} alt={it.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                  ) : (
+                    <i className="ti ti-shirt" style={{ fontSize: 22, color: "#999" }} />
+                  )}
+                </div>
+                <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
+                  <div style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 13, color: "#0D0D0D", lineHeight: 1.25 }}>{it.name}</div>
+                  <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "#666" }}>
+                    {it.category}{it.colour ? ` · ${it.colour}` : ""}
+                  </div>
+                  <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "#666", marginTop: 4 }}>
+                    From: {it.direction} look with {it.anchorName}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onRemoveFromShoppingList(it.id)}
+                  aria-label="Remove from shopping list"
+                  style={{
+                    background: "transparent", border: "1px solid #D8D8D2",
+                    width: 32, height: 32, alignSelf: "center",
+                    display: "flex", alignItems: "center", justifyContent: "center",
+                    cursor: "pointer", color: "#0D0D0D",
+                  }}
+                >
+                  <i className="ti ti-x" style={{ fontSize: 14 }} />
+                </button>
+              </div>
+            ))}
           </div>
         )}
       </div>
@@ -7685,11 +7829,12 @@ function ScreenOutfits({
       <div className="screen has-nav" style={{ background: "#F0F0EB", pointerEvents: "none" }}>
         <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, letterSpacing: "0.1em", textTransform: "uppercase", color: "#0D0D0D" }}>My outfits</div>
         {SubTabs}
+        {AnchorBar}
         <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", padding: "0 20px" }}>
           <div style={{ width: 36, height: 36, border: "3px solid #0D0D0D", borderTopColor: "transparent", borderRadius: "50%", animation: "outfit-spin 0.9s linear infinite", marginBottom: 24 }} />
-          <h2 style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 24, margin: "0 0 12px", color: "#0D0D0D" }}>Styling your trickiest pieces…</h2>
+          <h2 style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 24, margin: "0 0 12px", color: "#0D0D0D" }}>Building two ways to style it…</h2>
           <p style={{ fontFamily: '"Space Mono", monospace', fontSize: 13, lineHeight: 1.55, color: "#0D0D0D", maxWidth: 280 }}>
-            Building looks around your lowest-scoring items.
+            Same piece, two different outfits.
           </p>
         </div>
         <style>{`@keyframes outfit-spin{to{transform:rotate(360deg)}}`}</style>
@@ -7703,38 +7848,28 @@ function ScreenOutfits({
       <div className="screen has-nav" style={{ background: "#F0F0EB" }}>
         <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, letterSpacing: "0.1em", textTransform: "uppercase", color: "#0D0D0D" }}>My outfits</div>
         {SubTabs}
+        {AnchorBar}
         <OutfitsSwipe
           outfits={outfits}
           wardrobe={wardrobe}
-          onSave={(id) => { onSave(id); setSavedToast(id); }}
           onShowMore={() => { setPickerChoice(direction); setPickerOpen(true); }}
-          allExplored={generatedDirections.length === DIRECTIONS.length}
+          addedSuggestionIds={addedSuggestionIds}
+          onAddSuggestion={handleAddSuggestion}
         />
-        {savedToast && (
+        {toast && (
           <div role="status" style={{ position: "fixed", left: "50%", bottom: 100, transform: "translateX(-50%)", background: "#0D0D0D", color: "#C8E600", fontFamily: "var(--font-mono)", fontSize: 11, padding: "10px 14px", letterSpacing: "0.06em", zIndex: 50 }}>
-            ✓ Saved to outfits
+            ✓ {toast}
           </div>
         )}
         {pickerOpen && (
-          <div
-            role="dialog"
-            aria-modal="true"
-            style={{ position: "fixed", left: 0, right: 0, top: 0, bottom: navTop, zIndex: 60 }}
-            onClick={() => setPickerOpen(false)}
-          >
+          <div role="dialog" aria-modal="true" style={{ position: "fixed", left: 0, right: 0, top: 0, bottom: navTop, zIndex: 60 }} onClick={() => setPickerOpen(false)}>
             <div style={{ position: "absolute", inset: 0, background: "rgba(13,13,13,0.55)" }} />
             <div
               onClick={(e) => e.stopPropagation()}
               style={{
-                position: "absolute",
-                left: "50%",
-                bottom: 0,
-                transform: "translateX(-50%)",
-                width: "100%",
-                maxWidth: 430,
-                background: "#F0F0EB",
-                padding: "16px 20px 16px",
-                borderTop: "4px solid #C8E600",
+                position: "absolute", left: "50%", bottom: 0, transform: "translateX(-50%)",
+                width: "100%", maxWidth: 430, background: "#F0F0EB",
+                padding: "16px 20px", borderTop: "4px solid #C8E600",
                 boxShadow: "0 -10px 30px rgba(0,0,0,0.18)",
               }}
             >
@@ -7743,23 +7878,21 @@ function ScreenOutfits({
               <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 12 }}>
                 {DIRECTIONS.map((d) => {
                   const active = d === pickerChoice;
-                  const used = generatedDirections.includes(d);
                   return (
                     <button
                       key={d}
-                      onClick={() => { if (!used) setPickerChoice(d); }}
-                      disabled={used}
+                      onClick={() => setPickerChoice(d)}
                       style={{
-                        background: active ? "#0D0D0D" : used ? "#F5F5F5" : "#FFFFFF",
-                        color: active ? "#C8E600" : used ? "#999" : "#0D0D0D",
+                        background: active ? "#0D0D0D" : "#FFFFFF",
+                        color: active ? "#C8E600" : "#0D0D0D",
                         border: active ? "1px solid #0D0D0D" : "1px solid #D8D8D2",
-                        padding: "10px 14px", textAlign: "left", cursor: used ? "not-allowed" : "pointer",
+                        padding: "10px 14px", textAlign: "left", cursor: "pointer",
                         fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 13,
                         letterSpacing: "0.04em", display: "flex", alignItems: "center", justifyContent: "space-between",
                       }}
                     >
                       <span>{d}</span>
-                      {(active || used) && <i className="ti ti-check" style={{ fontSize: 15, color: active ? "#C8E600" : "#999" }} />}
+                      {active && <i className="ti ti-check" style={{ fontSize: 15, color: "#C8E600" }} />}
                     </button>
                   );
                 })}
@@ -7775,17 +7908,19 @@ function ScreenOutfits({
                 >Cancel</button>
                 <button
                   onClick={() => { setPickerOpen(false); onRegenerate(pickerChoice); }}
-                  disabled={!pickerChoice || generatedDirections.includes(pickerChoice)}
                   style={{
-                    flex: 2, background: pickerChoice && !generatedDirections.includes(pickerChoice) ? "#C8E600" : "#E0E0DA", color: pickerChoice && !generatedDirections.includes(pickerChoice) ? "#0D0D0D" : "#999", border: 0,
+                    flex: 2, background: "#C8E600", color: "#0D0D0D", border: 0,
                     fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 12,
-                    letterSpacing: "0.1em", textTransform: "uppercase", padding: "14px 16px", cursor: pickerChoice && !generatedDirections.includes(pickerChoice) ? "pointer" : "not-allowed",
+                    letterSpacing: "0.1em", textTransform: "uppercase", padding: "14px 16px", cursor: "pointer",
                     display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8,
                   }}
-                >Show me something else →</button>
+                >Generate →</button>
               </div>
             </div>
           </div>
+        )}
+        {anchorPickerOpen && (
+          <AnchorPicker wardrobe={wardrobe} currentAnchorId={anchor?.id || null} onPick={onSelectAnchor} onClose={() => setAnchorPickerOpen(false)} />
         )}
         <style>{`@keyframes outfit-spin{to{transform:rotate(360deg)}}`}</style>
       </div>
@@ -7797,60 +7932,46 @@ function ScreenOutfits({
     <div className="screen has-nav" style={{ background: "#F0F0EB", overflow: "hidden", paddingBottom: navReserve }}>
       <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, letterSpacing: "0.1em", textTransform: "uppercase", color: "#0D0D0D" }}>My outfits</div>
       {SubTabs}
+      {AnchorBar}
       <div style={{ flex: 1 }} />
 
-      <div role="dialog" aria-modal="true" style={{ position: "fixed", left: 0, right: 0, top: 0, bottom: navTop, zIndex: 45 }}>
+      <div role="dialog" aria-modal="true" style={{ position: "fixed", left: 0, right: 0, top: 0, bottom: navTop, zIndex: 45, pointerEvents: "none" }}>
         <div style={{ position: "absolute", inset: 0, background: "rgba(13,13,13,0.08)" }} />
         <div
           style={{
-            position: "absolute",
-            left: "50%",
-            bottom: 0,
-            transform: "translateX(-50%)",
-            width: "100%",
-            maxWidth: 430,
-            background: "#F0F0EB",
-            borderTop: "4px solid #C8E600",
-            boxShadow: "0 -10px 30px rgba(0,0,0,0.12)",
-            padding: "14px 20px 16px",
+            position: "absolute", left: "50%", bottom: 0, transform: "translateX(-50%)",
+            width: "100%", maxWidth: 430, background: "#F0F0EB",
+            borderTop: "4px solid #C8E600", boxShadow: "0 -10px 30px rgba(0,0,0,0.12)",
+            padding: "14px 20px 16px", pointerEvents: "auto",
           }}
         >
           <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: "#666", marginBottom: 4 }}>Choose a direction</div>
           <h1 style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 18, lineHeight: 1.2, color: "#0D0D0D", margin: "0 0 8px" }}>
-            We’ll style your trickiest pieces.
+            Two ways to style{anchor ? ` your ${anchor.colour} ${anchor.garmentType || anchor.category}` : " this piece"}.
           </h1>
           <p style={{ fontFamily: '"Space Mono", monospace', fontSize: 11, lineHeight: 1.45, color: "#555", margin: "0 0 12px" }}>
-            Pick a mood and we’ll build fresh looks for your colour season{colour ? ` (${colour.season})` : ""} and Kibbe type{kibbe ? ` (${kibbe.type})` : ""}.
+            Pick a mood and we'll build two different outfits using the same anchor item{colour ? ` (${colour.season})` : ""}{kibbe ? ` · ${kibbe.type}` : ""}.
           </p>
 
           <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 12 }}>
             {DIRECTIONS.map((d) => {
               const active = d === direction;
-              const used = generatedDirections.includes(d);
               return (
                 <button
                   key={d}
-                  onClick={() => { if (!used) onDirectionChange(d); }}
-                  disabled={used}
+                  onClick={() => onDirectionChange(d)}
                   style={{
-                    background: active ? "#0D0D0D" : used ? "#F5F5F5" : "#FFFFFF",
-                    color: active ? "#C8E600" : used ? "#999" : "#0D0D0D",
+                    background: active ? "#0D0D0D" : "#FFFFFF",
+                    color: active ? "#C8E600" : "#0D0D0D",
                     border: active ? "1px solid #0D0D0D" : "1px solid #D8D8D2",
-                    padding: "10px 14px",
-                    textAlign: "left",
-                    cursor: used ? "not-allowed" : "pointer",
-                    fontFamily: '"Space Grotesk", sans-serif',
-                    fontWeight: 700,
-                    fontSize: 13,
-                    letterSpacing: "0.04em",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
+                    padding: "10px 14px", textAlign: "left", cursor: "pointer",
+                    fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 13,
+                    letterSpacing: "0.04em", display: "flex", alignItems: "center", justifyContent: "space-between",
                     minHeight: 44,
                   }}
                 >
                   <span>{d}</span>
-                  {(active || used) && <i className="ti ti-check" style={{ fontSize: 15, color: active ? "#C8E600" : "#999" }} />}
+                  {active && <i className="ti ti-check" style={{ fontSize: 15, color: "#C8E600" }} />}
                 </button>
               );
             })}
@@ -7878,29 +7999,21 @@ function ScreenOutfits({
 
           <button
             onClick={() => onGenerate(direction)}
-            disabled={!direction || generatedDirections.includes(direction)}
             style={{
-              width: "100%",
-              background: direction && !generatedDirections.includes(direction) ? "#C8E600" : "#E0E0DA",
-              color: direction && !generatedDirections.includes(direction) ? "#0D0D0D" : "#999",
-              border: 0,
-              fontFamily: '"Space Grotesk", sans-serif',
-              fontWeight: 700,
-              fontSize: 12,
-              letterSpacing: "0.1em",
-              textTransform: "uppercase",
-              padding: "14px 18px",
-              cursor: direction && !generatedDirections.includes(direction) ? "pointer" : "not-allowed",
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 8,
+              width: "100%", background: "#C8E600", color: "#0D0D0D", border: 0,
+              fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 12,
+              letterSpacing: "0.1em", textTransform: "uppercase",
+              padding: "14px 18px", cursor: "pointer",
+              display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8,
             }}
           >
             Generate outfits <span>→</span>
           </button>
         </div>
       </div>
+      {anchorPickerOpen && (
+        <AnchorPicker wardrobe={wardrobe} currentAnchorId={anchor?.id || null} onPick={onSelectAnchor} onClose={() => setAnchorPickerOpen(false)} />
+      )}
     </div>
   );
 }
