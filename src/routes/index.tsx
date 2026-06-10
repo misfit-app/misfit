@@ -4268,10 +4268,11 @@ function Screen07({
     line: overrides.line ?? aiValues.line,
   };
   const keys: KibbeFeatureKey[] = ["bone", "flesh", "line"];
+  const tr = useT();
   return (
     <div className="screen dark">
-      <div className="eyebrow">kibbe · check my reading</div>
-      <h1 className="h1">Does this look right?</h1>
+      <div className="eyebrow">{tr("s07.eyebrow")}</div>
+      <h1 className="h1">{tr("s07.title")}</h1>
       <div style={{ marginTop: 20 }}>
         {keys.map((k) => (
           <KibbeReadingRow
@@ -4290,7 +4291,7 @@ function Screen07({
       </div>
       <div style={{ marginTop: "auto" }}>
         <button className="btn btn-primary-dark" onClick={onContinue}>
-          Looks right — continue →
+          {tr("s07.cta")}
         </button>
       </div>
     </div>
