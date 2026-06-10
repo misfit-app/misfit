@@ -34,10 +34,12 @@ type ColourResult = {
     depth?: string;
     chroma?: string;
     contrast?: string;
+    contrastScore?: number;
     clarity?: string;
     luminosity?: string;
     winterStrength?: string;
     springEnergy?: string;
+    dominantCharacteristic?: string;
   };
   features: {
     skinUndertone: string;
@@ -1059,6 +1061,16 @@ Step 19f — Olive skin safeguard Olive undertones are frequently misclassified.
 
 Step 19g — Earn-the-Autumn / earn-the-Soft validation Before selecting Soft Autumn, True/Warm Autumn, or Soft Summer as the leader, the model must internally answer: "Why is this person NOT Bright Spring, Bright Winter, or Deep Winter?" with concrete evidence (not just "the features look dark" or "the features look warm"). If the answer is weak or amounts to depth/darkness alone, reduce the leading muted/Autumn score and re-rank.
 
+Step 19h — Cool Summer protection CRITICAL. Cool Summer is defined by TEMPERATURE DOMINANCE, not by softness or lightness. Before assigning Light Summer or Soft Summer, you MUST evaluate Cool Summer as a distinct candidate. Cool Summer profile: clearly cool undertone, medium contrast, medium depth, moderate (not muted) chroma, balanced clarity. Palette affinity test — does this person look harmonious in cool navy, slate blue, raspberry, smoky teal, cool charcoal? If yes, and more so than in Light Summer pastels or Soft Summer dusty tones, raise Cool Summer above the other Summer subtypes. Summer subtype rule: Light Summer is chosen only when LIGHTNESS dominates (low contrast, delicate colouring, lighter overall value). Soft Summer is chosen only when SOFTNESS dominates (lowest chroma, blended appearance, visibly muted). Cool Summer is chosen when COOLNESS dominates (cool undertone, medium contrast/depth, cooler harmony). Identify which characteristic dominates and pick accordingly — do not default to Light or Soft.
+
+Step 19i — Palette stress tests Before locking in the leader, simulate compatibility with each palette group and rank them: Winter palette (black, optic white, cobalt, emerald, magenta); Spring palette (coral, bright peach, turquoise, grass green, tomato red); Summer palette (slate blue, raspberry, smoky teal, cool navy, charcoal); Autumn palette (olive, rust, camel, moss, terracotta). The winning season MUST belong to the palette group the person is most likely to support. If the Winter palette wins, do not assign Cool Summer or Soft Summer. If the Spring palette wins, do not assign Soft Autumn or True Autumn. If the Summer palette wins via cool navy/raspberry/charcoal (not the Light Summer pastels), prefer Cool Summer over Light or Soft Summer.
+
+Step 19j — Dimension dominance Identify and record ONE dominant characteristic across: cool, warm, light, soft, bright, deep. The final season MUST match this dominant characteristic. Cool → Cool Winter / Cool Summer. Warm → True Spring / True Autumn. Light → Light Spring / Light Summer. Soft → Soft Summer / Soft Autumn. Bright → Bright Spring / Bright Winter. Deep → Deep Winter / Deep Autumn. If the chosen season does not match the dominant characteristic, re-rank.
+
+Step 19k — Draping integration If draping data is provided in the user input, treat it as a major classification signal. Agreement with portrait analysis raises confidence to CLEAR; mild disagreement lowers confidence; strong disagreement forces BORDERLINE with both seasons returned. Never ignore draping.
+
+Step 19l — Final validation gate Before returning, verify: (a) all 12 seasons scored; (b) Cool Summer was explicitly compared against Light Summer and Soft Summer; (c) Bright Spring was explicitly compared against Soft Autumn and True/Warm Autumn; (d) Winter family was explicitly compared against Summer family via the Winter palette test; (e) the dominant characteristic (cool/warm/light/soft/bright/deep) was identified and the chosen season matches it. If any check fails, re-evaluate from Step 9 before returning.
+
 Step 20 — Sanity checks Before producing output, run these final checks:
 
 Check A: If the result is a warm season and the skin is medium-deep or deep — is there actual warm evidence (golden glow, olive tone, warm hair, warm eye flecks)? Or did you default to warm because the skin is dark? If the latter, re-examine for cool signals.
@@ -1080,7 +1092,7 @@ You MUST always include "eyeColour" and "hairColour" as TOP-LEVEL fields AND ins
 Examples of valid eyeColour values: "cool hazel-grey", "warm hazel", "soft blue-grey", "icy blue", "dark cool brown", "amber", "olive green", "not detected".
 Examples of valid hairColour values: "dark brown", "ash brown", "warm chestnut", "black-brown", "platinum", "auburn", "cool-toned dark brown", "not detected".
 
-{ "season": "Cool Winter", "confidence": "CLEAR", "alternateSeason": null, "undertone": "cool", "depth": "medium-deep", "chroma": "high", "eyeColour": "cool hazel-grey", "hairColour": "cool-toned dark brown", "seasonScores": { "Light Spring": 12, "Warm Spring": 8, "Bright Spring": 35, "Light Summer": 30, "Cool Summer": 58, "Soft Summer": 25, "Soft Autumn": 10, "Warm Autumn": 6, "Deep Autumn": 22, "Bright Winter": 70, "Cool Winter": 86, "Deep Winter": 64 }, "metrics": { "temperature": "cool", "depth": "medium-deep", "chroma": "clear", "contrast": "high", "clarity": "sharp", "luminosity": "balanced", "winterStrength": "strong", "springEnergy": "weak" }, "features": { "skinUndertone": "cool", "eyeColour": "cool hazel-grey", "hairColour": "cool-toned dark brown", "valueDepth": "medium-deep", "chroma": "high", "contrastLevel": "high", "lightingCorrection": "applied small warmth correction for camera cool-shift", "photoQuality": "good" }, "palette": [], "reasoning": "Brief explanation of the key signals that led to this result. Mention what you saw in skin, hair, and eyes. If BORDERLINE, name both candidate seasons and explain the split. If UNCLEAR, explain what the photo is missing.", "second_season": null, "photo_issues": null }
+{ "season": "Cool Winter", "confidence": "CLEAR", "alternateSeason": null, "undertone": "cool", "depth": "medium-deep", "chroma": "high", "eyeColour": "cool hazel-grey", "hairColour": "cool-toned dark brown", "seasonScores": { "Light Spring": 12, "Warm Spring": 8, "Bright Spring": 35, "Light Summer": 30, "Cool Summer": 58, "Soft Summer": 25, "Soft Autumn": 10, "Warm Autumn": 6, "Deep Autumn": 22, "Bright Winter": 70, "Cool Winter": 86, "Deep Winter": 64 }, "metrics": { "temperature": "cool", "depth": "medium-deep", "chroma": "clear", "contrast": "high", "contrastScore": 8, "clarity": "sharp", "luminosity": "balanced", "winterStrength": "strong", "springEnergy": "weak", "dominantCharacteristic": "cool" }, "features": { "skinUndertone": "cool", "eyeColour": "cool hazel-grey", "hairColour": "cool-toned dark brown", "valueDepth": "medium-deep", "chroma": "high", "contrastLevel": "high", "lightingCorrection": "applied small warmth correction for camera cool-shift", "photoQuality": "good" }, "palette": [], "reasoning": "Brief explanation of the key signals that led to this result. Mention what you saw in skin, hair, and eyes. If BORDERLINE, name both candidate seasons and explain the split. If UNCLEAR, explain what the photo is missing.", "second_season": null, "photo_issues": null }
 
 "season": one of the 12 season names
 
@@ -1090,17 +1102,23 @@ Examples of valid hairColour values: "dark brown", "ash brown", "warm chestnut",
 
 "seasonScores": REQUIRED. Object mapping every one of the 12 canonical season names to a 0–100 integer score (Light Spring, Warm Spring, Bright Spring, Light Summer, Cool Summer, Soft Summer, Soft Autumn, Warm Autumn, Deep Autumn, Bright Winter, Cool Winter, Deep Winter). Always present, even at CLEAR confidence.
 
-"metrics": REQUIRED. Object exposing the dimensional reasoning behind the season choice. All eight fields are required strings, chosen from these enumerated values:
+"metrics": REQUIRED. Object exposing the dimensional reasoning behind the season choice. All fields are required, chosen from these enumerated values:
 - "temperature": "warm" | "cool" | "neutral-warm" | "neutral-cool" | "neutral" (undertone only; never determines season alone)
 - "depth": "light" | "medium-light" | "medium" | "medium-deep" | "deep" (combine skin + eyes + hair; do not use skin alone)
-- "chroma": "muted" | "moderate" | "clear" | "bright" (colour intensity; MUST NOT be inferred from depth — Deep Winter is deep+clear, Bright Spring is medium+bright, Soft Autumn is medium+muted)
-- "contrast": "low" | "medium" | "medium-high" | "high" (visible difference between skin, eyes, hair)
-- "clarity": "soft" | "balanced" | "sharp" (edge definition — Soft Summer = soft, Bright Winter = sharp)
-- "luminosity": "muted" | "balanced" | "luminous" (how much the skin reflects light — Bright Spring = luminous, Soft Autumn = muted; helps separate Spring from Autumn)
-- "winterStrength": "weak" | "moderate" | "strong" (could this person wear black, optic white, jewel tones, high contrast without being overwhelmed? strong → raise Bright/True/Deep Winter)
-- "springEnergy": "weak" | "moderate" | "strong" (could this person wear coral, bright peach, clear turquoise, grass green, warm fuchsia without being overwhelmed? strong → raise Bright/True Spring)
+- "chroma": "muted" | "moderate" | "clear" | "bright" (colour intensity; MUST NOT be inferred from depth — Deep Winter is deep+clear, Bright Spring is medium+bright, Soft Autumn is medium+muted). Dark features do NOT imply muted colouring.
+- "contrastScore": integer 1–10 (1–3 low, 4–6 medium, 7–10 high — visible value difference between skin, eyes, and hair). This metric should heavily influence Summer vs Winter classification: scores ≥7 strongly favour Winter family over Summer.
+- "contrast": "low" | "medium" | "medium-high" | "high" (legacy band derived from contrastScore)
+- "clarity": "soft" | "balanced" | "sharp" (Soft Summer = soft, Cool Summer = balanced, Bright Winter = sharp)
+- "luminosity": "muted" | "balanced" | "luminous" (Bright Spring = luminous, Soft Autumn = muted; helps separate Spring from Autumn)
+- "winterStrength": "weak" | "moderate" | "strong" (can this person wear black, optic white, emerald, cobalt, jewel tones without being overwhelmed? strong → raise Cool Winter, Deep Winter, Bright Winter)
+- "springEnergy": "weak" | "moderate" | "strong" (can this person wear coral, clear peach, warm turquoise, grass green, bright tomato red without being overwhelmed? strong → raise Bright Spring and True Spring)
+- "dominantCharacteristic": "cool" | "warm" | "light" | "soft" | "bright" | "deep" (the single dimension that most defines this person; the chosen season MUST match it)
 
-Internal validation: before assigning Soft Autumn, True/Warm Autumn, or Soft Summer, verify that metrics.winterStrength is NOT "strong" AND metrics.springEnergy is NOT "strong" unless you can cite compelling evidence in reasoning. Otherwise re-rank.
+Internal validation:
+- Before assigning Soft Autumn, True/Warm Autumn, or Soft Summer, verify that metrics.winterStrength is NOT "strong" AND metrics.springEnergy is NOT "strong" unless compelling evidence is cited. Otherwise re-rank.
+- Before assigning Light Summer or Soft Summer, verify Cool Summer was scored at least as high based on its own merits (cool undertone + medium contrast + moderate chroma + cool palette affinity). If Cool Summer fits better, choose Cool Summer.
+- Before assigning Cool Summer or Soft Summer, verify metrics.winterStrength is NOT "strong"; if it is, raise Winter family scores and re-rank.
+- The final "season" MUST be consistent with metrics.dominantCharacteristic.
 
 "eyeColour" and "hairColour": REQUIRED. Always present at top level AND in features. Use "not detected" if you genuinely cannot identify.
 
@@ -1246,15 +1264,19 @@ Internal validation: before assigning Soft Autumn, True/Warm Autumn, or Soft Sum
           if (!raw || typeof raw !== "object") return undefined;
           const r = raw as Record<string, unknown>;
           const str = (v: unknown) => (typeof v === "string" ? v : undefined);
+          const numRaw = r.contrastScore ?? r.contrast_score;
+          const numVal = typeof numRaw === "number" ? numRaw : Number(numRaw);
           const out = {
             temperature: str(r.temperature),
             depth: str(r.depth),
             chroma: str(r.chroma),
             contrast: str(r.contrast),
+            contrastScore: Number.isFinite(numVal) ? numVal : undefined,
             clarity: str(r.clarity),
             luminosity: str(r.luminosity),
             winterStrength: str(r.winterStrength ?? r.winter_strength),
             springEnergy: str(r.springEnergy ?? r.spring_energy),
+            dominantCharacteristic: str(r.dominantCharacteristic ?? r.dominant_characteristic ?? r.dominant),
           };
           return Object.values(out).some((v) => v !== undefined) ? out : undefined;
         })(),
