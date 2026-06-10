@@ -2027,7 +2027,7 @@ Return ONLY valid JSON:
   // Render
   let content: React.ReactNode = null;
   switch (screen) {
-    case "01": content = <Screen01 onStart={() => goto("11")} onSkipToWardrobe={loadReturningUserMock} />; break;
+    case "01": content = <Screen01 onStart={() => goto("11")} onSkipToWardrobe={() => setShowSaveProgress(true)} />; break;
     case "01b": content = <Screen01b selected={userGender} onSelect={setUserGender} onContinue={() => { setSkipMode(false); goto("04a"); }} />; break;
     case "02": content = <Screen01b selected={userGender} onSelect={setUserGender} onContinue={() => { setSkipMode(false); goto("04a"); }} />; break;
     case "04a":
