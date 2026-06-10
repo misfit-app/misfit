@@ -3510,7 +3510,8 @@ function Screen06({
 
 // ──────────────────────────────────────────────────────────────────────────
 // Screen 06b — Colour halo draping
-const SEASON_RAYS: Record<SeasonFamily, string[]> = {
+// Broad-family palettes (used as fallback when scores aren't available).
+const SEASON_RAYS: Record<string, string[]> = {
   Spring: ["#F0A500", "#E17055", "#FDCB6E", "#FAB1A0", "#00B894", "#74B9FF", "#FD79A8", "#FF7675"],
   Summer: ["#A89BAE", "#B8A9A9", "#9BA8A8", "#C4B8C0", "#8A9BAA", "#B0A8B8", "#8FA3B1", "#B8A9C9"],
   Autumn: ["#B87333", "#C4956A", "#8B6914", "#A0785A", "#556B2F", "#6B4226", "#D4A76A", "#8B4513"],
@@ -3519,7 +3520,7 @@ const SEASON_RAYS: Record<SeasonFamily, string[]> = {
   "Deep Autumn": ["#5C3317", "#8B4513", "#2F4F2F", "#6B3A2A", "#4A3728", "#3D2B1F", "#8B7355", "#556B2F"],
 };
 
-const SEASON_LABEL_COLOUR: Record<SeasonFamily, string> = {
+const SEASON_LABEL_COLOUR: Record<string, string> = {
   Spring: "#F0A500",
   Summer: "#8FA3B1",
   Autumn: "#B87333",
@@ -3527,6 +3528,26 @@ const SEASON_LABEL_COLOUR: Record<SeasonFamily, string> = {
   "Soft Autumn": "#B87333",
   "Deep Autumn": "#5C3317",
 };
+
+// Resolve the 8 ray colours for any draping fan label (12-season name OR broad family).
+function drapingRaysFor(season: SeasonFamily): string[] {
+  if (SEASON_RAYS[season]) return SEASON_RAYS[season];
+  const canonical = SEASON_ALIASES[normaliseSeason(season)] ?? normaliseSeason(season);
+  const p = SEASON_PALETTES[canonical];
+  if (p && p.length) {
+    // Pad to 8 wedges by cycling the palette.
+    const out: string[] = [];
+    for (let i = 0; i < 8; i++) out.push(p[i % p.length]);
+    return out;
+  }
+  return SEASON_RAYS.Summer;
+}
+
+function drapingLabelColourFor(season: SeasonFamily): string {
+  if (SEASON_LABEL_COLOUR[season]) return SEASON_LABEL_COLOUR[season];
+  const rays = drapingRaysFor(season);
+  return rays[0] ?? "#C8E600";
+}
 
 function pickDrapingFans(undertone: string): [SeasonFamily, SeasonFamily] {
   const u = (undertone || "").toLowerCase().replace(/\s+/g, "-");
@@ -3539,8 +3560,8 @@ function pickDrapingFans(undertone: string): [SeasonFamily, SeasonFamily] {
   return ["Summer", "Soft Autumn"];
 }
 
-// Map any of the 12 canonical seasons to the SeasonFamily key used for fan palettes.
-function seasonToDrapingFamily(season: string): SeasonFamily | null {
+// Broad family helper kept for legacy comparisons.
+function seasonToBroadFamily(season: string): string | null {
   const s = (season || "").toLowerCase();
   if (!s) return null;
   if (s.includes("soft autumn")) return "Soft Autumn";
@@ -3552,8 +3573,8 @@ function seasonToDrapingFamily(season: string): SeasonFamily | null {
   return null;
 }
 
-// From 12-season scores, pick up to 3 DISTINCT draping families.
-// Rules: top season sets the leader; drop any season scoring >25 below the leader; dedupe by family.
+// From 12-season scores, pick up to 3 specific candidate seasons to drape.
+// Rules: leader sets the top; drop anything > 25 points below leader; keep canonical season names.
 function pickDrapingFansFromScores(scores: Record<string, number> | undefined): SeasonFamily[] {
   if (!scores) return [];
   const entries = Object.entries(scores)
@@ -3562,14 +3583,18 @@ function pickDrapingFansFromScores(scores: Record<string, number> | undefined): 
   if (!entries.length) return [];
   const leader = entries[0][1];
   const kept = entries.filter(([, v]) => leader - v <= 25);
-  const families: SeasonFamily[] = [];
+  const seasons: SeasonFamily[] = [];
+  const seen = new Set<string>();
   for (const [season] of kept) {
-    const fam = seasonToDrapingFamily(season);
-    if (fam && !families.includes(fam)) families.push(fam);
-    if (families.length >= 3) break;
+    const canonical = SEASON_ALIASES[normaliseSeason(season)] ?? normaliseSeason(season);
+    if (!canonical || seen.has(canonical)) continue;
+    seen.add(canonical);
+    seasons.push(canonical);
+    if (seasons.length >= 3) break;
   }
-  return families;
+  return seasons;
 }
+
 
 
 function buildHaloWedges(cx: number, cy: number, w: number, h: number, count: number): string[] {
