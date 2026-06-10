@@ -624,9 +624,9 @@ const pt: Dict = {
   "results.kibbeFamily": "Família Kibbe",
   "results.colourSeason": "Estação cromática",
 
-  "conf.clear": "claro",
-  "conf.borderline": "limite",
-  "conf.unclear": "indefinido",
+  "conf.clear": "Definido",
+  "conf.borderline": "Limite",
+  "conf.unclear": "Inconclusivo",
 
   "s02.eyebrow": "Como funciona",
   "s02.title.l1": "Duas fotos.",
