@@ -136,7 +136,8 @@ type Outfit = {
   boardFailed?: boolean;
 };
 
-type SeasonFamily = "Spring" | "Summer" | "Autumn" | "Winter" | "Soft Autumn" | "Deep Autumn";
+// Draping fan label — may be a broad family (legacy fallback) or any of the 12 canonical seasons.
+type SeasonFamily = string;
 
 type UserGender = "woman" | "man" | "nonbinary";
 
