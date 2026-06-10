@@ -8179,7 +8179,7 @@ function ScreenOutfits({
                 display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8,
               }}
             >
-              Generate outfits <span>→</span>
+              {tr("outfits.generate")} <span>→</span>
             </button>
           )}
         </div>
