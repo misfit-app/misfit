@@ -2658,16 +2658,17 @@ function Screen01b({
 
 
 function Screen02({ onNext }: { onNext: () => void }) {
+  const t = useT();
   const rows = [
-    ["01", "Colour season", "From your selfie"],
-    ["02", "Kibbe body type", "From your full-body photo"],
-    ["03", "Wardrobe scoring", "Every item scored against both"],
+    ["01", t("s02.row01.label"), t("s02.row01.sub")],
+    ["02", t("s02.row02.label"), t("s02.row02.sub")],
+    ["03", t("s02.row03.label"), t("s02.row03.sub")],
   ];
   const privacy: [string, string][] = [
-    ["check", "Deleted immediately after analysis."],
-    ["check", "We store your results, not photos."],
-    ["check", "Never used to train AI without consent."],
-    ["check", "Never sold or shared."],
+    ["check", t("s02.privacy.1")],
+    ["check", t("s02.privacy.2")],
+    ["check", t("s02.privacy.3")],
+    ["check", t("s02.privacy.4")],
   ];
   return (
     <div
