@@ -8117,27 +8117,37 @@ function ScreenOutfits({
 
           <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 12 }}>
             {DIRECTIONS.map((d) => {
-              const active = d === direction;
+              const used = generatedDirections.includes(d);
+              const active = d === direction && !used;
               return (
                 <button
                   key={d}
-                  onClick={() => onDirectionChange(d)}
+                  onClick={() => { if (!used) onDirectionChange(d); }}
+                  disabled={used}
                   style={{
                     background: active ? "#0D0D0D" : "#FFFFFF",
-                    color: active ? "#C8E600" : "#0D0D0D",
+                    color: used ? "#999" : active ? "#C8E600" : "#0D0D0D",
                     border: active ? "1px solid #0D0D0D" : "1px solid #D8D8D2",
-                    padding: "10px 14px", textAlign: "left", cursor: "pointer",
+                    padding: "10px 14px", textAlign: "left",
+                    cursor: used ? "not-allowed" : "pointer",
+                    opacity: used ? 0.7 : 1,
                     fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 13,
                     letterSpacing: "0.04em", display: "flex", alignItems: "center", justifyContent: "space-between",
                     minHeight: 44,
                   }}
                 >
-                  <span>{d}</span>
+                  <span>{used ? `✓ ${d}` : d}</span>
                   {active && <i className="ti ti-check" style={{ fontSize: 15, color: "#C8E600" }} />}
                 </button>
               );
             })}
           </div>
+
+          {allDirectionsUsed && (
+            <div style={{ marginBottom: 12, padding: "12px 14px", border: "1px solid #D8D8D2", background: "#FFFFFF", textAlign: "center", fontFamily: "var(--font-mono)", fontSize: 11, letterSpacing: "0.06em", color: "#0D0D0D" }}>
+              You've explored all four styling directions.
+            </div>
+          )}
 
           {error && (
             <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#B42318", marginBottom: 10 }}>
@@ -8159,18 +8169,24 @@ function ScreenOutfits({
             </div>
           )}
 
-          <button
-            onClick={() => onGenerate(direction)}
-            style={{
-              width: "100%", background: "#C8E600", color: "#0D0D0D", border: 0,
-              fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 12,
-              letterSpacing: "0.1em", textTransform: "uppercase",
-              padding: "14px 18px", cursor: "pointer",
-              display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8,
-            }}
-          >
-            Generate outfits <span>→</span>
-          </button>
+          {!allDirectionsUsed && (
+            <button
+              onClick={() => { if (!generatedDirections.includes(direction)) onGenerate(direction); }}
+              disabled={generatedDirections.includes(direction)}
+              style={{
+                width: "100%",
+                background: generatedDirections.includes(direction) ? "#D8D8D2" : "#C8E600",
+                color: "#0D0D0D", border: 0,
+                fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 12,
+                letterSpacing: "0.1em", textTransform: "uppercase",
+                padding: "14px 18px",
+                cursor: generatedDirections.includes(direction) ? "not-allowed" : "pointer",
+                display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8,
+              }}
+            >
+              Generate outfits <span>→</span>
+            </button>
+          )}
         </div>
       </div>
       {anchorPickerOpen && (
