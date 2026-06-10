@@ -3,6 +3,20 @@ import { Component, useEffect, useMemo, useRef, useState, type ErrorInfo, type R
 import { toast } from "sonner";
 import { useI18n, useT, aiLanguageInstruction, directionLabel, tStatic, localizeFeatureValue, translateAnalysisPhrase, type Lang } from "@/lib/i18n";
 import { InstallPromptSheet, hasSeenInstallPrompt } from "@/components/InstallPrompt";
+import { SaveProgressSheet } from "@/components/SaveProgressSheet";
+import { supabase } from "@/integrations/supabase/client";
+import {
+  hydrateFromCloud,
+  savePersistedAnalysis,
+  savePersistedWardrobeItem,
+  deletePersistedWardrobeItem,
+  savePersistedOutfit,
+  setOutfitSavedFlag,
+  savePersistedShoppingItem,
+  deletePersistedShoppingItem,
+  savePersistedProfile,
+  claimGuestDataNow,
+} from "@/lib/persistence";
 
 export const Route = createFileRoute("/")({
   component: App,
@@ -952,6 +966,12 @@ function App() {
   const [drapingChoice, setDrapingChoice] = useState<SeasonFamily | null>(null);
   const [aiDrapingChoice, setAiDrapingChoice] = useState<SeasonFamily | null>(null);
 
+  // Save-progress (optional sign-in) sheet
+  const [showSaveProgress, setShowSaveProgress] = useState(false);
+  const { lang: appLang } = useI18n();
+  const hydratedRef = useRef(false);
+  const savedSnapshotRef = useRef<Map<string, string>>(new Map());
+
   const goto = (s: Screen) => {
     if (typeof window !== "undefined") {
       window.scrollTo(0, 0);
@@ -973,6 +993,120 @@ function App() {
     if (screen === "08" && (!colour || !kibbe)) { console.warn("[nav] 08 missing colour/kibbe"); goto("01"); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [screen, colour, kibbe, selfie]);
+
+  // ── Cloud persistence: hydrate on mount ────────────────────────────────
+  useEffect(() => {
+    if (hydratedRef.current) return;
+    hydratedRef.current = true;
+    void hydrateFromCloud().then((snap) => {
+      if (!snap) return;
+      // Only hydrate when local state is empty (local is source of truth).
+      if (snap.analysis && !colour && !kibbe) {
+        if (snap.analysis.colour) setColour(snap.analysis.colour as ColourResult);
+        if (snap.analysis.kibbe) setKibbe(snap.analysis.kibbe as KibbeResult);
+        if (snap.analysis.meaning) setMeaning(snap.analysis.meaning as StyleMeaning);
+      }
+      if (snap.wardrobe.length && wardrobe.length === 0) {
+        setWardrobe(snap.wardrobe as unknown as WardrobeItem[]);
+      }
+      if (snap.outfits.length && (outfits === null || outfits.length === 0)) {
+        const saved = snap.outfits.filter((o) => o.isSaved) as unknown as Outfit[];
+        if (saved.length) setSavedOutfits(saved);
+      }
+      if (snap.shopping.length && shoppingList.length === 0) {
+        setShoppingList(snap.shopping as unknown as ShoppingItem[]);
+      }
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // ── Mirror state → cloud (fire-and-forget) ─────────────────────────────
+  useEffect(() => {
+    if (!colour && !kibbe && !meaning) return;
+    savePersistedAnalysis({ colour, kibbe, meaning });
+  }, [colour, kibbe, meaning]);
+
+  useEffect(() => {
+    const snap = savedSnapshotRef.current;
+    for (const item of wardrobe) {
+      const key = `w:${item.id}`;
+      const json = JSON.stringify(item);
+      if (snap.get(key) !== json) {
+        snap.set(key, json);
+        savePersistedWardrobeItem(item as unknown as { id: string });
+      }
+    }
+  }, [wardrobe]);
+
+  useEffect(() => {
+    if (!outfits) return;
+    for (const o of outfits) {
+      const key = `o:${o.id}`;
+      const json = JSON.stringify(o);
+      if (savedSnapshotRef.current.get(key) !== json) {
+        savedSnapshotRef.current.set(key, json);
+        savePersistedOutfit({ ...(o as unknown as Record<string, unknown>), id: o.id, isSaved: false } as { id: string });
+      }
+    }
+  }, [outfits]);
+
+  useEffect(() => {
+    const savedIds = new Set(savedOutfits.map((o) => o.id));
+    for (const o of savedOutfits) {
+      savePersistedOutfit({ ...(o as unknown as Record<string, unknown>), id: o.id, isSaved: true } as { id: string });
+    }
+    // Flip is_saved=false for previously-saved outfits no longer in the saved list.
+    for (const key of savedSnapshotRef.current.keys()) {
+      if (!key.startsWith("savedFlag:")) continue;
+      const id = key.slice("savedFlag:".length);
+      if (!savedIds.has(id)) {
+        savedSnapshotRef.current.delete(key);
+        setOutfitSavedFlag(id, false);
+      }
+    }
+    for (const o of savedOutfits) savedSnapshotRef.current.set(`savedFlag:${o.id}`, "1");
+  }, [savedOutfits]);
+
+  useEffect(() => {
+    const seenIds = new Set<string>();
+    for (const item of shoppingList) {
+      seenIds.add(item.id);
+      const key = `s:${item.id}`;
+      const json = JSON.stringify(item);
+      if (savedSnapshotRef.current.get(key) !== json) {
+        savedSnapshotRef.current.set(key, json);
+        savePersistedShoppingItem(item as unknown as { id: string });
+      }
+    }
+    for (const key of [...savedSnapshotRef.current.keys()]) {
+      if (!key.startsWith("s:")) continue;
+      const id = key.slice(2);
+      if (!seenIds.has(id)) {
+        savedSnapshotRef.current.delete(key);
+        deletePersistedShoppingItem(id);
+      }
+    }
+  }, [shoppingList]);
+
+  useEffect(() => {
+    savePersistedProfile({
+      language: appLang,
+      user_gender: userGender ?? null,
+      has_completed_onboarding: hasCompletedOnboarding,
+    });
+  }, [appLang, userGender, hasCompletedOnboarding]);
+
+  // ── Auth listener: claim guest data when user signs in ─────────────────
+  useEffect(() => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_IN") {
+        void claimGuestDataNow();
+      }
+    });
+    return () => sub.subscription.unsubscribe();
+  }, []);
+
+
 
   const loadReturningUserMock = () => {
     const mockColour: ColourResult = {
@@ -2078,7 +2212,7 @@ Return ONLY valid JSON:
       goto("16");
     }} />; break;
     case "17":
-      content = colour && kibbe ? <Screen17 colour={colour} kibbe={kibbe} wardrobe={wardrobe} onShowInstall={() => { installManualOpenRef.current = true; setShowInstallPrompt(true); }} onRetakeColour={() => {
+      content = colour && kibbe ? <Screen17 colour={colour} kibbe={kibbe} wardrobe={wardrobe} onShowSaveProgress={() => setShowSaveProgress(true)} onShowInstall={() => { installManualOpenRef.current = true; setShowInstallPrompt(true); }} onRetakeColour={() => {
         setColourKnown(false); setKibbeKnown(true); setRetakeMode("colour");
         setIsRetake(true); retakeToastShownRef.current = false;
         // Fresh check-my-reading + draping on retake — don't carry over previous picks.
@@ -2284,6 +2418,7 @@ Return ONLY valid JSON:
         onClose={() => { setShowInstallPrompt(false); installManualOpenRef.current = false; }}
         persistDismiss={!installManualOpenRef.current}
       />
+      <SaveProgressSheet open={showSaveProgress} onOpenChange={setShowSaveProgress} />
 
 
       {isWardrobeFlowScreen ? (
@@ -7139,11 +7274,12 @@ function Screen14({
 
 
 function Screen17({
-  colour, kibbe, wardrobe, onRetakeColour, onRetakeKibbe, onShowInstall,
+  colour, kibbe, wardrobe, onRetakeColour, onRetakeKibbe, onShowInstall, onShowSaveProgress,
 }: {
   colour: ColourResult; kibbe: KibbeResult; wardrobe: WardrobeItem[];
   onRetakeColour: () => void; onRetakeKibbe: () => void;
   onShowInstall: () => void;
+  onShowSaveProgress: () => void;
 }) {
   const t = useT();
   const { lang, setLang } = useI18n();
@@ -7216,6 +7352,22 @@ function Screen17({
           })}
         </div>
       </div>
+
+      <button
+        type="button"
+        onClick={onShowSaveProgress}
+        style={{
+          background: "#fff", padding: 14, marginTop: 12,
+          display: "flex", alignItems: "center", justifyContent: "space-between",
+          gap: 12, border: 0, width: "100%", textAlign: "left", cursor: "pointer",
+        }}
+      >
+        <div>
+          <div style={{ fontWeight: 700, fontSize: 14 }}>{t("profile.saveProgress")}</div>
+          <div style={{ fontSize: 12, color: "#666", marginTop: 4 }}>{t("profile.saveProgressDesc")}</div>
+        </div>
+        <i className="ti ti-cloud-upload" style={{ fontSize: 22, color: "#111" }} />
+      </button>
 
       <button
         type="button"
