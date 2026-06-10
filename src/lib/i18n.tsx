@@ -123,6 +123,9 @@ const en: Dict = {
   "results.kibbeFamily": "Kibbe family",
   "results.colourSeason": "Colour season",
 
+  // connectors
+  "connector.or": "or",
+
   // confidence
   "conf.clear": "clear",
   "conf.borderline": "borderline",
