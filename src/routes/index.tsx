@@ -191,10 +191,10 @@ class WardrobeFlowErrorBoundary extends Component<{
     if (this.state.hasError) {
       return (
         <div className="screen dark" style={{ justifyContent: "center", gap: 18 }}>
-          <div className="eyebrow" style={{ color: "#C8E600" }}>Wardrobe upload</div>
-          <h1 className="h1" style={{ maxWidth: 360 }}>Something interrupted this upload.</h1>
+          <div className="eyebrow" style={{ color: "#C8E600" }}>{tStatic("err.wardrobe.eyebrow")}</div>
+          <h1 className="h1" style={{ maxWidth: 360 }}>{tStatic("err.wardrobe.title")}</h1>
           <p style={{ color: "#aaa", fontSize: 14, lineHeight: 1.6, maxWidth: 360, margin: 0 }}>
-            Your detected items are safe. You can return to the review screen and keep going.
+            {tStatic("err.wardrobe.body")}
           </p>
           <button
             className="btn btn-primary-dark"
@@ -203,7 +203,7 @@ class WardrobeFlowErrorBoundary extends Component<{
               this.props.onRecover();
             }}
           >
-            Return to item review
+            {tStatic("err.wardrobe.cta")}
           </button>
         </div>
       );
