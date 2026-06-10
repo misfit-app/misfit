@@ -28,6 +28,7 @@ type ColourResult = {
   alternateSeason: string | null;
   depth?: string | null;
   chroma?: string | null;
+  seasonScores?: Record<string, number>;
   features: {
     skinUndertone: string;
     skinUndertoneOptions?: string[];
