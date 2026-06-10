@@ -1741,36 +1741,26 @@ Internal validation:
 
   // Outfit generation
   const outfitRunIdRef = useRef(0);
-  const runOutfitGeneration = async (direction: OutfitDirection = outfitDirection) => {
+  const runOutfitGeneration = async (
+    direction: OutfitDirection = outfitDirection,
+    anchorIdOverride?: string,
+  ) => {
     if (wardrobe.length === 0) return;
-    if (generatedDirections.includes(direction)) {
-      setOutfitError(`You've already generated ${direction} outfits. Pick a new direction.`);
-      setOutfitStatus("error");
-      return;
-    }
     const runId = ++outfitRunIdRef.current;
     setOutfitStatus("loading");
     setOutfitError(null);
     try {
-      // Exclude underwear & swimwear from anchor eligibility (still visible in wardrobe).
-      const INELIGIBLE_ANCHOR_RE = /\b(bra|sports?\s*bra|underwear|brief|briefs|panty|panties|thong|shapewear|lingerie|slip|swim(wear|suit|\s*shorts)?|bikini|one[-\s]?piece(\s*swim)?|beach\s*cover[-\s]?up|cover[-\s]?up)\b/i;
-      const isEligibleAnchor = (it: WardrobeItem) => {
-        const hay = `${it.category || ""} ${it.garmentType || ""}`.toLowerCase();
-        return !INELIGIBLE_ANCHOR_RE.test(hay);
-      };
-      // Anchor on LOWEST-scoring eligible items. Rotate if previous anchors were used.
-      const sortedAsc = [...wardrobe].filter(isEligibleAnchor).sort((a, b) => (a.paletteScore || 0) - (b.paletteScore || 0));
-      const prevAnchors = new Set(previousAnchorIdsRef.current);
-      const rotated = [
-        ...sortedAsc.filter((it) => !prevAnchors.has(it.id)),
-        ...sortedAsc.filter((it) => prevAnchors.has(it.id)),
-      ];
-      const anchors = rotated.slice(0, 2);
-      if (anchors.length === 0) {
+      // Resolve anchor: explicit override → state → lowest-scoring eligible item.
+      const eligible = wardrobe.filter(isEligibleAnchor);
+      if (eligible.length === 0) {
         setOutfitError("We need at least one everyday clothing item to create outfits.");
         setOutfitStatus("error");
         return;
       }
+      const sortedAsc = [...eligible].sort((a, b) => (a.paletteScore || 0) - (b.paletteScore || 0));
+      const chosenId = anchorIdOverride || anchorItemId || sortedAsc[0].id;
+      const anchor = eligible.find((it) => it.id === chosenId) || sortedAsc[0];
+      if (anchor.id !== anchorItemId) setAnchorItemId(anchor.id);
 
       const wardrobeForPrompt = wardrobe.map((it) => ({
         id: it.id,
@@ -1780,20 +1770,21 @@ Internal validation:
         paletteScore: it.paletteScore,
         kibbeMatch: it.kibbeMatch,
       }));
-      const anchorsForPrompt = anchors.map((it) => ({
-        id: it.id,
-        name: `${it.colour} ${it.garmentType || it.category}`.trim(),
-        garmentType: it.garmentType || it.category,
-        colour: it.colour,
-        paletteScore: it.paletteScore,
-      }));
+      const anchorForPrompt = {
+        id: anchor.id,
+        name: `${anchor.colour} ${anchor.garmentType || anchor.category}`.trim(),
+        garmentType: anchor.garmentType || anchor.category,
+        colour: anchor.colour,
+        paletteScore: anchor.paletteScore,
+      };
 
-      const system = `You are a personal stylist for Misfit, building Pinterest-worthy outfit inspiration for 2025/2026. Your job is to make low-scoring wardrobe pieces feel desirable when styled with intention. The user will NOT see your reasoning.
+      const system = `You are a personal stylist for Misfit, building Pinterest-worthy outfit inspiration for 2025/2026. Your job is to show the user TWO meaningfully different ways to style ONE specific anchor item from their wardrobe. The user will NOT see your reasoning.
 
 Rules:
-1. Anchor each outfit on EXACTLY ONE provided anchor item (one outfit per anchor).
-2. Classify the anchor's weather category: "cold", "mild", or "warm". ALL suggested pieces must match it.
-3. OUTFIT COMPLETENESS — pick suggested pieces based on the anchor's category so the outfit always covers top + bottom + shoe (+ optional accessory/outerwear):
+1. BOTH outfits MUST use the SAME provided anchor item as the anchor piece. Do not change the anchor between outfits.
+2. The two outfits must feel MEANINGFULLY different — different vibes, silhouettes, contexts, or styling registers within the chosen direction. Examples: casual vs polished, soft vs structured, layered vs streamlined, daytime vs evening, minimal vs textured. Give each outfit a short "vibe" label (2–4 words) that captures its angle.
+3. Classify the anchor's weather category once: "cold", "mild", or "warm". BOTH outfits use the same weather category, and all suggested pieces must match it.
+4. OUTFIT COMPLETENESS — pick suggested pieces based on the anchor's category so each outfit covers top + bottom + shoe (+ optional accessory/outerwear):
    - Anchor is TOP → suggest bottom, shoe, and (accessory OR outerwear)
    - Anchor is BOTTOM → suggest top, shoe, and (accessory OR outerwear)
    - Anchor is DRESS / ONE-PIECE → suggest outerwear, shoe, accessory
@@ -1801,29 +1792,30 @@ Rules:
    - Anchor is SHOES → suggest top, bottom, and (accessory OR outerwear)
    - Anchor is ACCESSORY → suggest top, bottom, shoe
    Always return 3 suggested pieces (max 4). Never leave the outfit incomplete.
-4. NEUTRAL SHOE & ACCESSORY RULE — shoes and bags must stay within practical neutrals: black, ivory, cream, beige, taupe, camel, brown, chocolate, grey, metallic gold, metallic silver, burgundy (as a dark neutral). Never pick an unusual coloured shoe or bag (e.g. pale aqua) just because the colour is in the user's palette. Only deviate for "Going out" if it strongly fits the palette. Goal: fashionable but findable.
-5. TREND CUES — favour current 2025/2026 styling: relaxed tailoring, barrel-leg or wide-leg trousers, longline coats, suede bags, ballet/mesh flats, slim sneakers, scarf styling, corduroy, refined-sporty, utility details, soft boho, layered jewellery, structured bags, elevated basics. Avoid generic, dated or runway-costume looks.
-6. Respect the user's colour season and Kibbe internally; do not output reasoning paragraphs.
-7. For each suggested piece, "imagePrompt" must produce a clean editorial product image: garment only, soft natural light, no model, no props, off-white background. Include the exact colour and garment name in the prompt.
-8. Outfits must never duplicate each other or any names listed in "avoidSuggestedNames".
+5. NEUTRAL SHOE & ACCESSORY RULE — shoes and bags must stay within practical neutrals: black, ivory, cream, beige, taupe, camel, brown, chocolate, grey, metallic gold, metallic silver, burgundy (as a dark neutral). Only deviate for "Going out" if it strongly fits the palette. Goal: fashionable but findable.
+6. TREND CUES — favour current 2025/2026 styling: relaxed tailoring, barrel-leg or wide-leg trousers, longline coats, suede bags, ballet/mesh flats, slim sneakers, scarf styling, corduroy, refined-sporty, utility details, soft boho, layered jewellery, structured bags, elevated basics. Avoid generic, dated or runway-costume looks.
+7. Respect the user's colour season and Kibbe internally; do not output reasoning paragraphs.
+8. For each suggested piece, "imagePrompt" must produce a clean editorial product image: garment only, soft natural light, no model, no props, off-white background. Include the exact colour and garment name in the prompt.
+9. The two outfits must not duplicate each other or any names listed in "avoidSuggestedNames".
 
 Return ONLY valid JSON:
-{"outfits":[{"direction":"${direction}","anchorItem":{"id":"<wardrobe id>","name":"","category":"","colour":"","score":0,"weatherCategory":"cold|mild|warm"},"suggestedItems":[{"name":"","category":"","colour":"","imagePrompt":""}],"outfitScore":0}]}`;
+{"outfits":[{"direction":"${direction}","vibe":"","anchorItem":{"id":"<wardrobe id>","name":"","category":"","colour":"","score":0,"weatherCategory":"cold|mild|warm"},"suggestedItems":[{"name":"","category":"","colour":"","imagePrompt":""}],"outfitScore":0}]}`;
 
       const user = JSON.stringify({
         colourSeason: colour?.season || "unknown",
         palette: colour?.palette || [],
         kibbeType: kibbe?.type || "unknown",
         wardrobe: wardrobeForPrompt,
-        anchorItems: anchorsForPrompt,
+        anchorItem: anchorForPrompt,
         direction,
         trendEra: "2025/2026 fashion",
         avoidSuggestedNames: previousSuggestionNamesRef.current.slice(-20),
-        request: `Build exactly ${anchors.length} distinct outfits — one per anchor item. Each outfit must use its assigned anchor as the ANCHOR PIECE and add 3 suggested pieces (max 4) that complete the look per the COMPLETENESS rule.`,
+        request: `Build exactly 2 distinct outfits in the "${direction}" direction. BOTH outfits must use the provided anchor item as the anchor piece. The two outfits must feel meaningfully different (give each a short vibe label).`,
       });
 
       type RawOutfit = {
         direction?: string;
+        vibe?: string;
         anchorItem?: { id?: string; name?: string; category?: string; colour?: string; score?: number; weatherCategory?: string };
         suggestedItems?: Array<{ name?: string; category?: string; colour?: string; imagePrompt?: string }>;
         outfitScore?: number;
@@ -1831,15 +1823,13 @@ Return ONLY valid JSON:
       const data = await callClaude<{ outfits: RawOutfit[] }>({ system, user });
       if (runId !== outfitRunIdRef.current) return;
 
-      const validIds = new Set(wardrobe.map((w) => w.id));
       const parsed: Outfit[] = (data.outfits || []).slice(0, 2).map((o, idx) => {
-        const anchorId = (o.anchorItem?.id && validIds.has(o.anchorItem.id)) ? o.anchorItem!.id! : anchors[idx]?.id || anchors[0].id;
-        const anchorItem = wardrobe.find((w) => w.id === anchorId) || anchors[0];
         const weather = (["cold", "mild", "warm"] as const).includes(o.anchorItem?.weatherCategory as WeatherCategory)
           ? (o.anchorItem!.weatherCategory as WeatherCategory)
           : "mild";
-        const anchorCategory = o.anchorItem?.category || anchorItem.garmentType || anchorItem.category;
-        const anchorColour = o.anchorItem?.colour || anchorItem.colour;
+        const anchorCategory = anchor.garmentType || anchor.category;
+        const anchorColour = anchor.colour;
+        const anchorName = `${anchorColour} ${anchorCategory}`.trim();
         const suggestions = (o.suggestedItems || []).slice(0, 4).map((s, si) => ({
           id: `sug-${Date.now()}-${idx}-${si}`,
           name: s.name || "Item",
@@ -1849,20 +1839,20 @@ Return ONLY valid JSON:
           rendering: true as const,
         }));
 
-        // Build hero image prompt CLIENT-SIDE so it can only describe the exact items rendered in the cards.
         const itemLines = [
-          `- ANCHOR: ${anchorColour} ${anchorCategory} ("${o.anchorItem?.name || `${anchorColour} ${anchorCategory}`.trim()}")`,
+          `- ANCHOR: ${anchorColour} ${anchorCategory} ("${anchorName}")`,
           ...suggestions.map((s) => `- ${s.colour} ${s.category} ("${s.name}")`),
         ].join("\n");
-        const heroPrompt = `Create a Pinterest-style flat lay outfit board using ONLY the following items. Do not add, remove, replace, recolour, or reinterpret any item. Render every item visible, balanced composition, magazine-quality editorial styling, neutral off-white or warm beige background, soft natural light, no models, no text, no logos, no extra props beyond the listed items. Direction: ${direction}. Weather: ${weather}.\n\nITEMS:\n${itemLines}\n\nThe board must contain exactly ${suggestions.length + 1} items — the anchor and the listed suggested items — in their exact colours and categories.`;
+        const heroPrompt = `Create a Pinterest-style flat lay outfit board using ONLY the following items. Do not add, remove, replace, recolour, or reinterpret any item. Render every item visible, balanced composition, magazine-quality editorial styling, neutral off-white or warm beige background, soft natural light, no models, no text, no logos, no extra props beyond the listed items. Direction: ${direction}. Vibe: ${o.vibe || ""}. Weather: ${weather}.\n\nITEMS:\n${itemLines}\n\nThe board must contain exactly ${suggestions.length + 1} items — the anchor and the listed suggested items — in their exact colours and categories.`;
 
         return {
           id: `outfit-${Date.now()}-${idx}`,
           direction: (o.direction as OutfitDirection) || direction,
-          anchorItemId: anchorId,
-          anchorName: o.anchorItem?.name || `${anchorColour} ${anchorCategory}`.trim(),
-          anchorScore: anchorItem.paletteScore || 0,
+          anchorItemId: anchor.id,
+          anchorName,
+          anchorScore: anchor.paletteScore || 0,
           weatherCategory: weather,
+          vibe: o.vibe || "",
           suggestions,
           score: Math.max(0, Math.min(100, Math.round(Number(o.outfitScore) || 0))),
           boardPrompt: heroPrompt,
@@ -1870,19 +1860,17 @@ Return ONLY valid JSON:
         };
       });
 
-      // Track for repetition-avoidance on next regenerate
-      previousAnchorIdsRef.current = [...new Set([...previousAnchorIdsRef.current, ...parsed.map((p) => p.anchorItemId)])].slice(-6);
       previousSuggestionNamesRef.current = [
         ...previousSuggestionNamesRef.current,
         ...parsed.flatMap((p) => p.suggestions.map((s) => s.name)),
       ].slice(-40);
 
-      setOutfits((prev) => [...parsed, ...(prev || [])]);
+      // Replace any previously generated outfits — we only show outfits for the current anchor + direction.
+      setOutfits(parsed);
       setOutfitStatus("ready");
-      setGeneratedDirections((prev) => prev.includes(direction) ? prev : [...prev, direction]);
+      setGeneratedDirections([direction]);
 
       parsed.forEach((outfit) => {
-        // hero board image (built client-side from exact item list)
         if (outfit.boardPrompt) {
           void fetch("/api/generate-product-image", {
             method: "POST",
