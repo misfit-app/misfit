@@ -8140,7 +8140,7 @@ function ScreenOutfits({
 
           {allDirectionsUsed && (
             <div style={{ marginBottom: 12, padding: "12px 14px", border: "1px solid #D8D8D2", background: "#FFFFFF", textAlign: "center", fontFamily: "var(--font-mono)", fontSize: 11, letterSpacing: "0.06em", color: "#0D0D0D" }}>
-              You've explored all four styling directions.
+              {tr("outfits.allDirectionsUsed")}
             </div>
           )}
 
