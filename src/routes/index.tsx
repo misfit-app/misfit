@@ -6353,13 +6353,14 @@ async function renderProductImage(
 }
 
 function Screen12({ onFlatlay, onSingle, onPhotoOfSelf, onBack, wardrobeCount }: { onFlatlay: () => void; onSingle: () => void; onPhotoOfSelf: () => void; onBack: () => void; wardrobeCount: number }) {
+  const t = useT();
   const BackBtn = (
     <button
       onClick={onBack}
       style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: 6, background: "transparent", border: 0, padding: 0, marginBottom: 12, color: "#0D0D0D" }}
     >
       <i className="ti ti-arrow-left" style={{ fontSize: 18, color: "#0D0D0D" }} />
-      <span style={{ fontFamily: "var(--font-main)", fontSize: 13, color: "#0D0D0D" }}>Back</span>
+      <span style={{ fontFamily: "var(--font-main)", fontSize: 13, color: "#0D0D0D" }}>{t("common.back")}</span>
     </button>
   );
   if (wardrobeCount >= 10) {
@@ -6368,9 +6369,9 @@ function Screen12({ onFlatlay, onSingle, onPhotoOfSelf, onBack, wardrobeCount }:
         {BackBtn}
         <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", gap: 12 }}>
           <i className="ti ti-lock" style={{ fontSize: 28, color: "#D0D0CA" }} />
-          <div style={{ fontFamily: "var(--font-display, 'Space Grotesk')", fontWeight: 700, fontSize: 16, color: "#0D0D0D" }}>Wardrobe full</div>
-          <div style={{ fontSize: 12, color: "#888", maxWidth: 280 }}>The beta is limited to 10 items. Full version coming soon.</div>
-          <button onClick={onBack} className="btn" style={{ marginTop: 16, background: "#0D0D0D", color: "#fff", maxWidth: 240 }}>Back to wardrobe</button>
+          <div style={{ fontFamily: "var(--font-display, 'Space Grotesk')", fontWeight: 700, fontSize: 16, color: "#0D0D0D" }}>{t("s12.full.title")}</div>
+          <div style={{ fontSize: 12, color: "#888", maxWidth: 280 }}>{t("s12.full.body")}</div>
+          <button onClick={onBack} className="btn" style={{ marginTop: 16, background: "#0D0D0D", color: "#fff", maxWidth: 240 }}>{t("s12.full.cta")}</button>
         </div>
       </div>
     );
@@ -6378,8 +6379,8 @@ function Screen12({ onFlatlay, onSingle, onPhotoOfSelf, onBack, wardrobeCount }:
   return (
     <div className="screen">
       {BackBtn}
-      <div style={{ fontSize: 12, color: "#888", textTransform: "uppercase", letterSpacing: "0.08em" }}>Add items</div>
-      <h1 className="h1">Choose how to add</h1>
+      <div style={{ fontSize: 12, color: "#888", textTransform: "uppercase", letterSpacing: "0.08em" }}>{t("s12.eyebrow")}</div>
+      <h1 className="h1">{t("s12.title")}</h1>
       <div style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 20 }}>
         <button
           onClick={onFlatlay}
@@ -6387,8 +6388,8 @@ function Screen12({ onFlatlay, onSingle, onPhotoOfSelf, onBack, wardrobeCount }:
         >
           <i className="ti ti-stack-2" style={{ fontSize: 26 }} />
           <div style={{ flex: 1 }}>
-            <div style={{ fontWeight: 700 }}>Flat-lay photo</div>
-            <div style={{ fontSize: 12, color: "#333" }}>Multiple items at once</div>
+            <div style={{ fontWeight: 700 }}>{t("s12.flatlay")}</div>
+            <div style={{ fontSize: 12, color: "#333" }}>{t("s12.flatlay.sub")}</div>
           </div>
           <i className="ti ti-arrow-right" style={{ fontSize: 18 }} />
         </button>
@@ -6398,8 +6399,8 @@ function Screen12({ onFlatlay, onSingle, onPhotoOfSelf, onBack, wardrobeCount }:
         >
           <i className="ti ti-user" style={{ fontSize: 26, color: "#0D0D0D" }} />
           <div style={{ flex: 1 }}>
-            <div style={{ fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 13, color: "#0D0D0D" }}>Photo of yourself</div>
-            <div style={{ fontFamily: "var(--font-main)", fontSize: 11, color: "#555" }}>Upload any photo — we’ll detect what you’re wearing</div>
+            <div style={{ fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 13, color: "#0D0D0D" }}>{t("s12.self")}</div>
+            <div style={{ fontFamily: "var(--font-main)", fontSize: 11, color: "#555" }}>{t("s12.self.sub")}</div>
           </div>
           <i className="ti ti-arrow-right" style={{ fontSize: 18, color: "#888" }} />
         </button>
@@ -6409,8 +6410,8 @@ function Screen12({ onFlatlay, onSingle, onPhotoOfSelf, onBack, wardrobeCount }:
         >
           <i className="ti ti-shirt" style={{ fontSize: 26 }} />
           <div style={{ flex: 1 }}>
-            <div style={{ fontWeight: 700 }}>Single item</div>
-            <div style={{ fontSize: 12, color: "#777" }}>One at a time</div>
+            <div style={{ fontWeight: 700 }}>{t("s12.single")}</div>
+            <div style={{ fontSize: 12, color: "#777" }}>{t("s12.single.sub")}</div>
           </div>
           <i className="ti ti-arrow-right" style={{ fontSize: 18 }} />
         </button>
@@ -6420,14 +6421,14 @@ function Screen12({ onFlatlay, onSingle, onPhotoOfSelf, onBack, wardrobeCount }:
         >
           <i className="ti ti-link" style={{ fontSize: 26 }} />
           <div style={{ flex: 1 }}>
-            <div style={{ fontWeight: 700 }}>Add by URL</div>
-            <div style={{ fontSize: 12, color: "#777" }}>Paste a shop link</div>
+            <div style={{ fontWeight: 700 }}>{t("s12.url")}</div>
+            <div style={{ fontSize: 12, color: "#777" }}>{t("s12.url.sub")}</div>
           </div>
-          <span style={{ background: "#eee", padding: "2px 8px", fontSize: 10, borderRadius: 999, textTransform: "uppercase", letterSpacing: "0.08em" }}>soon</span>
+          <span style={{ background: "#eee", padding: "2px 8px", fontSize: 10, borderRadius: 999, textTransform: "uppercase", letterSpacing: "0.08em" }}>{t("s01b.soon").toLowerCase()}</span>
         </button>
       </div>
       <div style={{ marginTop: "auto", color: "#888", fontSize: 12, textAlign: "center" }}>
-        Even 10 items is enough to start.
+        {t("s12.enough")}
       </div>
     </div>
   );
