@@ -3297,11 +3297,12 @@ function Screen05({ mode = "none", fire, ready, onContinue }: { mode?: "none" | 
     }
   }, [ready, onContinue]);
 
+  const trLS = useT();
   const config = mode === "colour"
-    ? { eyebrow: "RE-ANALYSING", title: "Updating your colour season…", labels: ["Reading your features", "Determining your season", "Updating your results"] }
+    ? { eyebrow: trLS("load.eyebrow.reAnalysing"), title: trLS("load.colour.title"), labels: [trLS("load.colour.step1"), trLS("load.colour.step2"), trLS("load.colour.step3")] }
     : mode === "kibbe"
-      ? { eyebrow: "RE-ANALYSING", title: "Updating your body type…", labels: ["Reading your proportions", "Determining your type", "Updating your results"] }
-      : { eyebrow: "ANALYSING", title: "Working on both at once…", labels: ["Reading colour features", "Analysing body proportions", "Generating your results"] };
+      ? { eyebrow: trLS("load.eyebrow.reAnalysing"), title: trLS("load.kibbe.title"), labels: [trLS("load.kibbe.step1"), trLS("load.kibbe.step2"), trLS("load.kibbe.step3")] }
+      : { eyebrow: trLS("load.eyebrow.analysing"), title: trLS("load.both.title"), labels: [trLS("load.both.step1"), trLS("load.both.step2"), trLS("load.both.step3")] };
 
   const stepCount = config.labels.length;
   const activeIdx = ready ? stepCount : Math.min(stepCount - 1, Math.floor(tick / 3));
@@ -4525,6 +4526,7 @@ function ScreenMeaningLoading({
   onSkip?: () => void;
   onContinue: () => void;
 }) {
+  const tML = useT();
   const [elapsed, setElapsed] = useState(0);
   const [timedOut, setTimedOut] = useState(false);
   useEffect(() => {
@@ -4551,10 +4553,10 @@ function ScreenMeaningLoading({
   const showError = !!error || (timedOut && !hasMeaning && !loading);
 
   const steps = [
-    { label: "Colour season confirmed", status: "done" as const },
-    { label: "Body type confirmed", status: "done" as const },
+    { label: tML("s08load.step1"), status: "done" as const },
+    { label: tML("s08load.step2"), status: "done" as const },
     {
-      label: "Building your style profile",
+      label: tML("s08load.step3"),
       status: hasMeaning ? ("done" as const) : showError ? ("error" as const) : ("active" as const),
     },
   ];
@@ -4562,10 +4564,10 @@ function ScreenMeaningLoading({
   return (
     <div style={{ background: "#0D0D0D", color: "#F0F0EB", minHeight: "100vh", padding: 24, display: "flex", flexDirection: "column" }}>
       <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#C8E600", textTransform: "uppercase", letterSpacing: "0.12em" }}>
-        Finalising your results
+        {tML("s08load.eyebrow")}
       </div>
       <h1 style={{ fontFamily: "var(--font-display)", fontWeight: 700, fontSize: 20, color: "#F0F0EB", letterSpacing: "-0.03em", margin: "10px 0 24px" }}>
-        {showError ? "We hit a snag" : "Pulling it all together…"}
+        {showError ? tML("s08load.title.err") : tML("s08load.title.ok")}
       </h1>
 
       <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
@@ -4597,7 +4599,7 @@ function ScreenMeaningLoading({
       </div>
 
       <div style={{ marginTop: 24, fontFamily: "var(--font-mono)", fontSize: 11, color: "#444", letterSpacing: "0.1em", textTransform: "uppercase" }}>
-        Elapsed {elapsed}s
+        {tML("s08load.elapsed").replace("{n}", String(elapsed))}
       </div>
 
       {showError && (
@@ -4605,7 +4607,7 @@ function ScreenMeaningLoading({
           <div style={{ display: "flex", alignItems: "flex-start", gap: 10, padding: "12px 14px", background: "#1A1A1A", borderLeft: "2px solid #FFC107" }}>
             <span style={{ color: "#FFC107", fontSize: 16, lineHeight: 1, marginTop: 1 }}>⚠</span>
             <div style={{ fontFamily: "var(--font-display)", fontSize: 12, color: "#F0F0EB", lineHeight: 1.5 }}>
-              Something went wrong building your profile. Your season and body type are still saved.
+              {tML("s08load.errBody")}
             </div>
           </div>
           <button
@@ -4616,7 +4618,7 @@ function ScreenMeaningLoading({
               textTransform: "uppercase", cursor: "pointer",
             }}
           >
-            Try again
+            {tML("s08load.retry")}
           </button>
           <button
             onClick={() => onSkip?.()}
@@ -4626,7 +4628,7 @@ function ScreenMeaningLoading({
               textTransform: "uppercase", cursor: "pointer",
             }}
           >
-            See my results anyway
+            {tML("s08load.skip")}
           </button>
         </div>
       )}
@@ -5948,6 +5950,7 @@ function ScreenPhotoInterstitial({
   onTimeout: () => void;
   note?: string;
 }) {
+  const tPhoto = useT();
   useEffect(() => {
     if (status !== "running") return;
     const t = setTimeout(onTimeout, 8000);
@@ -5957,12 +5960,12 @@ function ScreenPhotoInterstitial({
   if (status === "running") {
     return (
       <LoadingScreen
-        eyebrow="ANALYSING YOUR PHOTO"
-        title="Detecting what you’re wearing…"
+        eyebrow={tPhoto("s12p.load.eyebrow")}
+        title={tPhoto("s12p.load.title")}
         steps={[
-          { label: "Detecting clothing items", status: "active" },
-          { label: "Scoring each piece", status: "pending" },
-          { label: "Saving to wardrobe", status: "pending" },
+          { label: tPhoto("s12p.load.detecting"), status: "active" },
+          { label: tPhoto("s12p.load.scoring"), status: "pending" },
+          { label: tPhoto("s12p.load.saving"), status: "pending" },
         ]}
       />
     );
@@ -6474,6 +6477,7 @@ function Screen12Photo({
   onCancel: () => void;
   onAdded: (items: WardrobeItem[]) => void;
 }) {
+  const tDet = useT();
   type Phase = "upload" | "running" | "ready" | "empty" | "failed" | "timeout";
   const [phase, setPhase] = useState<Phase>("upload");
   const [photo, setPhoto] = useState<{ data: string; mime: string; url: string } | null>(null);
@@ -6704,12 +6708,15 @@ function Screen12Photo({
     const scoredCount = items.filter((i) => i.scored).length;
     const detectingDone = items.length > 0;
     const scoringDone = items.length > 0 && scoredCount === items.length;
+    const scoringLabel = items.length
+      ? tDet("load.scoring.with").replace("{n}", String(scoredCount)).replace("{total}", String(items.length))
+      : tDet("s12p.load.scoring");
     const steps: LoadingStep[] = [
-      { label: "Detecting clothing items", status: detectingDone ? "done" : "active" },
-      { label: `Scoring each piece${items.length ? ` (${scoredCount}/${items.length})` : ""}`, status: !detectingDone ? "pending" : scoringDone ? "done" : "active" },
-      { label: "Saving to wardrobe", status: scoringDone ? "active" : "pending" },
+      { label: tDet("s12p.load.detecting"), status: detectingDone ? "done" : "active" },
+      { label: scoringLabel, status: !detectingDone ? "pending" : scoringDone ? "done" : "active" },
+      { label: tDet("s12p.load.saving"), status: scoringDone ? "active" : "pending" },
     ];
-    return <LoadingScreen eyebrow="ANALYSING YOUR PHOTO" title="Detecting what you’re wearing…" steps={steps} />;
+    return <LoadingScreen eyebrow={tDet("s12p.load.eyebrow")} title={tDet("s12p.load.title")} steps={steps} />;
   }
 
   // Empty
@@ -6916,6 +6923,7 @@ function Screen14({
   onBack?: () => void;
   onAddToWardrobe: () => void;
 }) {
+  const tS14 = useT();
   type Detected = {
     id: number;
     category: string;
@@ -7053,11 +7061,11 @@ function Screen14({
 
   // Detect phase — loading
   const steps: LoadingStep[] = [
-    { label: "Detecting items in photo", status: "active" },
-    { label: "Cropping each item", status: "pending" },
+    { label: tS14("load.detect.step1"), status: "active" },
+    { label: tS14("load.detect.step2"), status: "pending" },
   ];
   return (
-    <LoadingScreen eyebrow="DETECTING ITEMS" title="Detecting items in your photo" steps={steps} onBack={onBack} />
+    <LoadingScreen eyebrow={tS14("load.detect.eyebrow")} title={tS14("load.detect.title")} steps={steps} onBack={onBack} />
   );
 }
 
