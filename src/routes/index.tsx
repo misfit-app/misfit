@@ -7029,14 +7029,15 @@ function Screen14({
   }, []);
 
   if (phase === "review") {
+    const headlineKey = items.length === 1 ? "s14.review.headline.one" : "s14.review.headline.many";
     return (
       <ItemReviewScreen
-        headline={`We found ${items.length} item${items.length === 1 ? "" : "s"}`}
-        subtext="Remove anything you don't want to add."
+        headline={tS14(headlineKey).replace("{n}", String(items.length))}
+        subtext={tS14("s14.review.sub")}
         items={items}
         setItems={setItems}
-        primaryCTA="Add these to my wardrobe →"
-        secondaryCTA="I can see more"
+        primaryCTA={tS14("s14.review.primary")}
+        secondaryCTA={tS14("s14.review.secondary")}
         onPrimary={onAddToWardrobe}
         onSecondary={() => setPhase("manual")}
         userKibbeType={kibbe?.type}
@@ -7049,14 +7050,14 @@ function Screen14({
     return (
       <div className="screen dark">
         {onBack && <BackBar onBack={onBack} dark />}
-        <div className="eyebrow">Recount</div>
-        <h1 className="h1">How many items are in the photo?</h1>
+        <div className="eyebrow">{tS14("s14.manual.eyebrow")}</div>
+        <h1 className="h1">{tS14("s14.manual.title")}</h1>
         <input
           type="number"
           min={1}
           value={manualCount}
           onChange={(e) => setManualCount(e.target.value)}
-          placeholder="e.g. 6"
+          placeholder={tS14("s14.manual.placeholder")}
           style={{ marginTop: 18, width: "100%", padding: "14px 16px", background: "#1a1a1a", border: "1px solid #333", color: "#fff", fontSize: 16 }}
         />
         <div style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: 10 }}>
@@ -7065,9 +7066,9 @@ function Screen14({
             disabled={!manualCount}
             onClick={() => { startedRef.current = true; runDetection(Number(manualCount)); }}
           >
-            Re-analyse
+            {tS14("s14.manual.cta")}
           </button>
-          <button className="btn" style={{ background: "#1a1a1a", color: "#fff" }} onClick={() => setPhase("review")}>Cancel</button>
+          <button className="btn" style={{ background: "#1a1a1a", color: "#fff" }} onClick={() => setPhase("review")}>{tS14("common.cancel")}</button>
         </div>
       </div>
     );
