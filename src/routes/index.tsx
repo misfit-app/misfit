@@ -6647,9 +6647,9 @@ function Screen12Photo({
           {BackBtn}
           <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", gap: 12 }}>
             <i className="ti ti-lock" style={{ fontSize: 28, color: "#D0D0CA" }} />
-            <div style={{ fontFamily: "var(--font-display, 'Space Grotesk')", fontWeight: 700, fontSize: 16, color: "#0D0D0D" }}>Wardrobe full</div>
-            <div style={{ fontSize: 12, color: "#888", maxWidth: 280 }}>The beta is limited to 10 items. Full version coming soon.</div>
-            <button onClick={onCancel} className="btn" style={{ marginTop: 16, background: "#0D0D0D", color: "#fff", maxWidth: 240 }}>Back</button>
+            <div style={{ fontFamily: "var(--font-display, 'Space Grotesk')", fontWeight: 700, fontSize: 16, color: "#0D0D0D" }}>{tDet("s12.full.title")}</div>
+            <div style={{ fontSize: 12, color: "#888", maxWidth: 280 }}>{tDet("s12.full.body")}</div>
+            <button onClick={onCancel} className="btn" style={{ marginTop: 16, background: "#0D0D0D", color: "#fff", maxWidth: 240 }}>{tDet("common.back")}</button>
           </div>
         </div>
       );
@@ -6657,9 +6657,9 @@ function Screen12Photo({
     return (
       <div className="screen">
         {BackBtn}
-        <h1 className="h1">Upload a photo of yourself</h1>
+        <h1 className="h1">{tDet("s12p.title")}</h1>
         <div style={{ fontFamily: "var(--font-main)", fontSize: 13, color: "#888", marginTop: 6 }}>
-          Any photo works — mirror selfie, outfit photo, Instagram post.
+          {tDet("s12p.sub")}
         </div>
 
         <input ref={inputRef} type="file" accept="image/*" style={{ display: "none" }} onChange={onPick} />
@@ -6675,12 +6675,12 @@ function Screen12Photo({
             <>
               <i className="ti ti-user" style={{ fontSize: 32, color: "#888" }} />
               <div style={{ fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 13, color: "#0D0D0D", textTransform: "uppercase", letterSpacing: "0.06em" }}>
-                Choose a photo
+                {tDet("s12p.choose")}
               </div>
               <div style={{ fontFamily: "var(--font-main)", fontSize: 12, color: "#999" }}>
-                Full body works best
+                {tDet("s12p.fullBody")}
               </div>
-              <span className="upload-tap-pill">Tap to select photo</span>
+              <span className="upload-tap-pill">{tDet("s04.tapToSelect")}</span>
             </>
           )}
         </button>
@@ -6688,13 +6688,13 @@ function Screen12Photo({
 
         <div style={{ marginTop: 20, display: "flex", flexDirection: "column", gap: 10 }}>
           {[
-            "Full body or at least waist-up visible",
-            "Any lighting — even indoor photos work",
-            "The more of the outfit visible, the better",
-          ].map((t) => (
-            <div key={t} style={{ display: "flex", gap: 10, alignItems: "center" }}>
+            tDet("s12p.tip.1"),
+            tDet("s12p.tip.2"),
+            tDet("s12p.tip.3"),
+          ].map((tx) => (
+            <div key={tx} style={{ display: "flex", gap: 10, alignItems: "center" }}>
               <i className="ti ti-check" style={{ fontSize: 16, color: "#C8E600" }} />
-              <span style={{ fontFamily: "var(--font-main)", fontSize: 13, color: "#555" }}>{t}</span>
+              <span style={{ fontFamily: "var(--font-main)", fontSize: 13, color: "#555" }}>{tx}</span>
             </div>
           ))}
         </div>
@@ -6710,7 +6710,7 @@ function Screen12Photo({
               cursor: photo ? "pointer" : "default",
             }}
           >
-            Detect my outfit
+            {tDet("s12p.cta")}
           </button>
         </div>
       </div>
