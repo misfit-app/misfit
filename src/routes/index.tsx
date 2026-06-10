@@ -2842,6 +2842,7 @@ function Screen04(props: {
   onAnalyse: () => void;
   onSkip: () => void;
 }) {
+  const t = useT();
   const { variant } = props;
   const both = variant === "04d";
   const colourReady = props.colourKnown ? !!props.knownSeason : !!props.selfie;
@@ -2849,10 +2850,10 @@ function Screen04(props: {
   const ready = colourReady && kibbeReady;
 
   const ctaLabel =
-    variant === "04a" ? "Analyse my photos"
-    : variant === "04b" ? "Analyse Kibbe only"
-    : variant === "04c" ? "Analyse colour only"
-    : "Go to my wardrobe";
+    variant === "04a" ? t("s04.cta.both")
+    : variant === "04b" ? t("s04.cta.kibbe")
+    : variant === "04c" ? t("s04.cta.colour")
+    : t("s04.cta.skip");
 
   return (
     <div className="screen">
