@@ -3345,7 +3345,7 @@ function Screen06({
   const skinOptions = (colour.features.skinUndertoneOptions && colour.features.skinUndertoneOptions.length > 0) ? colour.features.skinUndertoneOptions : DEFAULT_SKIN_OPTIONS;
   const eyeOptions = (colour.features.eyeColourOptions && colour.features.eyeColourOptions.length > 0) ? colour.features.eyeColourOptions : DEFAULT_EYE_OPTIONS;
   const hairOptions = (colour.features.hairColourOptions && colour.features.hairColourOptions.length > 0) ? colour.features.hairColourOptions : DEFAULT_HAIR_OPTIONS;
-  const rows = [
+  const allRows = [
     {
       key: "skin",
       label: "Skin undertone",
@@ -3371,6 +3371,11 @@ function Screen06({
       options: hairOptions,
     },
   ];
+  // Hide rows whose value is missing — the colour API may omit eye/hair fields.
+  const rows = allRows.filter((r) => {
+    const v = (r.value ?? "").toString().trim();
+    return v.length > 0 && v !== "—";
+  });
 
   return (
     <div className="screen dark">
