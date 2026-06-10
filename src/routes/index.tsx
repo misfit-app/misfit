@@ -1090,6 +1090,10 @@ Examples of valid hairColour values: "dark brown", "ash brown", "warm chestnut",
         // eslint-disable-next-line no-console
         console.log("[colour-parse] Full API response:", (() => { try { return JSON.stringify(cRaw); } catch { return String(cRaw); } })());
       }
+      if (typeof window !== "undefined") {
+        // eslint-disable-next-line no-console
+        console.log("[colour] raw API response", cRaw);
+      }
       // Defensive normalisation: the colour API prompt has evolved over time
       // and may return a shape with different/missing fields. Fill in safe
       // defaults so downstream rendering never throws on missing properties.
