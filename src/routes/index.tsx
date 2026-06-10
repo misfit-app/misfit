@@ -7540,12 +7540,16 @@ function OutfitCard({
 
 function OutfitsSwipe({
   outfits, wardrobe, onShowMore, addedSuggestionIds, onAddSuggestion,
+  savedOutfitIds, onSaveOutfit, allDirectionsUsed,
 }: {
   outfits: Outfit[];
   wardrobe: WardrobeItem[];
   onShowMore: () => void;
   addedSuggestionIds: Set<string>;
   onAddSuggestion: (outfitId: string, suggestionId: string) => void;
+  savedOutfitIds: Set<string>;
+  onSaveOutfit: (outfitId: string) => void;
+  allDirectionsUsed: boolean;
 }) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const [index, setIndex] = useState(0);
