@@ -243,20 +243,21 @@ export async function hydrateFromCloud(): Promise<HydratedSnapshot | null> {
         }
       : null;
 
-    const wardrobe = (wardrobeRows ?? [])
-      .map((r) => (r.item ?? null) as Record<string, unknown> | null)
+    const wardrobe = ((wardrobeRows ?? []) as any[])
+      .map((r: any) => (r.item ?? null) as Record<string, unknown> | null)
       .filter((x): x is Record<string, unknown> => !!x);
 
-    const outfits = (outfitRows ?? [])
-      .map((r) => {
+    const outfits = ((outfitRows ?? []) as any[])
+      .map((r: any) => {
         const o = (r.outfit_data ?? null) as Record<string, unknown> | null;
         return o ? { ...o, isSaved: r.is_saved } : null;
       })
       .filter((x): x is Record<string, unknown> & { isSaved: boolean } => !!x);
 
-    const shopping = (shoppingRows ?? [])
-      .map((r) => (r.item ?? null) as Record<string, unknown> | null)
+    const shopping = ((shoppingRows ?? []) as any[])
+      .map((r: any) => (r.item ?? null) as Record<string, unknown> | null)
       .filter((x): x is Record<string, unknown> => !!x);
+
 
     return { profile, analysis, wardrobe, outfits, shopping };
   });
