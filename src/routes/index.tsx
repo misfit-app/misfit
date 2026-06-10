@@ -6009,6 +6009,7 @@ function normaliseCategory(raw?: string): string {
 }
 
 function ItemCard({ item, onRemove, userKibbeType, onCategoryChange, onRefresh, onOpen, editMode, onLongPressStart, onLongPressCancel }: { item: WardrobeItem; onRemove?: () => void; userKibbeType?: string; onCategoryChange?: (category: string) => void; onRefresh?: () => void; onOpen?: () => void; editMode?: boolean; onLongPressStart?: () => void; onLongPressCancel?: () => void }) {
+  const t = useT();
   const [imgFailed, setImgFailed] = useState(false);
   const [removing, setRemoving] = useState(false);
   const showImg = Boolean(item.thumb) && !imgFailed && !item.imageFailed;
