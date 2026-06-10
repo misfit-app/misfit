@@ -3333,9 +3333,18 @@ function Screen06({
   onContinue: () => void;
 }) {
   const [openRow, setOpenRow] = useState<string | null>(null);
-  const skinValue = overrides.skin ?? colour.features.skinUndertone;
-  const eyeValue = overrides.eye ?? colour.features.eyeColour;
-  const hairValue = overrides.hair ?? colour.features.hairColour;
+  const isMissing = (v: string | null | undefined) => {
+    const s = (v ?? "").toString().trim();
+    return s.length === 0 || s === "—";
+  };
+  const skinRaw = overrides.skin ?? colour.features.skinUndertone;
+  const eyeRaw = overrides.eye ?? colour.features.eyeColour;
+  const hairRaw = overrides.hair ?? colour.features.hairColour;
+  const skinValue = skinRaw;
+  const eyeMissing = isMissing(eyeRaw);
+  const hairMissing = isMissing(hairRaw);
+  const eyeValue = eyeMissing ? "not detected" : eyeRaw;
+  const hairValue = hairMissing ? "not detected" : hairRaw;
   // Default option lists used when the colour API response does not include
   // explicit options arrays (the current prompt omits eye/hair options
   // entirely). Without these, the "change" drawer opens but renders empty.
@@ -3345,7 +3354,7 @@ function Screen06({
   const skinOptions = (colour.features.skinUndertoneOptions && colour.features.skinUndertoneOptions.length > 0) ? colour.features.skinUndertoneOptions : DEFAULT_SKIN_OPTIONS;
   const eyeOptions = (colour.features.eyeColourOptions && colour.features.eyeColourOptions.length > 0) ? colour.features.eyeColourOptions : DEFAULT_EYE_OPTIONS;
   const hairOptions = (colour.features.hairColourOptions && colour.features.hairColourOptions.length > 0) ? colour.features.hairColourOptions : DEFAULT_HAIR_OPTIONS;
-  const allRows = [
+  const rows = [
     {
       key: "skin",
       label: "Skin undertone",
@@ -3358,24 +3367,19 @@ function Screen06({
       key: "eye",
       label: "Eye colour",
       value: eyeValue,
-      translation: lookupTranslation(TR_EYE, eyeValue),
-      swatch: lookupSwatch(EYE_SWATCHES, eyeValue, colour.featureSwatches?.eyeColour ?? colour.palette[0]),
+      translation: eyeMissing ? "" : lookupTranslation(TR_EYE, eyeValue),
+      swatch: eyeMissing ? "#888" : lookupSwatch(EYE_SWATCHES, eyeValue, colour.featureSwatches?.eyeColour ?? colour.palette[0]),
       options: eyeOptions,
     },
     {
       key: "hair",
       label: "Natural hair",
       value: hairValue,
-      translation: lookupTranslation(TR_HAIR, hairValue),
-      swatch: lookupSwatch(HAIR_SWATCHES, hairValue, colour.featureSwatches?.hairColour ?? colour.palette[2]),
+      translation: hairMissing ? "" : lookupTranslation(TR_HAIR, hairValue),
+      swatch: hairMissing ? "#888" : lookupSwatch(HAIR_SWATCHES, hairValue, colour.featureSwatches?.hairColour ?? colour.palette[2]),
       options: hairOptions,
     },
   ];
-  // Hide rows whose value is missing — the colour API may omit eye/hair fields.
-  const rows = allRows.filter((r) => {
-    const v = (r.value ?? "").toString().trim();
-    return v.length > 0 && v !== "—";
-  });
 
   return (
     <div className="screen dark">
@@ -3398,11 +3402,6 @@ function Screen06({
             }}
           />
         ))}
-        {(!eyeValue || eyeValue === "—") && (!hairValue || hairValue === "—") && (
-          <p style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "#666", marginTop: 12, lineHeight: 1.6 }}>
-            Eye colour and hair were assessed from your photo but are not shown here — they feed directly into your season result.
-          </p>
-        )}
       </div>
       <div style={{ marginTop: "auto" }}>
         <button className="btn btn-primary-dark" onClick={onContinue}>
