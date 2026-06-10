@@ -3793,20 +3793,22 @@ function KibbeReadingRow({
   );
 }
 
+// Verified Kibbe references — max 2 per subtype, widely accepted community consensus.
+// Avoid heavily debated typings. Prefer recognizable names.
 const KIBBE_KNOWN: Record<string, string[]> = {
-  "Dramatic": ["Tilda Swinton", "Marlene Dietrich", "Iman", "Cate Blanchett"],
-  "Soft Dramatic": ["Joan Crawford", "Sophia Loren", "Demi Moore", "Andie MacDowell"],
-  "Flamboyant Natural": ["Cher", "Cameron Diaz", "Cindy Crawford", "Lauren Bacall"],
-  "Natural": ["Meryl Streep", "Jennifer Aniston", "Carolyn Bessette-Kennedy", "Michelle Obama"],
-  "Soft Natural": ["Kate Winslet", "Cameron Diaz", "Brigitte Bardot", "Drew Barrymore"],
-  "Dramatic Classic": ["Demi Moore", "Victoria Beckham", "Sigourney Weaver", "Michelle Pfeiffer"],
-  "Classic": ["Grace Kelly", "Gwyneth Paltrow", "Carolyn Bessette-Kennedy", "Naomi Watts"],
-  "Soft Classic": ["Cate Blanchett", "Gwyneth Paltrow", "Princess Diana", "Katharine Hepburn"],
-  "Theatrical Romantic": ["Elizabeth Taylor", "Halle Berry", "Rachel Weisz", "Monica Bellucci"],
-  "Romantic": ["Marilyn Monroe", "Scarlett Johansson", "Sophia Loren", "Christina Hendricks"],
-  "Flamboyant Gamine": ["Twiggy", "Jean Seberg", "Mia Farrow", "Winona Ryder"],
-  "Gamine": ["Audrey Hepburn", "Natalie Portman", "Keira Knightley", "Kristin Kreuk"],
-  "Soft Gamine": ["Zooey Deschanel", "Reese Witherspoon", "Dolly Parton", "Shirley Temple"],
+  "Dramatic": ["Tilda Swinton", "Cate Blanchett"],
+  "Soft Dramatic": ["Sophia Loren", "Catherine Zeta-Jones"],
+  "Flamboyant Natural": ["Geena Davis", "Angelica Huston"],
+  "Natural": ["Jennifer Aniston", "Lauren Hutton"],
+  "Soft Natural": ["Brigitte Bardot", "Meg Ryan"],
+  "Dramatic Classic": ["Jackie Kennedy", "Diane Sawyer"],
+  "Classic": ["Grace Kelly", "Naomi Watts"],
+  "Soft Classic": ["Princess Diana", "Kim Basinger"],
+  "Theatrical Romantic": ["Vivien Leigh", "Elizabeth Taylor"],
+  "Romantic": ["Marilyn Monroe", "Ava Gardner"],
+  "Flamboyant Gamine": ["Bette Midler", "Edith Piaf"],
+  "Gamine": ["Audrey Hepburn", "Leslie Caron"],
+  "Soft Gamine": ["Reese Witherspoon", "Winona Ryder"],
 };
 
 function Screen07({
@@ -4596,10 +4598,15 @@ function Screen08({
 
 function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { meaning: StyleMeaning; kibbe?: KibbeResult | null; colour?: ColourResult | null; onContinue: () => void; hideCta?: boolean }) {
   const typeName = kibbe?.type || meaning.finalType || "";
-  const primaryKnown = typeName ? (KIBBE_KNOWN[sanitizeKibbeMatch(typeName)] ?? []) : [];
+  const primarySanitized = typeName ? sanitizeKibbeMatch(typeName) : "";
+  const primaryKnown = primarySanitized ? (KIBBE_KNOWN[primarySanitized] ?? []).slice(0, 2) : [];
   const altTypeName = kibbe?.confidence === "borderline" ? (kibbe?.alternateType || "") : "";
-  const altKnown = altTypeName ? (KIBBE_KNOWN[sanitizeKibbeMatch(altTypeName)] ?? []) : [];
-  const known = Array.from(new Set([...primaryKnown, ...altKnown]));
+  const altSanitized = altTypeName ? sanitizeKibbeMatch(altTypeName) : "";
+  const altKnown = altSanitized && altSanitized !== primarySanitized ? (KIBBE_KNOWN[altSanitized] ?? []).slice(0, 2) : [];
+  const referenceGroups: Array<{ label: string; names: string[] }> = [];
+  if (primaryKnown.length) referenceGroups.push({ label: primarySanitized, names: primaryKnown });
+  if (altKnown.length) referenceGroups.push({ label: altSanitized, names: altKnown });
+  const hasReferences = referenceGroups.length > 0;
 
   // Truncate narrative to max 2 sentences
   const rawMeans = (meaning.narrative || meaning.kibbeDescription || meaning.headline || "").trim();
@@ -4809,17 +4816,23 @@ function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { mea
         </div>
       </div>
 
-      {known.length > 0 && (
+      {hasReferences && (
         <>
           <div style={{ height: 1, background: "#E8E8E2", margin: "20px 22px 16px" }} />
           <div style={{ padding: "0 22px 16px" }}>
-            <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "#888", textTransform: "uppercase", letterSpacing: "0.12em", marginBottom: 10 }}>Kibbe references</div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
-              {known.slice(0, 3).map((n) => (
-                <div key={n} style={{ fontFamily: "var(--font-main)", fontSize: 13, fontStyle: "italic", color: "#0D0D0D" }}>{n}</div>
+            <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "#888", textTransform: "uppercase", letterSpacing: "0.12em", marginBottom: 14 }}>Style references</div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+              {referenceGroups.map((group) => (
+                <div key={group.label}>
+                  <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "#0D0D0D", textTransform: "uppercase", letterSpacing: "0.14em", marginBottom: 6 }}>{group.label}</div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
+                    {group.names.map((n) => (
+                      <div key={n} style={{ fontFamily: "var(--font-main)", fontSize: 13, fontStyle: "italic", color: "#0D0D0D" }}>{n}</div>
+                    ))}
+                  </div>
+                </div>
               ))}
             </div>
-
           </div>
         </>
       )}
