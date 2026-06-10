@@ -1090,6 +1090,18 @@ Examples of valid hairColour values: "dark brown", "ash brown", "warm chestnut",
 
 "seasonScores": REQUIRED. Object mapping every one of the 12 canonical season names to a 0–100 integer score (Light Spring, Warm Spring, Bright Spring, Light Summer, Cool Summer, Soft Summer, Soft Autumn, Warm Autumn, Deep Autumn, Bright Winter, Cool Winter, Deep Winter). Always present, even at CLEAR confidence.
 
+"metrics": REQUIRED. Object exposing the dimensional reasoning behind the season choice. All eight fields are required strings, chosen from these enumerated values:
+- "temperature": "warm" | "cool" | "neutral-warm" | "neutral-cool" | "neutral" (undertone only; never determines season alone)
+- "depth": "light" | "medium-light" | "medium" | "medium-deep" | "deep" (combine skin + eyes + hair; do not use skin alone)
+- "chroma": "muted" | "moderate" | "clear" | "bright" (colour intensity; MUST NOT be inferred from depth — Deep Winter is deep+clear, Bright Spring is medium+bright, Soft Autumn is medium+muted)
+- "contrast": "low" | "medium" | "medium-high" | "high" (visible difference between skin, eyes, hair)
+- "clarity": "soft" | "balanced" | "sharp" (edge definition — Soft Summer = soft, Bright Winter = sharp)
+- "luminosity": "muted" | "balanced" | "luminous" (how much the skin reflects light — Bright Spring = luminous, Soft Autumn = muted; helps separate Spring from Autumn)
+- "winterStrength": "weak" | "moderate" | "strong" (could this person wear black, optic white, jewel tones, high contrast without being overwhelmed? strong → raise Bright/True/Deep Winter)
+- "springEnergy": "weak" | "moderate" | "strong" (could this person wear coral, bright peach, clear turquoise, grass green, warm fuchsia without being overwhelmed? strong → raise Bright/True Spring)
+
+Internal validation: before assigning Soft Autumn, True/Warm Autumn, or Soft Summer, verify that metrics.winterStrength is NOT "strong" AND metrics.springEnergy is NOT "strong" unless you can cite compelling evidence in reasoning. Otherwise re-rank.
+
 "eyeColour" and "hairColour": REQUIRED. Always present at top level AND in features. Use "not detected" if you genuinely cannot identify.
 
 "photo_issues": populate only if confidence is UNCLEAR (what is wrong with the photo)
