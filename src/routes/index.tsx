@@ -26,6 +26,8 @@ type ColourResult = {
   season: string;
   confidence: Confidence;
   alternateSeason: string | null;
+  depth?: string | null;
+  chroma?: string | null;
   features: {
     skinUndertone: string;
     skinUndertoneOptions?: string[];
@@ -1096,12 +1098,14 @@ Return valid JSON only. No prose outside the JSON.
         season: String(cObj.season ?? ""),
         confidence: normalisedConfidence,
         alternateSeason: rawAlt ? String(rawAlt) : null,
+        depth: cObj.depth != null ? String(cObj.depth) : null,
+        chroma: cObj.chroma != null ? String(cObj.chroma) : null,
         features: {
-          skinUndertone: String(rawFeatures.skinUndertone ?? cObj.undertone ?? "—"),
+          skinUndertone: String(rawFeatures.skinUndertone ?? cObj.undertone ?? ""),
           skinUndertoneOptions: Array.isArray(rawFeatures.skinUndertoneOptions) ? rawFeatures.skinUndertoneOptions as string[] : [],
-          eyeColour: String(rawFeatures.eyeColour ?? "—"),
+          eyeColour: rawFeatures.eyeColour != null ? String(rawFeatures.eyeColour) : "",
           eyeColourOptions: Array.isArray(rawFeatures.eyeColourOptions) ? rawFeatures.eyeColourOptions as string[] : [],
-          hairColour: String(rawFeatures.hairColour ?? "—"),
+          hairColour: rawFeatures.hairColour != null ? String(rawFeatures.hairColour) : "",
           hairColourOptions: Array.isArray(rawFeatures.hairColourOptions) ? rawFeatures.hairColourOptions as string[] : [],
         },
         featureSwatches: (cObj.featureSwatches as ColourResult["featureSwatches"]) ?? undefined,
@@ -3341,7 +3345,7 @@ function Screen06({
   const skinOptions = (colour.features.skinUndertoneOptions && colour.features.skinUndertoneOptions.length > 0) ? colour.features.skinUndertoneOptions : DEFAULT_SKIN_OPTIONS;
   const eyeOptions = (colour.features.eyeColourOptions && colour.features.eyeColourOptions.length > 0) ? colour.features.eyeColourOptions : DEFAULT_EYE_OPTIONS;
   const hairOptions = (colour.features.hairColourOptions && colour.features.hairColourOptions.length > 0) ? colour.features.hairColourOptions : DEFAULT_HAIR_OPTIONS;
-  const rows = [
+  const allRows = [
     {
       key: "skin",
       label: "Skin undertone",
@@ -3367,6 +3371,11 @@ function Screen06({
       options: hairOptions,
     },
   ];
+  // Hide rows whose value is missing — the colour API may omit eye/hair fields.
+  const rows = allRows.filter((r) => {
+    const v = (r.value ?? "").toString().trim();
+    return v.length > 0 && v !== "—";
+  });
 
   return (
     <div className="screen dark">
