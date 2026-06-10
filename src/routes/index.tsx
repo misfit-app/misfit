@@ -5506,11 +5506,15 @@ function ScoreIconBadge({ icon, tier, size = 24 }: { icon: string; tier: ScoreTi
     </span>
   );
 }
-function colourLabelFor(tier: ScoreTier): string {
-  return tier === "high" ? "your colour" : tier === "mid" ? "colour is neutral" : "fights your palette";
+function colourLabelFor(tier: ScoreTier, t?: (k: string, f?: string) => string): string {
+  const key = tier === "high" ? "score.colour.high" : tier === "mid" ? "score.colour.mid" : "score.colour.low";
+  const fallback = tier === "high" ? "your colour" : tier === "mid" ? "colour is neutral" : "fights your palette";
+  return t ? t(key, fallback) : fallback;
 }
-function shapeLabelFor(tier: ScoreTier): string {
-  return tier === "high" ? "your shape" : tier === "mid" ? "shape is neutral" : "fights your type";
+function shapeLabelFor(tier: ScoreTier, t?: (k: string, f?: string) => string): string {
+  const key = tier === "high" ? "score.shape.high" : tier === "mid" ? "score.shape.mid" : "score.shape.low";
+  const fallback = tier === "high" ? "your shape" : tier === "mid" ? "shape is neutral" : "fights your type";
+  return t ? t(key, fallback) : fallback;
 }
 
 function ItemDetailSheet({ item, userKibbeType, onClose, onDelete }: { item: WardrobeItem; userKibbeType?: string; onClose: () => void; onDelete?: () => void }) {
