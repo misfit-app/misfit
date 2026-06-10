@@ -2694,7 +2694,7 @@ function Screen02({ onNext }: { onNext: () => void }) {
               letterSpacing: "0.12em",
             }}
           >
-            How it works
+            {t("s02.eyebrow")}
           </div>
           <h1
             style={{
@@ -2708,7 +2708,7 @@ function Screen02({ onNext }: { onNext: () => void }) {
               margin: "20px 0 0",
             }}
           >
-            Two photos.<br />Real answers.
+            {t("s02.title.l1")}<br />{t("s02.title.l2")}
           </h1>
         </div>
 
