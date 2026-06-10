@@ -7845,7 +7845,7 @@ function ScreenOutfits({
         )}
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, letterSpacing: "0.14em", textTransform: "uppercase", color: "#666" }}>Styling this item</div>
+        <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, letterSpacing: "0.14em", textTransform: "uppercase", color: "#666" }}>{tr("outfits.stylingThisItem")}</div>
         <div style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 13, color: "#0D0D0D", lineHeight: 1.25, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
           {anchor.colour} {anchor.garmentType || anchor.category}
         </div>
@@ -7860,7 +7860,7 @@ function ScreenOutfits({
           letterSpacing: "0.1em", textTransform: "uppercase", padding: "8px 10px", cursor: "pointer",
         }}
       >
-        Change item
+        {tr("outfits.changeAnchor")}
       </button>
     </div>
   ) : null;
