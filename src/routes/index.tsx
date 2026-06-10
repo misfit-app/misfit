@@ -2777,7 +2777,7 @@ function Screen02({ onNext }: { onNext: () => void }) {
                 marginBottom: 12,
               }}
             >
-              Your privacy
+              {t("s02.privacy")}
             </div>
             <div style={{ display: "flex", flexDirection: "column" }}>
               {privacy.map(([icon, text], i) => (
