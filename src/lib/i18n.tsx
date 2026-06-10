@@ -594,7 +594,31 @@ const pt: Dict = {
   "cat.Accessories": "Acessórios",
 
   "item.scoring": "Avaliando…",
+
+  "results.eyebrow": "Seus resultados",
+  "results.tab.results": "Seus resultados",
+  "results.tab.meaning": "O que isso significa?",
+  "results.empty": "Conclua sua análise para ver os resultados.",
+  "results.startAnalysis": "Iniciar análise",
+  "results.generating": "Gerando…",
+
+  "s09.fullResult": "seu resultado completo",
+  "s09.or": "ou",
+  "s09.kibbe.unclear": "Sua foto não ficou clara — refaça para uma leitura Kibbe confiável.",
+  "s09.kibbe.cautious": "Seu look ou pose dificulta a leitura, então mantemos esse resultado com cautela.",
+  "s09.colour.unclear": "Sua foto não ficou clara — refaça para uma leitura de cor confiável.",
+  "s09.colour.borderlineNote": "A iluminação pode afetar este resultado, então estamos tratando como limite.",
+  "s09.bestColours": "Suas melhores cores",
+  "s09.sharedBetween": "Compartilhadas entre {a} e {b}.",
+  "s09.whatThisMeans": "O que isso significa",
+  "s09.lines": "Linhas",
+  "s09.fabrics": "Tecidos",
+  "s09.avoid": "Evite",
+  "s09.wearMore": "Use mais",
+  "s09.styleReferences": "Referências de estilo",
+  "s09.continue": "Continuar →",
 };
+
 
 const DICTS: Record<Lang, Dict> = { en, "pt-BR": pt };
 
