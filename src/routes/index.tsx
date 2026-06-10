@@ -5687,15 +5687,15 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
   return (
     <div className="screen has-nav" onClick={() => { if (editMode) setEditMode(false); }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700 }}>My wardrobe</h1>
+        <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700 }}>{tr("wardrobe.title.my")}</h1>
         <div style={{ display: "flex", gap: 14 }}>
           {editMode ? (
-            <button onClick={(e) => { e.stopPropagation(); setEditMode(false); }} aria-label="Done" style={{ fontSize: 14, fontWeight: 700, color: "#0d0d0d" }}>
-              Done
+            <button onClick={(e) => { e.stopPropagation(); setEditMode(false); }} aria-label={tr("common.done")} style={{ fontSize: 14, fontWeight: 700, color: "#0d0d0d" }}>
+              {tr("common.done")}
             </button>
           ) : (
             <>
-              <button onClick={() => searchEnabled && setSearchOpen((v) => !v)} disabled={!searchEnabled} aria-label="Search" style={{ opacity: searchEnabled ? 1 : 0.35, cursor: searchEnabled ? "pointer" : "not-allowed" }}>
+              <button onClick={() => searchEnabled && setSearchOpen((v) => !v)} disabled={!searchEnabled} aria-label={tr("wardrobe.search.placeholder")} style={{ opacity: searchEnabled ? 1 : 0.35, cursor: searchEnabled ? "pointer" : "not-allowed" }}>
                 <i className="ti ti-search" style={{ fontSize: 22 }} />
               </button>
               <button
@@ -5703,7 +5703,7 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
                   e.stopPropagation();
                   onAdd();
                 }}
-                aria-label="Add items"
+                aria-label={tr("wardrobe.add")}
                 style={{
                   width: 40,
                   height: 40,
