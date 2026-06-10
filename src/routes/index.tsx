@@ -2145,24 +2145,49 @@ Return ONLY valid JSON:
           colour={colour}
           kibbe={kibbe}
           outfits={outfits}
-          savedOutfits={savedOutfits}
+          shoppingList={shoppingList}
+          anchorItemId={anchorItemId}
           status={outfitStatus}
           error={outfitError}
           direction={outfitDirection}
           generatedDirections={generatedDirections}
           onDirectionChange={setOutfitDirection}
-          onGenerate={(dir) => { setOutfitDirection(dir); previousAnchorIdsRef.current = []; previousSuggestionNamesRef.current = []; void runOutfitGeneration(dir); }}
-          onRegenerate={(dir) => { setOutfitDirection(dir); void runOutfitGeneration(dir); }}
-          onSave={(id) => {
-            setOutfits((prev) => {
-              if (!prev) return prev;
-              const target = prev.find((o) => o.id === id);
-              if (target && !target.saved) {
-                setSavedOutfits((s) => s.find((x) => x.id === id) ? s : [...s, { ...target, saved: true }]);
-              }
-              return prev.map((o) => o.id === id ? { ...o, saved: true } : o);
+          onSelectAnchor={(id) => {
+            setAnchorItemId(id);
+            setOutfits(null);
+            setOutfitStatus("idle");
+            setGeneratedDirections([]);
+            previousSuggestionNamesRef.current = [];
+          }}
+          onGenerate={(dir) => {
+            setOutfitDirection(dir);
+            previousSuggestionNamesRef.current = [];
+            void runOutfitGeneration(dir);
+          }}
+          onRegenerate={(dir) => {
+            setOutfitDirection(dir);
+            void runOutfitGeneration(dir);
+          }}
+          onAddToShoppingList={(outfitId, suggestionId) => {
+            setShoppingList((prev) => {
+              if (prev.find((it) => it.suggestionId === suggestionId)) return prev;
+              const outfit = (outfits || []).find((o) => o.id === outfitId);
+              const sug = outfit?.suggestions.find((s) => s.id === suggestionId);
+              if (!outfit || !sug) return prev;
+              return [...prev, {
+                id: `shop-${Date.now()}-${suggestionId}`,
+                suggestionId,
+                name: sug.name,
+                category: sug.category,
+                colour: sug.colour,
+                imageDataUrl: sug.imageDataUrl,
+                direction: outfit.direction,
+                anchorName: outfit.anchorName,
+                anchorItemId: outfit.anchorItemId,
+              }];
             });
           }}
+          onRemoveFromShoppingList={(id) => setShoppingList((prev) => prev.filter((it) => it.id !== id))}
           onAddItems={() => { setNavTab("wardrobe"); goto(wardrobe.length === 0 ? "11" : "16"); }}
         />
       );
