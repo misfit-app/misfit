@@ -2857,12 +2857,12 @@ function Screen04(props: {
 
   return (
     <div className="screen">
-      <div className="eyebrow light">Step 1 of 3</div>
-      <h1 className="h1">Upload your photos</h1>
+      <div className="eyebrow light">{t("s04.step")}</div>
+      <h1 className="h1">{t("s04.title")}</h1>
 
       {/* Colour block */}
       <BlockUpload
-        title="Colour season"
+        title={t("s04.colour.title")}
         known={props.colourKnown}
         setKnown={props.setColourKnown}
         photo={props.selfie}
@@ -2871,20 +2871,20 @@ function Screen04(props: {
         setKnownValue={props.setKnownSeason}
         groups={SEASONS_BY_GROUP}
         icon="ti-face-id"
-        photoLabel="SELFIE"
+        photoLabel={t("s04.selfie")}
         tips={[
-          "Natural light — near a window works best",
-          "No make-up, no filters",
-          "Face clearly visible, no sunglasses",
+          t("s04.colour.tip.1"),
+          t("s04.colour.tip.2"),
+          t("s04.colour.tip.3"),
         ]}
-        knownHint="Taken as your result — no photo needed."
+        knownHint={t("s04.knownHint")}
       />
 
       <div style={{ height: 18 }} />
 
       {/* Kibbe block */}
       <BlockUpload
-        title="Kibbe body type"
+        title={t("s04.kibbe.title")}
         known={props.kibbeKnown}
         setKnown={props.setKibbeKnown}
         photo={props.fullbody}
@@ -2893,22 +2893,22 @@ function Screen04(props: {
         setKnownValue={props.setKnownKibbe}
         groups={KIBBE_BY_GROUP}
         icon="ti-camera"
-        photoLabel="FULL BODY"
+        photoLabel={t("s04.fullbody")}
         tips={[
-          "Fitted clothing — avoid baggy layers",
-          "Head to toe — full height visible",
-          "No shoes — bare feet or socks only",
-          "Mirror selfie works great — phone below chest",
+          t("s04.kibbe.tip.1"),
+          t("s04.kibbe.tip.2"),
+          t("s04.kibbe.tip.3"),
+          t("s04.kibbe.tip.4"),
         ]}
-        knownHint="Taken as your result — no photo needed."
+        knownHint={t("s04.knownHint")}
         extra={!props.kibbeKnown ? (
           <div style={{ marginTop: 14 }}>
-            <label style={{ fontSize: 11, letterSpacing: "0.06em", textTransform: "uppercase", color: "#666" }}>Height</label>
+            <label style={{ fontSize: 11, letterSpacing: "0.06em", textTransform: "uppercase", color: "#666" }}>{t("s04.height")}</label>
             <div style={{ display: "flex", gap: 10, marginTop: 6 }}>
               <input
                 value={props.height}
                 onChange={(e) => props.setHeight(e.target.value)}
-                placeholder={props.heightUnit === "cm" ? "e.g. 168" : "e.g. 5'6\""}
+                placeholder={props.heightUnit === "cm" ? t("s04.height.placeholder.cm") : t("s04.height.placeholder.ft")}
                 style={{ flex: 1, padding: 12, border: "1px solid #d0d0c8", background: "#fff", borderRadius: 0 }}
               />
               <div className="toggle-row" style={{ width: 110 }}>
@@ -2922,7 +2922,7 @@ function Screen04(props: {
 
       {both && (
         <div style={{ marginTop: 20, borderLeft: "3px solid var(--color-primary)", padding: "10px 14px", background: "#fafaf6", fontSize: 13 }}>
-          No photos needed. You'll go straight to your results.
+          {t("s04.noPhotos")}
         </div>
       )}
 
