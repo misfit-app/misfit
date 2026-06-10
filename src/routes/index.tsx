@@ -6507,7 +6507,7 @@ function Screen12Photo({
       style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: 6, background: "transparent", border: 0, padding: 0, marginBottom: 12, color: "#0D0D0D" }}
     >
       <i className="ti ti-arrow-left" style={{ fontSize: 18, color: "#0D0D0D" }} />
-      <span style={{ fontFamily: "var(--font-main)", fontSize: 13, color: "#0D0D0D" }}>Back</span>
+      <span style={{ fontFamily: "var(--font-main)", fontSize: 13, color: "#0D0D0D" }}>{tDet("common.back")}</span>
     </button>
   );
 
