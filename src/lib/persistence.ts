@@ -211,12 +211,8 @@ export async function hydrateFromCloud(): Promise<HydratedSnapshot | null> {
     // Strict isolation:
     // - Guest: user_id IS NULL AND session_id = current
     // - Logged in: user_id = current auth uid
-    const scope = <T extends { eq: Function; is: Function }>(q: T): T => {
-      if (userId) {
-        return q.eq("user_id", userId) as T;
-      }
-      return q.is("user_id", null).eq("session_id", session_id) as T;
-    };
+    const scope = (q: any): any =>
+      userId ? q.eq("user_id", userId) : q.is("user_id", null).eq("session_id", session_id);
 
     const [{ data: profileRows }, { data: analysisRows }, { data: wardrobeRows }, { data: outfitRows }, { data: shoppingRows }] = await Promise.all([
       scope(supabase.from("profiles").select("*")).order("updated_at", { ascending: false }).limit(1),
