@@ -968,6 +968,7 @@ function App() {
 
   // Save-progress (optional sign-in) sheet
   const [showSaveProgress, setShowSaveProgress] = useState(false);
+  const [authMode, setAuthMode] = useState<"signup" | "login">("signup");
   const { lang: appLang } = useI18n();
   const hydratedRef = useRef(false);
   const savedSnapshotRef = useRef<Map<string, string>>(new Map());
@@ -2002,7 +2003,7 @@ Return ONLY valid JSON:
   // Render
   let content: React.ReactNode = null;
   switch (screen) {
-    case "01": content = <Screen01 onStart={() => goto("11")} onSkipToWardrobe={() => setShowSaveProgress(true)} />; break;
+    case "01": content = <Screen01 onStart={() => goto("11")} onSkipToWardrobe={() => { setAuthMode("login"); setShowSaveProgress(true); }} />; break;
     case "01b": content = <Screen01b selected={userGender} onSelect={setUserGender} onContinue={() => { setSkipMode(false); goto("04a"); }} />; break;
     case "02": content = <Screen01b selected={userGender} onSelect={setUserGender} onContinue={() => { setSkipMode(false); goto("04a"); }} />; break;
     case "04a":
@@ -2187,7 +2188,7 @@ Return ONLY valid JSON:
       goto("16");
     }} />; break;
     case "17":
-      content = colour && kibbe ? <Screen17 colour={colour} kibbe={kibbe} wardrobe={wardrobe} onShowSaveProgress={() => setShowSaveProgress(true)} onShowInstall={() => { installManualOpenRef.current = true; setShowInstallPrompt(true); }} onRetakeColour={() => {
+      content = colour && kibbe ? <Screen17 colour={colour} kibbe={kibbe} wardrobe={wardrobe} onShowSaveProgress={() => { setAuthMode("signup"); setShowSaveProgress(true); }} onShowInstall={() => { installManualOpenRef.current = true; setShowInstallPrompt(true); }} onRetakeColour={() => {
         setColourKnown(false); setKibbeKnown(true); setRetakeMode("colour");
         setIsRetake(true); retakeToastShownRef.current = false;
         // Fresh check-my-reading + draping on retake — don't carry over previous picks.
@@ -2393,7 +2394,7 @@ Return ONLY valid JSON:
         onClose={() => { setShowInstallPrompt(false); installManualOpenRef.current = false; }}
         persistDismiss={!installManualOpenRef.current}
       />
-      <SaveProgressSheet open={showSaveProgress} onOpenChange={setShowSaveProgress} />
+      <SaveProgressSheet open={showSaveProgress} mode={authMode} onOpenChange={setShowSaveProgress} />
 
 
       {isWardrobeFlowScreen ? (
