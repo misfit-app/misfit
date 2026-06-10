@@ -4715,6 +4715,7 @@ function Screen08({
   meaningError?: string | null;
   onRetryMeaning?: () => void;
 }) {
+  const t = useT();
   // Guard: never render partial / intermediate results. If the style meaning
   // hasn't loaded yet (or failed), show the unified loading screen instead.
   const resultsReady = !!(
