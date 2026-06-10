@@ -202,15 +202,29 @@ export type HydratedSnapshot = {
 export async function hydrateFromCloud(): Promise<HydratedSnapshot | null> {
   return safe(async () => {
     const { session_id } = ctx();
-    // For both guest and authenticated callers, RLS naturally restricts rows.
-    // We add session_id filter on guest side via the policy match.
+    const { data: userData } = await supabase.auth.getUser();
+    const userId = userData?.user?.id ?? null;
+
+    console.log("[hydrate] session_id", session_id);
+    console.log("[hydrate] user_id", userId);
+
+    // Strict isolation:
+    // - Guest: user_id IS NULL AND session_id = current
+    // - Logged in: user_id = current auth uid
+    const scope = (q: any): any =>
+      userId ? q.eq("user_id", userId) : q.is("user_id", null).eq("session_id", session_id);
+
     const [{ data: profileRows }, { data: analysisRows }, { data: wardrobeRows }, { data: outfitRows }, { data: shoppingRows }] = await Promise.all([
-      supabase.from("profiles").select("*").order("updated_at", { ascending: false }).limit(1),
-      supabase.from("analysis_features").select("*").order("updated_at", { ascending: false }).limit(1),
-      supabase.from("wardrobe_items").select("*").or(`session_id.eq.${session_id},user_id.not.is.null`).order("created_at", { ascending: false }).limit(50),
-      supabase.from("generated_outfits").select("*").or(`session_id.eq.${session_id},user_id.not.is.null`).order("created_at", { ascending: false }).limit(50),
-      supabase.from("shopping_list_items").select("*").or(`session_id.eq.${session_id},user_id.not.is.null`).order("created_at", { ascending: false }).limit(100),
+      scope(supabase.from("profiles").select("*")).order("updated_at", { ascending: false }).limit(1),
+      scope(supabase.from("analysis_features").select("*")).order("updated_at", { ascending: false }).limit(1),
+      scope(supabase.from("wardrobe_items").select("*")).order("created_at", { ascending: false }).limit(50),
+      scope(supabase.from("generated_outfits").select("*")).order("created_at", { ascending: false }).limit(50),
+      scope(supabase.from("shopping_list_items").select("*")).order("created_at", { ascending: false }).limit(100),
     ]);
+
+    console.log("[hydrate] loaded wardrobe rows", wardrobeRows);
+    console.log("[hydrate] loaded outfit rows", outfitRows);
+    console.log("[hydrate] loaded shopping rows", shoppingRows);
 
     const profile = profileRows?.[0]
       ? {
@@ -229,20 +243,21 @@ export async function hydrateFromCloud(): Promise<HydratedSnapshot | null> {
         }
       : null;
 
-    const wardrobe = (wardrobeRows ?? [])
-      .map((r) => (r.item ?? null) as Record<string, unknown> | null)
+    const wardrobe = ((wardrobeRows ?? []) as any[])
+      .map((r: any) => (r.item ?? null) as Record<string, unknown> | null)
       .filter((x): x is Record<string, unknown> => !!x);
 
-    const outfits = (outfitRows ?? [])
-      .map((r) => {
+    const outfits = ((outfitRows ?? []) as any[])
+      .map((r: any) => {
         const o = (r.outfit_data ?? null) as Record<string, unknown> | null;
         return o ? { ...o, isSaved: r.is_saved } : null;
       })
       .filter((x): x is Record<string, unknown> & { isSaved: boolean } => !!x);
 
-    const shopping = (shoppingRows ?? [])
-      .map((r) => (r.item ?? null) as Record<string, unknown> | null)
+    const shopping = ((shoppingRows ?? []) as any[])
+      .map((r: any) => (r.item ?? null) as Record<string, unknown> | null)
       .filter((x): x is Record<string, unknown> => !!x);
+
 
     return { profile, analysis, wardrobe, outfits, shopping };
   });
