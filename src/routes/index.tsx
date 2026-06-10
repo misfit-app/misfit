@@ -28,6 +28,7 @@ type ColourResult = {
   alternateSeason: string | null;
   depth?: string | null;
   chroma?: string | null;
+  seasonScores?: Record<string, number>;
   features: {
     skinUndertone: string;
     skinUndertoneOptions?: string[];
@@ -1008,7 +1009,7 @@ Step 7 — Value / depth Is the overall palette light (spring, summer), medium (
 
 Step 8 — Chroma / saturation Are the colours clear and vivid (spring, winter) or muted and dusty (summer, autumn)?
 
-Step 9 — Score ALL 12 seasons independently Do NOT classify directly. Internally assign a 0–100 plausibility score to every one of the 12 seasons based on steps 3–8. You must evaluate all twelve before selecting: Light Spring, Warm Spring (True Spring), Bright Spring, Light Summer, Cool Summer (True Summer), Soft Summer, Soft Autumn, Warm Autumn (True Autumn), Dark Autumn (Deep Autumn), Bright Winter, Cool Winter (True Winter), Dark Winter (Deep Winter). These scores are internal reasoning only — DO NOT include them in the JSON output.
+Step 9 — Score ALL 12 seasons independently Do NOT classify directly. Assign a 0–100 plausibility score to every one of the 12 seasons based on steps 3–8. You must evaluate all twelve before selecting: Light Spring, Warm Spring (True Spring), Bright Spring, Light Summer, Cool Summer (True Summer), Soft Summer, Soft Autumn, Warm Autumn (True Autumn), Dark Autumn (Deep Autumn), Bright Winter, Cool Winter (True Winter), Dark Winter (Deep Winter). You MUST include these scores as the "seasonScores" field in the JSON output — an object mapping each of the 12 canonical season names to its 0–100 score. These scores drive downstream draping candidate selection and must be returned even when confidence is CLEAR.
 
 Step 10 — Season family sanity Map signals to families as guidance only, not as a hard gate. Warm + clear/vivid → Spring. Warm + muted/earthy → Autumn. Cool + clear/vivid or high contrast → Winter. Cool + muted/soft + low contrast → Summer. Then narrow by depth and chroma. Family mapping is a hint — the score in step 9 is the source of truth.
 
@@ -1054,13 +1055,15 @@ You MUST always include "eyeColour" and "hairColour" as TOP-LEVEL fields AND ins
 Examples of valid eyeColour values: "cool hazel-grey", "warm hazel", "soft blue-grey", "icy blue", "dark cool brown", "amber", "olive green", "not detected".
 Examples of valid hairColour values: "dark brown", "ash brown", "warm chestnut", "black-brown", "platinum", "auburn", "cool-toned dark brown", "not detected".
 
-{ "season": "Cool Winter", "confidence": "CLEAR", "alternateSeason": null, "undertone": "cool", "depth": "medium-deep", "chroma": "high", "eyeColour": "cool hazel-grey", "hairColour": "cool-toned dark brown", "features": { "skinUndertone": "cool", "eyeColour": "cool hazel-grey", "hairColour": "cool-toned dark brown", "valueDepth": "medium-deep", "chroma": "high", "contrastLevel": "high", "lightingCorrection": "applied small warmth correction for camera cool-shift", "photoQuality": "good" }, "palette": [], "reasoning": "Brief explanation of the key signals that led to this result. Mention what you saw in skin, hair, and eyes. If BORDERLINE, name both candidate seasons and explain the split. If UNCLEAR, explain what the photo is missing.", "second_season": null, "photo_issues": null }
+{ "season": "Cool Winter", "confidence": "CLEAR", "alternateSeason": null, "undertone": "cool", "depth": "medium-deep", "chroma": "high", "eyeColour": "cool hazel-grey", "hairColour": "cool-toned dark brown", "seasonScores": { "Light Spring": 12, "Warm Spring": 8, "Bright Spring": 35, "Light Summer": 30, "Cool Summer": 58, "Soft Summer": 25, "Soft Autumn": 10, "Warm Autumn": 6, "Deep Autumn": 22, "Bright Winter": 70, "Cool Winter": 86, "Deep Winter": 64 }, "features": { "skinUndertone": "cool", "eyeColour": "cool hazel-grey", "hairColour": "cool-toned dark brown", "valueDepth": "medium-deep", "chroma": "high", "contrastLevel": "high", "lightingCorrection": "applied small warmth correction for camera cool-shift", "photoQuality": "good" }, "palette": [], "reasoning": "Brief explanation of the key signals that led to this result. Mention what you saw in skin, hair, and eyes. If BORDERLINE, name both candidate seasons and explain the split. If UNCLEAR, explain what the photo is missing.", "second_season": null, "photo_issues": null }
 
 "season": one of the 12 season names
 
 "confidence": "CLEAR", "BORDERLINE", or "UNCLEAR"
 
 "alternateSeason" / "second_season": populate only if confidence is BORDERLINE (the other candidate season)
+
+"seasonScores": REQUIRED. Object mapping every one of the 12 canonical season names to a 0–100 integer score (Light Spring, Warm Spring, Bright Spring, Light Summer, Cool Summer, Soft Summer, Soft Autumn, Warm Autumn, Deep Autumn, Bright Winter, Cool Winter, Deep Winter). Always present, even at CLEAR confidence.
 
 "eyeColour" and "hairColour": REQUIRED. Always present at top level AND in features. Use "not detected" if you genuinely cannot identify.
 
@@ -1186,7 +1189,26 @@ Examples of valid hairColour values: "dark brown", "ash brown", "warm chestnut",
         photoQuality: normalized.photoQuality,
         palette: Array.isArray(cObj.palette) ? (cObj.palette as string[]) : [],
         reasoning: String(cObj.reasoning ?? ""),
+        seasonScores: (() => {
+          const raw = (cObj as Record<string, unknown>).seasonScores
+            ?? (cObj as Record<string, unknown>).season_scores
+            ?? (cObj as Record<string, unknown>).scores;
+          if (!raw || typeof raw !== "object") return undefined;
+          const out: Record<string, number> = {};
+          for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+            const n = typeof v === "number" ? v : Number(v);
+            if (Number.isFinite(n)) {
+              const canonical = normaliseSeason(k) || k;
+              out[canonical] = n;
+            }
+          }
+          return Object.keys(out).length ? out : undefined;
+        })(),
       };
+      if (typeof window !== "undefined") {
+        // eslint-disable-next-line no-console
+        console.log("[colour] seasonScores", c.seasonScores);
+      }
       if (typeof window !== "undefined") {
         // eslint-disable-next-line no-console
         console.log("[colour-parse] season:", c.season, "confidence:", c.confidence, "alternateSeason:", c.alternateSeason);
@@ -3516,6 +3538,39 @@ function pickDrapingFans(undertone: string): [SeasonFamily, SeasonFamily] {
   return ["Summer", "Soft Autumn"];
 }
 
+// Map any of the 12 canonical seasons to the SeasonFamily key used for fan palettes.
+function seasonToDrapingFamily(season: string): SeasonFamily | null {
+  const s = (season || "").toLowerCase();
+  if (!s) return null;
+  if (s.includes("soft autumn")) return "Soft Autumn";
+  if (s.includes("deep autumn") || s.includes("dark autumn")) return "Deep Autumn";
+  if (s.includes("autumn")) return "Autumn";
+  if (s.includes("winter")) return "Winter";
+  if (s.includes("spring")) return "Spring";
+  if (s.includes("summer")) return "Summer";
+  return null;
+}
+
+// From 12-season scores, pick up to 3 DISTINCT draping families.
+// Rules: top season sets the leader; drop any season scoring >25 below the leader; dedupe by family.
+function pickDrapingFansFromScores(scores: Record<string, number> | undefined): SeasonFamily[] {
+  if (!scores) return [];
+  const entries = Object.entries(scores)
+    .filter(([, v]) => Number.isFinite(v))
+    .sort((a, b) => b[1] - a[1]);
+  if (!entries.length) return [];
+  const leader = entries[0][1];
+  const kept = entries.filter(([, v]) => leader - v <= 25);
+  const families: SeasonFamily[] = [];
+  for (const [season] of kept) {
+    const fam = seasonToDrapingFamily(season);
+    if (fam && !families.includes(fam)) families.push(fam);
+    if (families.length >= 3) break;
+  }
+  return families;
+}
+
+
 function buildHaloWedges(cx: number, cy: number, w: number, h: number, count: number): string[] {
   const startAngle = -Math.PI / 2;
   const angles = Array.from({ length: count }, (_, i) => startAngle + (i / count) * 2 * Math.PI);
@@ -3573,11 +3628,22 @@ function Screen06bDraping({
   setAiDrapingChoice: (s: SeasonFamily | null) => void;
   onContinue: () => void;
 }) {
-  const [fan1, fan2] = useMemo(() => pickDrapingFans(confirmedUndertone), [confirmedUndertone]);
-  const fans: SeasonFamily[] = [fan1, fan2];
+  const fans: SeasonFamily[] = useMemo(() => {
+    const fromScores = pickDrapingFansFromScores(colour.seasonScores);
+    if (fromScores.length >= 2) {
+      // eslint-disable-next-line no-console
+      console.log("[draping] candidates from seasonScores:", fromScores, "scores:", colour.seasonScores);
+      return fromScores;
+    }
+    const fallback = pickDrapingFans(confirmedUndertone);
+    // eslint-disable-next-line no-console
+    console.log("[draping] candidates from undertone fallback:", fallback, "(no usable seasonScores)");
+    return [fallback[0], fallback[1]];
+  }, [colour.seasonScores, confirmedUndertone]);
   const [activeIdx, setActiveIdx] = useState(0);
-  const activeSeason = fans[activeIdx];
-  const otherSeason = fans[activeIdx === 0 ? 1 : 0];
+  const safeIdx = Math.min(activeIdx, fans.length - 1);
+  const activeSeason = fans[safeIdx];
+  
   const touchStartX = useRef<number | null>(null);
 
   // Reset selection if not on the chosen fan
@@ -3594,9 +3660,10 @@ function Screen06bDraping({
     firedRef.current = true;
     void (async () => {
       try {
+        const fanList = fans.join(", ");
         const r = await callClaude<{ aiDrapingChoice: string; confidence: "high" | "medium" | "low"; reasoning: string }>({
-          system: `You are an expert colour analyst. You will be shown a person's selfie and told which two colour season families are being compared for them. Based on the person's skin tone, eye colour and hair colour visible in the photo, determine which season family is a better match. Return ONLY valid JSON:\n{\n  "aiDrapingChoice": string,\n  "confidence": "high" | "medium" | "low",\n  "reasoning": string\n}`,
-          user: `This person's confirmed undertone is ${confirmedUndertone}. The two season families being compared are ${fan1} and ${fan2}. Which season family better suits this person's colouring?`,
+          system: `You are an expert colour analyst. You will be shown a person's selfie and told which colour season families are being compared for them. Based on the person's skin tone, eye colour and hair colour visible in the photo, determine which season family is the best match from the provided list. Return ONLY valid JSON:\n{\n  "aiDrapingChoice": string,\n  "confidence": "high" | "medium" | "low",\n  "reasoning": string\n}`,
+          user: `This person's confirmed undertone is ${confirmedUndertone}. The season families being compared are: ${fanList}. Which one best suits this person's colouring? Pick exactly one from that list.`,
           imageBase64: selfieData,
           imageMediaType: selfieMime,
         });
@@ -3621,9 +3688,10 @@ function Screen06bDraping({
     const dx = (e.changedTouches[0]?.clientX ?? 0) - touchStartX.current;
     touchStartX.current = null;
     if (Math.abs(dx) < 40) return;
-    if (dx < 0 && activeIdx === 0) setActiveIdx(1);
-    if (dx > 0 && activeIdx === 1) setActiveIdx(0);
+    if (dx < 0 && safeIdx < fans.length - 1) setActiveIdx(safeIdx + 1);
+    if (dx > 0 && safeIdx > 0) setActiveIdx(safeIdx - 1);
   };
+
 
   const W = 220, H = 220, CX = 110, CY = 118, RX = 70, RY = 82;
   const wedges = useMemo(() => buildHaloWedges(CX, CY, W, H, 8), []);
@@ -3706,10 +3774,10 @@ function Screen06bDraping({
               onClick={() => setActiveIdx(i)}
               aria-label={`Show ${fans[i]}`}
               style={{
-                background: i === activeIdx ? "#C8E600" : "#333",
-                width: i === activeIdx ? 16 : 6,
+                background: i === safeIdx ? "#C8E600" : "#333",
+                width: i === safeIdx ? 16 : 6,
                 height: 6,
-                borderRadius: i === activeIdx ? 3 : 999,
+                borderRadius: i === safeIdx ? 3 : 999,
                 border: "none",
                 padding: 0,
                 cursor: "pointer",
@@ -3719,10 +3787,10 @@ function Screen06bDraping({
           ))}
         </div>
         <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#444", textAlign: "center" }}>
-          {activeIdx === 0 ? `← swipe to see ${otherSeason.toUpperCase()} →` : `← swipe back to ${otherSeason.toUpperCase()}`}
+          {fans.length > 1 ? `← swipe to compare ${fans.length} options →` : "Tap to confirm"}
         </div>
         <div style={{ background: "#111", borderLeft: "2px solid #C8E600", padding: "5px 8px", fontSize: 11, color: "#888", lineHeight: 1.5 }}>
-          <span style={{ color: "#C8E600", fontWeight: 700 }}>AI checking</span> simultaneously — analysing both against your photo
+          <span style={{ color: "#C8E600", fontWeight: 700 }}>AI checking</span> simultaneously — analysing all options against your photo
         </div>
         <button
           className="btn"
