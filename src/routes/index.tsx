@@ -3472,6 +3472,7 @@ function ConfirmedRow({
   options?: string[];
   onPick?: (v: string) => void;
 }) {
+  const tr = useT();
   return (
     <div style={{ background: "#F5F5F0", marginBottom: 10, borderLeft: "3px solid var(--color-primary)" }}>
       <div style={{ padding: "12px 14px", display: "flex", alignItems: "flex-start", gap: 10 }}>
@@ -3490,7 +3491,7 @@ function ConfirmedRow({
             onClick={(e) => { e.stopPropagation(); onToggleOpen(); }}
             style={{ fontFamily: "var(--font-main)", fontSize: 11, color: "#888", textDecoration: "underline", background: "transparent", padding: 0 }}
           >
-            change
+            {tr("s06.change")}
           </button>
           <div
             aria-hidden
@@ -3502,7 +3503,7 @@ function ConfirmedRow({
       </div>
       {open && options && options.length > 0 && (
         <div style={{ background: "#F0F0EA", padding: "8px 13px", borderTop: "1px solid #E5E5DC" }}>
-          <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#888", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 5 }}>Select correct:</div>
+          <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#888", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 5 }}>{tr("s06.selectCorrect")}</div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
             {options.map((o) => {
               const selected = o === value;
@@ -3565,10 +3566,11 @@ function Screen06({
   const skinOptions = (colour.features.skinUndertoneOptions && colour.features.skinUndertoneOptions.length > 0) ? colour.features.skinUndertoneOptions : DEFAULT_SKIN_OPTIONS;
   const eyeOptions = (colour.features.eyeColourOptions && colour.features.eyeColourOptions.length > 0) ? colour.features.eyeColourOptions : DEFAULT_EYE_OPTIONS;
   const hairOptions = (colour.features.hairColourOptions && colour.features.hairColourOptions.length > 0) ? colour.features.hairColourOptions : DEFAULT_HAIR_OPTIONS;
+  const tr = useT();
   const rows = [
     {
       key: "skin",
-      label: "Skin undertone",
+      label: tr("s06.skin"),
       value: skinValue,
       translation: lookupTranslation(TR_SKIN, skinValue),
       swatch: lookupSwatch(SKIN_SWATCHES, skinValue, colour.featureSwatches?.skinUndertone),
@@ -3576,23 +3578,22 @@ function Screen06({
     },
     {
       key: "eye",
-      label: "Eye colour",
-      value: eyeValue,
+      label: tr("s06.eye"),
+      value: eyeMissing ? tr("s06.notDetected") : eyeValue,
       translation: eyeMissing ? "" : lookupTranslation(TR_EYE, eyeValue),
       swatch: eyeMissing ? "#888" : lookupSwatch(EYE_SWATCHES, eyeValue, colour.featureSwatches?.eyeColour ?? colour.palette[0]),
       options: eyeOptions,
     },
     {
       key: "hair",
-      label: "Natural hair",
-      value: hairValue,
+      label: tr("s06.hair"),
+      value: hairMissing ? tr("s06.notDetected") : hairValue,
       translation: hairMissing ? "" : lookupTranslation(TR_HAIR, hairValue),
       swatch: hairMissing ? "#888" : lookupSwatch(HAIR_SWATCHES, hairValue, colour.featureSwatches?.hairColour ?? colour.palette[2]),
       options: hairOptions,
     },
   ];
 
-  const tr = useT();
   return (
     <div className="screen dark">
       <div className="eyebrow">{tr("s06.eyebrow")}</div>
@@ -3842,17 +3843,18 @@ function Screen06bDraping({
   const selected = drapingChoice === activeSeason;
   const labelColour = drapingLabelColourFor(activeSeason);
 
+  const tr = useT();
   return (
     <div className="screen dark" style={{ padding: 0, background: "#0D0D0D", color: "#F0F0EB", minHeight: "100vh", display: "flex", flexDirection: "column" }}>
       <div style={{ padding: "14px 13px 8px" }}>
         <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#C8E600", textTransform: "uppercase", letterSpacing: "0.12em" }}>
-          Colour draping
+          {tr("s06b.eyebrow")}
         </div>
         <h1 style={{ fontFamily: "var(--font-display)", fontWeight: 700, fontSize: 17, color: "#F0F0EB", margin: "6px 0 4px" }}>
-          Which makes your skin glow?
+          {tr("s06b.title")}
         </h1>
         <div style={{ fontFamily: "var(--font-display)", fontSize: 10, color: "#888" }}>
-          Swipe to compare seasons
+          {tr("s06b.swipe")}
         </div>
       </div>
 
@@ -3929,10 +3931,10 @@ function Screen06bDraping({
           ))}
         </div>
         <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#444", textAlign: "center" }}>
-          {fans.length > 1 ? `← swipe to compare ${fans.length} options →` : "Tap to confirm"}
+          {fans.length > 1 ? tr("s06b.swipeCompare").replace("{n}", String(fans.length)) : tr("s06b.tapConfirm")}
         </div>
         <div style={{ background: "#111", borderLeft: "2px solid #C8E600", padding: "5px 8px", fontSize: 11, color: "#888", lineHeight: 1.5 }}>
-          <span style={{ color: "#C8E600", fontWeight: 700 }}>AI checking</span> simultaneously — analysing all options against your photo
+          <span style={{ color: "#C8E600", fontWeight: 700 }}>{tr("s06b.aiChecking")}</span> {tr("s06b.aiCheckingBody")}
         </div>
         <button
           className="btn"
@@ -3951,7 +3953,7 @@ function Screen06bDraping({
             textTransform: "uppercase",
           }}
         >
-          {drapingChoice ? `This one — ${drapingChoice} ✓` : "Swipe to compare, then choose"}
+          {drapingChoice ? tr("s06b.thisOne").replace("{season}", drapingChoice) : tr("s06b.swipeThenChoose")}
         </button>
       </div>
     </div>
@@ -4161,15 +4163,17 @@ function KibbeReadingRow({
   onToggleOpen: () => void;
   onPick: (v: string) => void;
 }) {
+  const tr = useT();
   const options = KIBBE_OPTIONS[featureKey];
   const current = matchKibbeOption(featureKey, value);
   const aiOption = matchKibbeOption(featureKey, aiValue);
+  const labelKey = featureKey === "bone" ? "s07.bone" : featureKey === "flesh" ? "s07.flesh" : "s07.line";
   return (
     <div style={{ background: "#F5F5F0", borderBottom: "1px solid #E8E8E2" }}>
       <div style={{ padding: "10px 12px", display: "flex", alignItems: "center", gap: 12 }}>
         <DressForm variant={current.variant} state="confirmed" height={50} />
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#888", textTransform: "uppercase", letterSpacing: "0.08em" }}>{KIBBE_LABEL[featureKey]}</div>
+          <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#888", textTransform: "uppercase", letterSpacing: "0.08em" }}>{tr(labelKey, KIBBE_LABEL[featureKey])}</div>
           <div style={{ fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 13, color: "#0D0D0D", marginTop: 2 }}>{current.name}</div>
           <div style={{ fontFamily: "var(--font-main)", fontStyle: "italic", fontSize: 11, color: "#aaa", marginTop: 2, lineHeight: 1.3 }}>{current.celebs}</div>
         </div>
@@ -4178,7 +4182,7 @@ function KibbeReadingRow({
             onClick={(e) => { e.stopPropagation(); onToggleOpen(); }}
             style={{ fontFamily: "var(--font-main)", fontSize: 11, color: "#888", textDecoration: "underline", background: "transparent", padding: 0, border: "none", cursor: "pointer" }}
           >
-            change
+            {tr("s06.change")}
           </button>
           <div aria-hidden style={{ width: 20, height: 20, borderRadius: "50%", background: "#C8E600", display: "flex", alignItems: "center", justifyContent: "center", color: "#0D0D0D" }}>
             <i className="ti ti-check" style={{ fontSize: 11 }} />
@@ -4188,7 +4192,7 @@ function KibbeReadingRow({
       {open && (
         <div style={{ background: "#F8F8F4", borderTop: "1px solid #F0F0EA", padding: "10px 11px 12px" }}>
           <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#888", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 7 }}>
-            Select what feels closest to you:
+            {tr("s07.selectClosest")}
           </div>
           <div style={{ display: "flex", flexDirection: "row", gap: 5 }}>
             {options.map((o) => {
@@ -5506,14 +5510,19 @@ function ScoreIconBadge({ icon, tier, size = 24 }: { icon: string; tier: ScoreTi
     </span>
   );
 }
-function colourLabelFor(tier: ScoreTier): string {
-  return tier === "high" ? "your colour" : tier === "mid" ? "colour is neutral" : "fights your palette";
+function colourLabelFor(tier: ScoreTier, t?: (k: string, f?: string) => string): string {
+  const key = tier === "high" ? "score.colour.high" : tier === "mid" ? "score.colour.mid" : "score.colour.low";
+  const fallback = tier === "high" ? "your colour" : tier === "mid" ? "colour is neutral" : "fights your palette";
+  return t ? t(key, fallback) : fallback;
 }
-function shapeLabelFor(tier: ScoreTier): string {
-  return tier === "high" ? "your shape" : tier === "mid" ? "shape is neutral" : "fights your type";
+function shapeLabelFor(tier: ScoreTier, t?: (k: string, f?: string) => string): string {
+  const key = tier === "high" ? "score.shape.high" : tier === "mid" ? "score.shape.mid" : "score.shape.low";
+  const fallback = tier === "high" ? "your shape" : tier === "mid" ? "shape is neutral" : "fights your type";
+  return t ? t(key, fallback) : fallback;
 }
 
 function ItemDetailSheet({ item, userKibbeType, onClose, onDelete }: { item: WardrobeItem; userKibbeType?: string; onClose: () => void; onDelete?: () => void }) {
+  const t = useT();
   const [confirming, setConfirming] = useState(false);
   const tone = kibbeMatchTone(userKibbeType, item.kibbeMatch);
   const kibbeBadgeStyle =
@@ -5525,7 +5534,7 @@ function ItemDetailSheet({ item, userKibbeType, onClose, onDelete }: { item: War
   return (
     <div role="dialog" aria-modal="true" onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.55)", zIndex: 10000, display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
       <div onClick={(e) => e.stopPropagation()} style={{ width: "100%", maxWidth: 520, background: "#fff", borderTopLeftRadius: 16, borderTopRightRadius: 16, padding: 20, maxHeight: "90vh", overflowY: "auto", position: "relative" }}>
-        <button onClick={onClose} aria-label="Close" style={{ position: "absolute", top: 10, right: 12, width: 32, height: 32, fontSize: 22, color: "#555", background: "transparent" }}>×</button>
+        <button onClick={onClose} aria-label={t("item.aria.close")} style={{ position: "absolute", top: 10, right: 12, width: 32, height: 32, fontSize: 22, color: "#555", background: "transparent" }}>×</button>
         <div style={{ background: item.colourHex || "#d8d8d4", aspectRatio: "3 / 4", maxHeight: 320, display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", marginTop: 8 }}>
           {item.thumb && !item.imageFailed ? (
             <img src={item.thumb} alt={itemName} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
@@ -5549,14 +5558,14 @@ function ItemDetailSheet({ item, userKibbeType, onClose, onDelete }: { item: War
               <div style={{ marginTop: 18, paddingTop: 14, borderTop: "1px solid #ececeb" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                   <ScoreIconBadge icon="ti-palette" tier={cTier} />
-                  <span style={{ fontFamily: "var(--font-main)", fontSize: 12, color: "#333" }}>{colourLabelFor(cTier)}</span>
+                  <span style={{ fontFamily: "var(--font-main)", fontSize: 12, color: "#333" }}>{colourLabelFor(cTier, t)}</span>
                 </div>
                 {item.paletteNote && <div style={{ marginTop: 8, fontSize: 13, lineHeight: 1.5, color: "#333" }}>{item.paletteNote}</div>}
               </div>
               <div style={{ marginTop: 14, paddingTop: 14, borderTop: "1px solid #ececeb" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                   <ScoreIconBadge icon="ti-shirt" tier={sTier} />
-                  <span style={{ fontFamily: "var(--font-main)", fontSize: 12, color: "#333" }}>{shapeLabelFor(sTier)}</span>
+                  <span style={{ fontFamily: "var(--font-main)", fontSize: 12, color: "#333" }}>{shapeLabelFor(sTier, t)}</span>
                 </div>
                 {item.kibbeNote && <div style={{ marginTop: 8, fontSize: 13, lineHeight: 1.5, color: "#333" }}>{item.kibbeNote}</div>}
               </div>
@@ -5570,27 +5579,27 @@ function ItemDetailSheet({ item, userKibbeType, onClose, onDelete }: { item: War
                 onClick={() => setConfirming(true)}
                 style={{ width: "100%", background: "none", border: "1px solid #E8E8E2", padding: "12px 0", color: "#CC0000", fontFamily: "var(--font-main)", fontSize: 13, textTransform: "uppercase", letterSpacing: "0.06em", cursor: "pointer" }}
               >
-                Remove from wardrobe
+                {t("item.remove")}
               </button>
             ) : (
               <div>
-                <div style={{ fontSize: 13, color: "#333", marginBottom: 10 }}>Remove {itemName} from your wardrobe?</div>
+                <div style={{ fontSize: 13, color: "#333", marginBottom: 10 }}>{t("item.removeConfirm").replace("{name}", itemName)}</div>
                 <div style={{ display: "flex", gap: 8 }}>
                   <button
                     onClick={() => {
                       onDelete();
                       onClose();
-                      toast("Item removed", { duration: 2000 });
+                      toast(t("item.removed"), { duration: 2000 });
                     }}
                     style={{ flex: 1, background: "#CC0000", border: 0, padding: "12px 0", color: "#fff", fontFamily: "var(--font-main)", fontSize: 13, textTransform: "uppercase", letterSpacing: "0.06em", cursor: "pointer" }}
                   >
-                    Yes, remove
+                    {t("item.yesRemove")}
                   </button>
                   <button
                     onClick={() => setConfirming(false)}
                     style={{ flex: 1, background: "#f0f0eb", border: 0, padding: "12px 0", color: "#555", fontFamily: "var(--font-main)", fontSize: 13, textTransform: "uppercase", letterSpacing: "0.06em", cursor: "pointer" }}
                   >
-                    Cancel
+                    {t("common.cancel")}
                   </button>
                 </div>
               </div>
@@ -5603,6 +5612,7 @@ function ItemDetailSheet({ item, userKibbeType, onClose, onDelete }: { item: War
 }
 
 function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCompletedOnboarding, skipMode, onStartAnalysis, onSkipOnboarding, completionStripText, hasSeenBadgeLegend, onDismissBadgeLegend, hasSeenFabPulse, onSeenFabPulse, showOnboardingPopup, analysisCompleted, onDismissOnboardingPopup }: { items: WardrobeItem[]; onAdd: () => void; userKibbeType?: string; onUpdate?: (id: string, patch: Partial<WardrobeItem>) => void; onDelete?: (id: string) => void; hasCompletedOnboarding?: boolean; skipMode?: boolean; onStartAnalysis?: () => void; onSkipOnboarding?: () => void; completionStripText?: string | null; hasSeenBadgeLegend?: boolean; onDismissBadgeLegend?: () => void; hasSeenFabPulse?: boolean; onSeenFabPulse?: () => void; showOnboardingPopup?: boolean; analysisCompleted?: boolean; onDismissOnboardingPopup?: () => void }) {
+  const tr = useT();
   const [openItem, setOpenItem] = useState<WardrobeItem | null>(null);
   const openItemLive = openItem ? items.find((i) => i.id === openItem.id) || null : null;
   const [filter, setFilter] = useState("All");
@@ -5681,15 +5691,15 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
   return (
     <div className="screen has-nav" onClick={() => { if (editMode) setEditMode(false); }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700 }}>My wardrobe</h1>
+        <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700 }}>{tr("wardrobe.title.my")}</h1>
         <div style={{ display: "flex", gap: 14 }}>
           {editMode ? (
-            <button onClick={(e) => { e.stopPropagation(); setEditMode(false); }} aria-label="Done" style={{ fontSize: 14, fontWeight: 700, color: "#0d0d0d" }}>
-              Done
+            <button onClick={(e) => { e.stopPropagation(); setEditMode(false); }} aria-label={tr("common.done")} style={{ fontSize: 14, fontWeight: 700, color: "#0d0d0d" }}>
+              {tr("common.done")}
             </button>
           ) : (
             <>
-              <button onClick={() => searchEnabled && setSearchOpen((v) => !v)} disabled={!searchEnabled} aria-label="Search" style={{ opacity: searchEnabled ? 1 : 0.35, cursor: searchEnabled ? "pointer" : "not-allowed" }}>
+              <button onClick={() => searchEnabled && setSearchOpen((v) => !v)} disabled={!searchEnabled} aria-label={tr("wardrobe.search.placeholder")} style={{ opacity: searchEnabled ? 1 : 0.35, cursor: searchEnabled ? "pointer" : "not-allowed" }}>
                 <i className="ti ti-search" style={{ fontSize: 22 }} />
               </button>
               <button
@@ -5697,7 +5707,7 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
                   e.stopPropagation();
                   onAdd();
                 }}
-                aria-label="Add items"
+                aria-label={tr("wardrobe.add")}
                 style={{
                   width: 40,
                   height: 40,
@@ -5728,18 +5738,18 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
       {skipMode && !hasCompletedOnboarding && (
         <div style={{ marginTop: 10, marginLeft: -20, marginRight: -20, padding: "8px 13px", background: "#F5F5F0", borderBottom: "1px solid #E8E8E2", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 1 }}>
-            <span style={{ fontFamily: "var(--font-main)", fontSize: 11, fontWeight: 700, color: "#0D0D0D" }}>Items can't be scored yet</span>
-            <span style={{ fontFamily: "var(--font-main)", fontSize: 11, color: "#888" }}>Complete your analysis to unlock scores</span>
+            <span style={{ fontFamily: "var(--font-main)", fontSize: 11, fontWeight: 700, color: "#0D0D0D" }}>{tr("wardrobe.cantScore")}</span>
+            <span style={{ fontFamily: "var(--font-main)", fontSize: 11, color: "#888" }}>{tr("wardrobe.completeToUnlock")}</span>
           </div>
           <button onClick={(e) => { e.stopPropagation(); onStartAnalysis?.(); }} style={{ background: "#C8E600", color: "#0D0D0D", fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 11, letterSpacing: "0.08em", padding: "6px 10px", textTransform: "uppercase" }}>
-            Start
+            {tr("wardrobe.start")}
           </button>
         </div>
       )}
 
       {editMode && (
         <div style={{ marginTop: 10, padding: "8px 12px", background: "#F5F5F0", borderBottom: "1px solid #E8E8E2", fontFamily: "var(--font-main)", fontSize: 12, color: "#888" }}>
-          Tap × to remove items. Tap Done when finished.
+          {tr("wardrobe.editHint")}
         </div>
       )}
 
@@ -5749,12 +5759,12 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
             ref={searchRef}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search your wardrobe..."
+            placeholder={tr("wardrobe.search.placeholder")}
             style={{ flex: 1, background: "transparent", border: 0, outline: "none", fontFamily: "var(--font-main)", fontSize: 14, color: "#0d0d0d" }}
           />
           <button
             onClick={() => { setQuery(""); setSearchOpen(false); }}
-            aria-label="Close search"
+            aria-label={tr("wardrobe.clearSearch")}
             style={{ color: "#999", display: "flex", alignItems: "center" }}
           >
             <i className="ti ti-x" style={{ fontSize: 18 }} />
@@ -5776,10 +5786,10 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
               <div style={{ background: "#0D0D0D", border: "1.5px solid #C8E600", borderRadius: 0, margin: "10px 12px 8px", padding: 12 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                   <span style={{ display: "inline-flex", alignItems: "center", gap: 3, background: "#C8E600", color: "#0D0D0D", fontFamily: "var(--font-mono)", fontSize: 8, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", padding: "3px 7px" }}>
-                    <i className="ti ti-plus" style={{ fontSize: 9 }} /> START HERE
+                    <i className="ti ti-plus" style={{ fontSize: 9 }} /> {tr("wardrobe.popup.startHere")}
                   </span>
                   <button
-                    aria-label="Dismiss"
+                    aria-label={tr("common.cancel")}
                     onClick={(e) => { e.stopPropagation(); onDismissOnboardingPopup?.(); }}
                     style={{ background: "transparent", padding: 0, color: "#555", display: "inline-flex" }}
                   >
@@ -5787,13 +5797,13 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
                   </button>
                 </div>
                 <h2 style={{ margin: "6px 0 0", fontFamily: "var(--font-serif)", fontStyle: "italic", fontWeight: 400, fontSize: 15, lineHeight: 1.2, color: "#F0F0EB" }}>
-                  Find out what actually works for you.
+                  {tr("wardrobe.popup.title")}
                 </h2>
                 <div style={{ marginTop: 8 }}>
                   {[
-                    "Colour season from your selfie",
-                    "Kibbe body type from a full-body photo",
-                    "Every wardrobe item scored against both",
+                    tr("wardrobe.popup.bullet1"),
+                    tr("wardrobe.popup.bullet2"),
+                    tr("wardrobe.popup.bullet3"),
                   ].map((t) => (
                     <div key={t} style={{ display: "flex", gap: 6, marginBottom: 3 }}>
                       <span style={{ width: 5, height: 5, background: "#C8E600", flexShrink: 0, marginTop: 4 }} />
@@ -5805,13 +5815,13 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
                   onClick={(e) => { e.stopPropagation(); onStartAnalysis?.(); }}
                   style={{ marginTop: 10, background: "#C8E600", color: "#0D0D0D", fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 10, letterSpacing: "0.07em", textTransform: "uppercase", padding: "10px 14px", borderRadius: 0, width: "100%" }}
                 >
-                  Start my analysis — 5 min
+                  {tr("wardrobe.popup.cta")}
                 </button>
                 <button
                   onClick={(e) => { e.stopPropagation(); onDismissOnboardingPopup?.(); }}
                   style={{ marginTop: 5, background: "transparent", color: "#555", border: "none", fontFamily: "var(--font-mono)", fontSize: 8, letterSpacing: "0.08em", textTransform: "uppercase", padding: 5, width: "100%" }}
                 >
-                  Skip — add items without analysis
+                  {tr("wardrobe.popup.skip")}
                 </button>
               </div>
               <div style={{ filter: "blur(2px)", opacity: 0.3, pointerEvents: "none" }}>
@@ -5829,12 +5839,12 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
           return (
             <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center" }}>
               <i className="ti ti-hanger" style={{ fontSize: 64, color: "#d0d0ca" }} />
-              <div style={{ fontWeight: 700, fontSize: 18, marginTop: 18 }}>No items yet</div>
+              <div style={{ fontWeight: 700, fontSize: 18, marginTop: 18 }}>{tr("wardrobe.empty.title")}</div>
               <div style={{ color: "var(--color-grey)", maxWidth: 280, marginTop: 8, fontSize: 14 }}>
-                Add clothes and every piece gets scored against your colour season and Kibbe type.
+                {tr("wardrobe.empty.body")}
               </div>
               <button className="btn btn-primary-light" style={{ marginTop: 24, maxWidth: 240, opacity: isFull ? 0.6 : 1 }} onClick={onAdd} disabled={isFull}>
-                {isFull ? <><i className="ti ti-lock" style={{ fontSize: 16, marginRight: 6, color: "#888" }} />Wardrobe full</> : "Add first items"}
+                {isFull ? <><i className="ti ti-lock" style={{ fontSize: 16, marginRight: 6, color: "#888" }} />{tr("wardrobe.full.short")}</> : tr("wardrobe.addFirst")}
               </button>
             </div>
           );
@@ -5854,36 +5864,36 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
                   whiteSpace: "nowrap",
                 }}
               >
-                {f}
+                {tr(`wardrobe.filter.${f}`, f)}
               </button>
             ))}
           </div>
           <div style={{ marginLeft: -20, marginRight: -20, marginTop: 8, background: "#F0F0EB", borderBottom: "0.5px solid #E0E0DB", padding: "6px 12px", display: "flex", alignItems: "center", justifyContent: "center", gap: 12, flexWrap: "wrap" }}>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontFamily: "'Space Mono', monospace", fontSize: 8, color: "#888" }}>
               <i className="ti ti-palette" style={{ fontSize: 11, color: "#888" }} />
-              colour
+              {tr("wardrobe.legend.colour")}
             </span>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontFamily: "'Space Mono', monospace", fontSize: 8, color: "#888" }}>
               <i className="ti ti-shirt" style={{ fontSize: 11, color: "#888" }} />
-              shape
+              {tr("wardrobe.legend.shape")}
             </span>
             <span style={{ width: 1, height: 12, background: "#E0E0DB", margin: "0 4px" }} />
             <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontFamily: "'Space Mono', monospace", fontSize: 8, color: "#888" }}>
               <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#7AC040", display: "inline-block" }} />
-              yours
+              {tr("wardrobe.legend.yours")}
             </span>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontFamily: "'Space Mono', monospace", fontSize: 8, color: "#888" }}>
               <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#E6A817", display: "inline-block" }} />
-              neutral
+              {tr("wardrobe.legend.neutral")}
             </span>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontFamily: "'Space Mono', monospace", fontSize: 8, color: "#888" }}>
               <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#E24B4A", display: "inline-block" }} />
-              not for you
+              {tr("wardrobe.legend.notForYou")}
             </span>
           </div>
           {isFull && (
             <div style={{ marginTop: 10, paddingTop: 10, borderTop: "1px solid #E8E8E2", fontFamily: "'Space Mono', monospace", fontSize: 11, color: "#888", textAlign: "center" }}>
-              You've reached the 10 item limit for the beta.
+              {tr("wardrobe.fullLimit")}
             </div>
           )}
           {filtered.length === 0 ? (
@@ -5892,17 +5902,17 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
                 <>
                   <div>
                     {filter !== "All"
-                      ? `No ${filter.toLowerCase()} matching "${query}"`
-                      : `Nothing found for "${query}"`}
+                      ? tr("wardrobe.noMatch.filter").replace("{filter}", tr(`wardrobe.filter.${filter}`, filter).toLowerCase()).replace("{q}", query)
+                      : tr("wardrobe.noMatch.any").replace("{q}", query)}
                   </div>
                   <button
                     onClick={() => setQuery("")}
                     style={{ marginTop: 10, color: "#C8E600", fontSize: 12, textDecoration: "underline" }}
                   >
-                    Clear search
+                    {tr("wardrobe.clearSearch")}
                   </button>
                 </>
-              ) : "No items in this category"}
+              ) : tr("wardrobe.noInCategory")}
             </div>
           ) : (
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 16 }} onClick={(e) => e.stopPropagation()}>
@@ -6003,6 +6013,7 @@ function normaliseCategory(raw?: string): string {
 }
 
 function ItemCard({ item, onRemove, userKibbeType, onCategoryChange, onRefresh, onOpen, editMode, onLongPressStart, onLongPressCancel }: { item: WardrobeItem; onRemove?: () => void; userKibbeType?: string; onCategoryChange?: (category: string) => void; onRefresh?: () => void; onOpen?: () => void; editMode?: boolean; onLongPressStart?: () => void; onLongPressCancel?: () => void }) {
+  const t = useT();
   const [imgFailed, setImgFailed] = useState(false);
   const [removing, setRemoving] = useState(false);
   const showImg = Boolean(item.thumb) && !imgFailed && !item.imageFailed;
@@ -6045,7 +6056,7 @@ function ItemCard({ item, onRemove, userKibbeType, onCategoryChange, onRefresh, 
       {editMode && onRemove ? (
         <button
           onClick={handleRemove}
-          aria-label="Remove item"
+          aria-label={t("item.aria.remove")}
           style={{ position: "absolute", top: 4, right: 4, width: 22, height: 22, background: "#CC0000", color: "#fff", borderRadius: "50%", zIndex: 2, display: "flex", alignItems: "center", justifyContent: "center", padding: 0 }}
         >
           <i className="ti ti-trash" style={{ fontSize: 13, color: "#fff" }} />
@@ -6076,7 +6087,7 @@ function ItemCard({ item, onRemove, userKibbeType, onCategoryChange, onRefresh, 
         {showRefresh && (
           <button
             onClick={(e) => { e.stopPropagation(); setImgFailed(false); onRefresh!(); }}
-            aria-label="Regenerate image"
+            aria-label={t("item.aria.regen")}
             disabled={item.rendering}
             style={{
               position: "absolute",
@@ -6120,17 +6131,17 @@ function ItemCard({ item, onRemove, userKibbeType, onCategoryChange, onRefresh, 
               fontWeight: 700,
               display: "inline-block",
             }}>
-              {item.category} ▾
+              {t(`cat.${item.category}`, item.category)} ▾
             </span>
             <select
               value={item.category}
               onClick={(e) => e.stopPropagation()}
               onChange={(e) => onCategoryChange(e.target.value)}
               style={{ position: "absolute", inset: 0, opacity: 0, cursor: "pointer", width: "100%", height: "100%" }}
-              aria-label="Change category"
+              aria-label={t("s12s.category")}
             >
               {CATEGORY_OPTIONS.map((c) => (
-                <option key={c} value={c}>{c}</option>
+                <option key={c} value={c}>{t(`cat.${c}`, c)}</option>
               ))}
             </select>
           </span>
