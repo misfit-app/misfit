@@ -8087,7 +8087,7 @@ function ScreenOutfits({
   // STATE 2 — items exist, not generated yet
   return (
     <div className="screen has-nav" style={{ background: "#F0F0EB", overflow: "hidden", paddingBottom: navReserve }}>
-      <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, letterSpacing: "0.1em", textTransform: "uppercase", color: "#0D0D0D" }}>My outfits</div>
+      <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, letterSpacing: "0.1em", textTransform: "uppercase", color: "#0D0D0D" }}>{tr("outfits.title")}</div>
       {SubTabs}
       {AnchorBar}
       <div style={{ flex: 1 }} />
@@ -8102,12 +8102,12 @@ function ScreenOutfits({
             padding: "14px 20px 16px", pointerEvents: "auto",
           }}
         >
-          <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: "#666", marginBottom: 4 }}>Choose a direction</div>
+          <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: "#666", marginBottom: 4 }}>{tr("outfits.picker.eyebrow")}</div>
           <h1 style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 18, lineHeight: 1.2, color: "#0D0D0D", margin: "0 0 8px" }}>
-            Two ways to style{anchor ? ` your ${anchor.colour} ${anchor.garmentType || anchor.category}` : " this piece"}.
+            {tr("outfits.intro.titleA")}{anchor ? ` ${tr("outfits.intro.titleYour")} ${anchor.colour} ${anchor.garmentType || anchor.category}` : ` ${tr("outfits.intro.titleThis")}`}.
           </h1>
           <p style={{ fontFamily: '"Space Mono", monospace', fontSize: 11, lineHeight: 1.45, color: "#555", margin: "0 0 12px" }}>
-            Pick a mood and we'll build two different outfits using the same anchor item{colour ? ` (${colour.season})` : ""}{kibbe ? ` · ${kibbe.type}` : ""}.
+            {tr("outfits.intro.body")}{colour ? ` (${colour.season})` : ""}{kibbe ? ` · ${kibbe.type}` : ""}.
           </p>
 
           <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 12 }}>
