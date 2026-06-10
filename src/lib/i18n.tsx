@@ -4,6 +4,25 @@ export type Lang = "en" | "pt-BR";
 
 const STORAGE_KEY = "misfit.lang";
 
+// Module-level cached current language, mirrored from the provider so
+// non-React contexts (class component error boundaries, helper functions)
+// can read the active language synchronously.
+let currentLang: Lang = "en";
+const langListeners = new Set<(l: Lang) => void>();
+export function getCurrentLang(): Lang {
+  return currentLang;
+}
+function setCurrentLang(l: Lang) {
+  currentLang = l;
+  langListeners.forEach((fn) => {
+    try { fn(l); } catch { /* ignore */ }
+  });
+}
+export function subscribeLang(fn: (l: Lang) => void): () => void {
+  langListeners.add(fn);
+  return () => langListeners.delete(fn);
+}
+
 type Dict = Record<string, string>;
 
 // Translation dictionaries. Keys are English source strings or short ids.
@@ -476,6 +495,44 @@ const en: Dict = {
   "app.feedback": "Feedback",
   "app.outfits.soon": "Outfits — coming soon.",
   "app.dismiss": "Dismiss",
+
+  // Feature value display (skin/eye/hair). Keys use lowercased English values.
+  // English dict leaves these undefined; localizeFeatureValue returns the
+  // canonical English value in that case.
+
+  // Descriptor sub-labels shown under each confirmed feature value.
+  "desc.skin.warm": "golden, peachy cast",
+  "desc.skin.neutral-warm": "leans warm, not fully",
+  "desc.skin.neutral-cool": "leans cool, not fully",
+  "desc.skin.neutral": "no clear cast",
+  "desc.skin.cool": "pink, blue cast",
+  "desc.skin.olive": "yellow-green cast",
+  "desc.eye.blue-grey": "cool, soft blue",
+  "desc.eye.grey-green": "cool with green fleck",
+  "desc.eye.hazel": "warm mix of green-brown",
+  "desc.eye.light brown": "warm, medium depth",
+  "desc.eye.medium brown": "warm mid-tone",
+  "desc.eye.dark brown": "deep, rich brown",
+  "desc.eye.black-brown": "near-black depth",
+  "desc.eye.blue": "clear blue iris",
+  "desc.eye.grey": "no colour, neutral",
+  "desc.hair.light blonde": "cool or warm pale",
+  "desc.hair.dark blonde": "warm golden tone",
+  "desc.hair.light brown": "warm mid tone",
+  "desc.hair.medium brown": "classic warm brown",
+  "desc.hair.dark brown": "deep warm-cool",
+  "desc.hair.black": "high depth, cool",
+  "desc.hair.red": "warm, vivid tone",
+  "desc.hair.auburn": "warm red-brown",
+  "desc.kibbe.moderate balanced": "even, neither extreme",
+  "desc.kibbe.delicate fine": "small, narrow frame",
+  "desc.kibbe.broad strong": "wide, substantial frame",
+  "desc.kibbe.soft with gentle": "rounded, soft tissue",
+  "desc.kibbe.angular and minimal": "lean, little softness",
+  "desc.kibbe.lush and rounded": "full, very soft flesh",
+  "desc.kibbe.petite compact": "short, compact frame",
+  "desc.kibbe.moderate vertical": "average height range",
+  "desc.kibbe.elongated vertical": "long, tall frame",
 };
 
 
@@ -943,6 +1000,72 @@ const pt: Dict = {
 
   "s09.fallback.kibbe": "Um tipo de corpo distinto, com silhueta e proporções ideais próprias.",
   "s09.fallback.colour": "Uma estação cromática com uma paleta específica que combina com sua coloração natural.",
+
+  // Feature value display (skin / eye / hair) — translated UI labels.
+  // Keys use lowercased canonical English values from the AI.
+  "feature.skin.warm": "Quente",
+  "feature.skin.neutral warm": "Neutro quente",
+  "feature.skin.neutral-warm": "Neutro quente",
+  "feature.skin.neutral": "Neutro",
+  "feature.skin.neutral cool": "Neutro frio",
+  "feature.skin.neutral-cool": "Neutro frio",
+  "feature.skin.cool": "Frio",
+  "feature.skin.olive": "Oliva",
+  "feature.eye.blue": "Azul",
+  "feature.eye.blue-grey": "Azul-acinzentado",
+  "feature.eye.grey": "Cinza",
+  "feature.eye.green": "Verde",
+  "feature.eye.hazel green": "Avelã esverdeado",
+  "feature.eye.hazel brown": "Avelã amarronzado",
+  "feature.eye.light brown": "Castanho claro",
+  "feature.eye.medium brown": "Castanho médio",
+  "feature.eye.dark brown": "Castanho escuro",
+  "feature.eye.black-brown": "Castanho quase preto",
+  "feature.eye.not detected": "não detectado",
+  "feature.hair.platinum": "Platinado",
+  "feature.hair.light blonde": "Loiro claro",
+  "feature.hair.dark blonde": "Loiro escuro",
+  "feature.hair.auburn": "Ruivo acastanhado",
+  "feature.hair.red": "Ruivo",
+  "feature.hair.light brown": "Castanho claro",
+  "feature.hair.medium brown": "Castanho médio",
+  "feature.hair.dark brown": "Castanho escuro",
+  "feature.hair.black": "Preto",
+  "feature.hair.not detected": "não detectado",
+
+  // Descriptor sub-labels (translated)
+  "desc.skin.warm": "tom dourado, pessegueado",
+  "desc.skin.neutral-warm": "tende ao quente, não totalmente",
+  "desc.skin.neutral-cool": "tende ao frio, não totalmente",
+  "desc.skin.neutral": "sem cast definido",
+  "desc.skin.cool": "tom rosado, azulado",
+  "desc.skin.olive": "tom amarelo-esverdeado",
+  "desc.eye.blue-grey": "azul frio e suave",
+  "desc.eye.grey-green": "frio com toque verde",
+  "desc.eye.hazel": "mistura quente de verde e marrom",
+  "desc.eye.light brown": "quente, profundidade média",
+  "desc.eye.medium brown": "tom quente médio",
+  "desc.eye.dark brown": "marrom profundo e rico",
+  "desc.eye.black-brown": "profundidade quase preta",
+  "desc.eye.blue": "íris azul nítida",
+  "desc.eye.grey": "sem cor, neutro",
+  "desc.hair.light blonde": "claro, frio ou quente",
+  "desc.hair.dark blonde": "tom dourado quente",
+  "desc.hair.light brown": "tom quente médio",
+  "desc.hair.medium brown": "castanho quente clássico",
+  "desc.hair.dark brown": "quente-frio profundo",
+  "desc.hair.black": "muita profundidade, frio",
+  "desc.hair.red": "tom vivo e quente",
+  "desc.hair.auburn": "vermelho-acastanhado quente",
+  "desc.kibbe.moderate balanced": "equilibrado, sem extremos",
+  "desc.kibbe.delicate fine": "estrutura pequena e estreita",
+  "desc.kibbe.broad strong": "estrutura ampla e robusta",
+  "desc.kibbe.soft with gentle": "tecido macio e arredondado",
+  "desc.kibbe.angular and minimal": "magro, pouca maciez",
+  "desc.kibbe.lush and rounded": "cheio, tecido muito macio",
+  "desc.kibbe.petite compact": "estrutura baixa e compacta",
+  "desc.kibbe.moderate vertical": "altura mediana",
+  "desc.kibbe.elongated vertical": "estrutura longa e alta",
 };
 
 
@@ -971,11 +1094,14 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>("en");
 
   useEffect(() => {
-    setLangState(readStored());
+    const stored = readStored();
+    setLangState(stored);
+    setCurrentLang(stored);
   }, []);
 
   const setLang = (l: Lang) => {
     setLangState(l);
+    setCurrentLang(l);
     try {
       window.localStorage.setItem(STORAGE_KEY, l);
     } catch {
@@ -1010,6 +1136,23 @@ export function useI18n(): Ctx {
 
 export function useT() {
   return useI18n().t;
+}
+
+/** Translate a key using the module-level cached language. Use in non-React
+ * contexts (class components, helper functions). */
+export function tStatic(key: string, fallback?: string): string {
+  const dict = DICTS[currentLang];
+  return dict[key] ?? fallback ?? DICTS.en[key] ?? key;
+}
+
+/** Display-only label for a canonical English feature value (skin / eye / hair
+ * undertone). Returns the original value when no translation is registered. */
+export function localizeFeatureValue(value: string, kind: "skin" | "eye" | "hair"): string {
+  if (!value) return value;
+  if (currentLang === "en") return value;
+  const key = `feature.${kind}.${value.toLowerCase()}`;
+  const dict = DICTS[currentLang];
+  return dict[key] ?? value;
 }
 
 /** Localized label for an OutfitDirection enum value. */

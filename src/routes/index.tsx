@@ -1,7 +1,7 @@
 import { createFileRoute, useHydrated } from "@tanstack/react-router";
 import { Component, useEffect, useMemo, useRef, useState, type ErrorInfo, type ReactNode } from "react";
 import { toast } from "sonner";
-import { useI18n, useT, aiLanguageInstruction, directionLabel, type Lang } from "@/lib/i18n";
+import { useI18n, useT, aiLanguageInstruction, directionLabel, tStatic, localizeFeatureValue, type Lang } from "@/lib/i18n";
 
 export const Route = createFileRoute("/")({
   component: App,
@@ -191,10 +191,10 @@ class WardrobeFlowErrorBoundary extends Component<{
     if (this.state.hasError) {
       return (
         <div className="screen dark" style={{ justifyContent: "center", gap: 18 }}>
-          <div className="eyebrow" style={{ color: "#C8E600" }}>Wardrobe upload</div>
-          <h1 className="h1" style={{ maxWidth: 360 }}>Something interrupted this upload.</h1>
+          <div className="eyebrow" style={{ color: "#C8E600" }}>{tStatic("err.wardrobe.eyebrow")}</div>
+          <h1 className="h1" style={{ maxWidth: 360 }}>{tStatic("err.wardrobe.title")}</h1>
           <p style={{ color: "#aaa", fontSize: 14, lineHeight: 1.6, maxWidth: 360, margin: 0 }}>
-            Your detected items are safe. You can return to the review screen and keep going.
+            {tStatic("err.wardrobe.body")}
           </p>
           <button
             className="btn btn-primary-dark"
@@ -203,7 +203,7 @@ class WardrobeFlowErrorBoundary extends Component<{
               this.props.onRecover();
             }}
           >
-            Return to item review
+            {tStatic("err.wardrobe.cta")}
           </button>
         </div>
       );
@@ -238,10 +238,10 @@ class ScreenErrorBoundary extends Component<{
     if (this.state.hasError) {
       return (
         <div className="screen dark" style={{ justifyContent: "center", gap: 18, padding: 24 }}>
-          <div className="eyebrow" style={{ color: "#C8E600" }}>Something went wrong</div>
-          <h1 className="h1" style={{ maxWidth: 360 }}>This step didn't load.</h1>
+          <div className="eyebrow" style={{ color: "#C8E600" }}>{tStatic("err.screen.eyebrow")}</div>
+          <h1 className="h1" style={{ maxWidth: 360 }}>{tStatic("err.screen.title")}</h1>
           <p style={{ color: "#aaa", fontSize: 13, lineHeight: 1.6, maxWidth: 360, margin: 0 }}>
-            {this.state.error?.message || "An unexpected error occurred."}
+            {this.state.error?.message || tStatic("err.screen.body")}
           </p>
           <button
             className="btn btn-primary-dark"
@@ -250,7 +250,7 @@ class ScreenErrorBoundary extends Component<{
               this.props.onRecover();
             }}
           >
-            Go back
+            {tStatic("err.screen.cta")}
           </button>
         </div>
       );
@@ -374,16 +374,22 @@ const TR_KIBBE: Record<string, string> = {
   "moderate vertical": "average height range",
   "elongated vertical": "long, tall frame",
 };
-function lookupTranslation(table: Record<string, string>, v: string): string | undefined {
+function lookupTranslation(table: Record<string, string>, v: string, kind?: "skin" | "eye" | "hair" | "kibbe"): string | undefined {
   const lc = (v || "").toLowerCase();
   let best: string | undefined;
+  let bestKey: string | undefined;
   let bestLen = 0;
   for (const k of Object.keys(table)) {
     const k2 = k.toLowerCase();
     if (lc.includes(k2) && k2.length > bestLen) {
       best = table[k];
+      bestKey = k2;
       bestLen = k2.length;
     }
+  }
+  if (kind && bestKey) {
+    const translated = tStatic(`desc.${kind}.${bestKey}`, best);
+    return translated;
   }
   return best;
 }
@@ -3462,7 +3468,7 @@ function lookupSwatch(table: Array<[string, string]>, value: string, fallback?: 
 }
 
 function ConfirmedRow({
-  label, value, translation, swatch, open, onToggleOpen, options, onPick,
+  label, value, translation, swatch, open, onToggleOpen, options, onPick, kind,
 }: {
   label: string;
   value: string;
@@ -3472,6 +3478,7 @@ function ConfirmedRow({
   onToggleOpen: () => void;
   options?: string[];
   onPick?: (v: string) => void;
+  kind?: "skin" | "eye" | "hair";
 }) {
   const tr = useT();
   return (
@@ -3507,7 +3514,8 @@ function ConfirmedRow({
           <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#888", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 5 }}>{tr("s06.selectCorrect")}</div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
             {options.map((o) => {
-              const selected = o === value;
+              const display = kind ? localizeFeatureValue(o, kind) : o;
+              const selected = display === value;
               return (
                 <button
                   key={o}
@@ -3521,7 +3529,7 @@ function ConfirmedRow({
                     fontSize: 11,
                   }}
                 >
-                  {o}
+                  {display}
                 </button>
               );
             })}
@@ -3572,26 +3580,29 @@ function Screen06({
     {
       key: "skin",
       label: tr("s06.skin"),
-      value: skinValue,
-      translation: lookupTranslation(TR_SKIN, skinValue),
+      value: localizeFeatureValue(skinValue, "skin"),
+      translation: lookupTranslation(TR_SKIN, skinValue, "skin"),
       swatch: lookupSwatch(SKIN_SWATCHES, skinValue, colour.featureSwatches?.skinUndertone),
       options: skinOptions,
+      kind: "skin" as const,
     },
     {
       key: "eye",
       label: tr("s06.eye"),
-      value: eyeMissing ? tr("s06.notDetected") : eyeValue,
-      translation: eyeMissing ? "" : lookupTranslation(TR_EYE, eyeValue),
+      value: eyeMissing ? tr("s06.notDetected") : localizeFeatureValue(eyeValue, "eye"),
+      translation: eyeMissing ? "" : lookupTranslation(TR_EYE, eyeValue, "eye"),
       swatch: eyeMissing ? "#888" : lookupSwatch(EYE_SWATCHES, eyeValue, colour.featureSwatches?.eyeColour ?? colour.palette[0]),
       options: eyeOptions,
+      kind: "eye" as const,
     },
     {
       key: "hair",
       label: tr("s06.hair"),
-      value: hairMissing ? tr("s06.notDetected") : hairValue,
-      translation: hairMissing ? "" : lookupTranslation(TR_HAIR, hairValue),
+      value: hairMissing ? tr("s06.notDetected") : localizeFeatureValue(hairValue, "hair"),
+      translation: hairMissing ? "" : lookupTranslation(TR_HAIR, hairValue, "hair"),
       swatch: hairMissing ? "#888" : lookupSwatch(HAIR_SWATCHES, hairValue, colour.featureSwatches?.hairColour ?? colour.palette[2]),
       options: hairOptions,
+      kind: "hair" as const,
     },
   ];
 
@@ -3610,6 +3621,7 @@ function Screen06({
             open={openRow === r.key}
             onToggleOpen={() => setOpenRow((cur) => (cur === r.key ? null : r.key))}
             options={r.options}
+            kind={r.kind}
             onPick={(v) => {
               setOverrides((o) => ({ ...o, [r.key]: v }));
               setOpenRow(null);
