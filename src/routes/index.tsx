@@ -966,6 +966,12 @@ function App() {
   const [drapingChoice, setDrapingChoice] = useState<SeasonFamily | null>(null);
   const [aiDrapingChoice, setAiDrapingChoice] = useState<SeasonFamily | null>(null);
 
+  // Save-progress (optional sign-in) sheet
+  const [showSaveProgress, setShowSaveProgress] = useState(false);
+  const { lang: appLang } = useI18n();
+  const hydratedRef = useRef(false);
+  const savedSnapshotRef = useRef<Map<string, string>>(new Map());
+
   const goto = (s: Screen) => {
     if (typeof window !== "undefined") {
       window.scrollTo(0, 0);
