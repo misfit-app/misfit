@@ -7008,6 +7008,8 @@ function Screen17({
   colour: ColourResult; kibbe: KibbeResult; wardrobe: WardrobeItem[];
   onRetakeColour: () => void; onRetakeKibbe: () => void;
 }) {
+  const t = useT();
+  const { lang, setLang } = useI18n();
   const avg = wardrobe.length ? Math.round(wardrobe.reduce((s, i) => s + i.paletteScore, 0) / wardrobe.length) : 0;
   const above = wardrobe.filter((i) => i.paletteScore >= 75).length;
   const profileSeason = normaliseSeason(colour.season);
@@ -7015,11 +7017,11 @@ function Screen17({
 
   return (
     <div className="screen has-nav">
-      <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700 }}>Profile</h1>
+      <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700 }}>{t("profile.title")}</h1>
       <div style={{ marginTop: 20, display: "flex", flexDirection: "column", gap: 12 }}>
         <div style={{ background: "#fff", padding: 14, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div>
-            <div className="eyebrow light">Colour season</div>
+            <div className="eyebrow light">{t("profile.colourSeason")}</div>
             <div style={{ fontWeight: 700, marginTop: 4 }}>{profileSeason || colour.season}</div>
             {profilePalette.length > 0 && (
               <div style={{ marginTop: 10 }}>
@@ -7031,22 +7033,51 @@ function Screen17({
         </div>
         <div style={{ background: "#fff", padding: 14, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div>
-            <div className="eyebrow light">Kibbe type</div>
+            <div className="eyebrow light">{t("profile.kibbeType")}</div>
             <div style={{ fontWeight: 700, marginTop: 4 }}>{kibbe.type}</div>
           </div>
           <ConfBadge c={kibbe.confidence} />
         </div>
       </div>
       <div style={{ display: "flex", marginTop: 22, background: "#fff", padding: "14px 0" }}>
-        <Stat label="Items" value={wardrobe.length} />
+        <Stat label={t("profile.items")} value={wardrobe.length} />
         <Divider />
-        <Stat label="Avg match" value={`${avg}%`} />
+        <Stat label={t("profile.avgMatch")} value={`${avg}%`} />
         <Divider />
-        <Stat label="Above 75%" value={above} />
+        <Stat label={t("profile.above75")} value={above} />
       </div>
       <div style={{ display: "flex", gap: 10, marginTop: 22 }}>
-        <button className="btn btn-primary-light" onClick={onRetakeColour}>Retake colour</button>
-        <button className="btn btn-primary-light" onClick={onRetakeKibbe}>Retake Kibbe</button>
+        <button className="btn btn-primary-light" onClick={onRetakeColour}>{t("profile.retakeColour")}</button>
+        <button className="btn btn-primary-light" onClick={onRetakeKibbe}>{t("profile.retakeKibbe")}</button>
+      </div>
+
+      <div style={{ background: "#fff", padding: 14, marginTop: 22 }}>
+        <div className="eyebrow light" style={{ marginBottom: 8 }}>{t("profile.language")}</div>
+        <div style={{ display: "flex", gap: 8 }}>
+          {(["en", "pt-BR"] as Lang[]).map((code) => {
+            const active = lang === code;
+            const label = code === "en" ? t("profile.lang.en") : t("profile.lang.pt");
+            return (
+              <button
+                key={code}
+                onClick={() => setLang(code)}
+                style={{
+                  flex: 1,
+                  padding: "10px 12px",
+                  border: active ? "1px solid #111" : "1px solid #ddd",
+                  background: active ? "#111" : "#fff",
+                  color: active ? "#fff" : "#111",
+                  fontWeight: 600,
+                  fontSize: 13,
+                  cursor: "pointer",
+                  borderRadius: 4,
+                }}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
