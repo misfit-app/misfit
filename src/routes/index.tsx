@@ -7723,6 +7723,8 @@ function ScreenOutfits({
   onAddItems: () => void;
   generatedDirections: OutfitDirection[];
 }) {
+  const { t: tr } = useI18n();
+  const dirLabel = (d: OutfitDirection) => directionLabel(d, tr);
   const [tab, setTab] = useState<"generated" | "saved" | "shopping">("generated");
   const [toast, setToast] = useState<string | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -7730,6 +7732,7 @@ function ScreenOutfits({
   const [anchorPickerOpen, setAnchorPickerOpen] = useState(false);
   const navReserve = "calc(72px + 24px + env(safe-area-inset-bottom))";
   const navTop = "calc(72px + env(safe-area-inset-bottom))";
+
 
   useEffect(() => {
     if (!toast) return;
