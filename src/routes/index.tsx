@@ -8031,21 +8031,25 @@ function ScreenOutfits({
               <h2 style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 18, color: "#0D0D0D", margin: "0 0 10px" }}>What's the mood?</h2>
               <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 12 }}>
                 {DIRECTIONS.map((d) => {
-                  const active = d === pickerChoice;
+                  const used = generatedDirections.includes(d);
+                  const active = d === pickerChoice && !used;
                   return (
                     <button
                       key={d}
-                      onClick={() => setPickerChoice(d)}
+                      onClick={() => { if (!used) setPickerChoice(d); }}
+                      disabled={used}
                       style={{
                         background: active ? "#0D0D0D" : "#FFFFFF",
-                        color: active ? "#C8E600" : "#0D0D0D",
+                        color: used ? "#999" : active ? "#C8E600" : "#0D0D0D",
                         border: active ? "1px solid #0D0D0D" : "1px solid #D8D8D2",
-                        padding: "10px 14px", textAlign: "left", cursor: "pointer",
+                        padding: "10px 14px", textAlign: "left",
+                        cursor: used ? "not-allowed" : "pointer",
+                        opacity: used ? 0.7 : 1,
                         fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 13,
                         letterSpacing: "0.04em", display: "flex", alignItems: "center", justifyContent: "space-between",
                       }}
                     >
-                      <span>{d}</span>
+                      <span>{used ? `✓ ${d}` : d}</span>
                       {active && <i className="ti ti-check" style={{ fontSize: 15, color: "#C8E600" }} />}
                     </button>
                   );
@@ -8061,11 +8065,15 @@ function ScreenOutfits({
                   }}
                 >Cancel</button>
                 <button
-                  onClick={() => { setPickerOpen(false); onRegenerate(pickerChoice); }}
+                  onClick={() => { if (!generatedDirections.includes(pickerChoice)) { setPickerOpen(false); onRegenerate(pickerChoice); } }}
+                  disabled={generatedDirections.includes(pickerChoice)}
                   style={{
-                    flex: 2, background: "#C8E600", color: "#0D0D0D", border: 0,
+                    flex: 2,
+                    background: generatedDirections.includes(pickerChoice) ? "#D8D8D2" : "#C8E600",
+                    color: "#0D0D0D", border: 0,
                     fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 12,
-                    letterSpacing: "0.1em", textTransform: "uppercase", padding: "14px 16px", cursor: "pointer",
+                    letterSpacing: "0.1em", textTransform: "uppercase", padding: "14px 16px",
+                    cursor: generatedDirections.includes(pickerChoice) ? "not-allowed" : "pointer",
                     display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8,
                   }}
                 >Generate →</button>
