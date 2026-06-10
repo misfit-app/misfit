@@ -10,6 +10,7 @@ import {
 
 import appCss from "../styles.css?url";
 import { Toaster } from "sonner";
+import { LanguageProvider } from "@/lib/i18n";
 
 function NotFoundComponent() {
   return (
@@ -143,10 +144,12 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <div className="app-shell">
-        <Outlet />
-      </div>
-      <Toaster position="bottom-center" theme="dark" />
+      <LanguageProvider>
+        <div className="app-shell">
+          <Outlet />
+        </div>
+        <Toaster position="bottom-center" theme="dark" />
+      </LanguageProvider>
     </QueryClientProvider>
   );
 }

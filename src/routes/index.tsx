@@ -1,6 +1,7 @@
 import { createFileRoute, useHydrated } from "@tanstack/react-router";
 import { Component, useEffect, useMemo, useRef, useState, type ErrorInfo, type ReactNode } from "react";
 import { toast } from "sonner";
+import { useI18n, useT, aiLanguageInstruction, type Lang } from "@/lib/i18n";
 
 export const Route = createFileRoute("/")({
   component: App,
@@ -693,6 +694,19 @@ async function callClaude<T>(payload: {
   imageBase64?: string;
   imageMediaType?: string;
 }): Promise<T> {
+  // Inject language instruction so AI free-text comes back in the user's
+  // selected language. Reads localStorage directly to avoid threading a
+  // hook through hundreds of call sites.
+  let lang: Lang = "en";
+  try {
+    const stored = typeof window !== "undefined" ? window.localStorage.getItem("misfit.lang") : null;
+    if (stored === "pt-BR" || stored === "en") lang = stored;
+  } catch {
+    /* ignore */
+  }
+  const langSuffix = aiLanguageInstruction(lang);
+  const augmented = { ...payload, system: payload.system + langSuffix };
+
   // Retry once on transient upstream timeouts (502/504) — the colour
   // analysis prompt is large and can occasionally exceed the edge
   // gateway's first-try window.
@@ -704,7 +718,7 @@ async function callClaude<T>(payload: {
       res = await fetch("/api/claude", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(payload),
+        body: JSON.stringify(augmented),
       });
     } catch (e) {
       lastErr = e as Error;
@@ -6994,6 +7008,8 @@ function Screen17({
   colour: ColourResult; kibbe: KibbeResult; wardrobe: WardrobeItem[];
   onRetakeColour: () => void; onRetakeKibbe: () => void;
 }) {
+  const t = useT();
+  const { lang, setLang } = useI18n();
   const avg = wardrobe.length ? Math.round(wardrobe.reduce((s, i) => s + i.paletteScore, 0) / wardrobe.length) : 0;
   const above = wardrobe.filter((i) => i.paletteScore >= 75).length;
   const profileSeason = normaliseSeason(colour.season);
@@ -7001,11 +7017,11 @@ function Screen17({
 
   return (
     <div className="screen has-nav">
-      <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700 }}>Profile</h1>
+      <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700 }}>{t("profile.title")}</h1>
       <div style={{ marginTop: 20, display: "flex", flexDirection: "column", gap: 12 }}>
         <div style={{ background: "#fff", padding: 14, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div>
-            <div className="eyebrow light">Colour season</div>
+            <div className="eyebrow light">{t("profile.colourSeason")}</div>
             <div style={{ fontWeight: 700, marginTop: 4 }}>{profileSeason || colour.season}</div>
             {profilePalette.length > 0 && (
               <div style={{ marginTop: 10 }}>
@@ -7017,22 +7033,51 @@ function Screen17({
         </div>
         <div style={{ background: "#fff", padding: 14, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div>
-            <div className="eyebrow light">Kibbe type</div>
+            <div className="eyebrow light">{t("profile.kibbeType")}</div>
             <div style={{ fontWeight: 700, marginTop: 4 }}>{kibbe.type}</div>
           </div>
           <ConfBadge c={kibbe.confidence} />
         </div>
       </div>
       <div style={{ display: "flex", marginTop: 22, background: "#fff", padding: "14px 0" }}>
-        <Stat label="Items" value={wardrobe.length} />
+        <Stat label={t("profile.items")} value={wardrobe.length} />
         <Divider />
-        <Stat label="Avg match" value={`${avg}%`} />
+        <Stat label={t("profile.avgMatch")} value={`${avg}%`} />
         <Divider />
-        <Stat label="Above 75%" value={above} />
+        <Stat label={t("profile.above75")} value={above} />
       </div>
       <div style={{ display: "flex", gap: 10, marginTop: 22 }}>
-        <button className="btn btn-primary-light" onClick={onRetakeColour}>Retake colour</button>
-        <button className="btn btn-primary-light" onClick={onRetakeKibbe}>Retake Kibbe</button>
+        <button className="btn btn-primary-light" onClick={onRetakeColour}>{t("profile.retakeColour")}</button>
+        <button className="btn btn-primary-light" onClick={onRetakeKibbe}>{t("profile.retakeKibbe")}</button>
+      </div>
+
+      <div style={{ background: "#fff", padding: 14, marginTop: 22 }}>
+        <div className="eyebrow light" style={{ marginBottom: 8 }}>{t("profile.language")}</div>
+        <div style={{ display: "flex", gap: 8 }}>
+          {(["en", "pt-BR"] as Lang[]).map((code) => {
+            const active = lang === code;
+            const label = code === "en" ? t("profile.lang.en") : t("profile.lang.pt");
+            return (
+              <button
+                key={code}
+                onClick={() => setLang(code)}
+                style={{
+                  flex: 1,
+                  padding: "10px 12px",
+                  border: active ? "1px solid #111" : "1px solid #ddd",
+                  background: active ? "#111" : "#fff",
+                  color: active ? "#fff" : "#111",
+                  fontWeight: 600,
+                  fontSize: 13,
+                  cursor: "pointer",
+                  borderRadius: 4,
+                }}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
@@ -7057,22 +7102,24 @@ function BottomNav({
   setTab: (t: "wardrobe" | "outfits" | "results" | "profile") => void;
   locked?: boolean;
 }) {
+  const t = useT();
   const tabs: { k: "wardrobe" | "outfits" | "results" | "profile"; i: string; l: string; lockable: boolean; soonBadge?: "soon" | "locked" }[] = [
-    { k: "wardrobe", i: "ti-hanger", l: "Wardrobe", lockable: false },
-    { k: "outfits", i: "ti-shirt-sport", l: "Outfits", lockable: true, soonBadge: "locked" },
-    { k: "results", i: "ti-sparkles", l: "Results", lockable: true, soonBadge: "locked" },
-    { k: "profile", i: "ti-user", l: "Profile", lockable: false },
+    { k: "wardrobe", i: "ti-hanger", l: t("nav.wardrobe"), lockable: false },
+    { k: "outfits", i: "ti-shirt-sport", l: t("nav.outfits"), lockable: true, soonBadge: "locked" },
+    { k: "results", i: "ti-sparkles", l: t("nav.results"), lockable: true, soonBadge: "locked" },
+    { k: "profile", i: "ti-user", l: t("nav.profile"), lockable: false },
   ];
   return (
     <div className="bottom-nav">
       {tabs.map(({ k, i, l, lockable, soonBadge }) => {
         const isLocked = locked && lockable;
+        const badgeLabel = soonBadge === "locked" ? t("nav.locked") : t("nav.soon");
         return (
           <button key={k} className={tab === k ? "active" : ""} onClick={() => { if (!isLocked) setTab(k); }} style={{ opacity: isLocked ? 0.5 : 1, cursor: isLocked ? "not-allowed" : "pointer", position: "relative" }}>
             <i className={`ti ${i}`} />
             <div>{l}</div>
             {isLocked && soonBadge && (
-              <span style={{ position: "absolute", bottom: 2, left: "50%", transform: "translateX(-50%)", fontFamily: "var(--font-mono)", fontSize: 10, letterSpacing: "0.08em", textTransform: "uppercase", background: "#E8E8E2", color: "#aaa", padding: "1px 4px", borderRadius: 2 }}>{soonBadge}</span>
+              <span style={{ position: "absolute", bottom: 2, left: "50%", transform: "translateX(-50%)", fontFamily: "var(--font-mono)", fontSize: 10, letterSpacing: "0.08em", textTransform: "uppercase", background: "#E8E8E2", color: "#aaa", padding: "1px 4px", borderRadius: 2 }}>{badgeLabel}</span>
             )}
           </button>
         );
