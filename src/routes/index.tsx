@@ -7399,12 +7399,14 @@ function DirectionChips({ value, onChange }: { value: OutfitDirection; onChange:
 }
 
 function OutfitCard({
-  outfit, wardrobe, addedSuggestionIds, onAddSuggestion,
+  outfit, wardrobe, addedSuggestionIds, onAddSuggestion, isSaved, onSaveOutfit,
 }: {
   outfit: Outfit;
   wardrobe: WardrobeItem[];
   addedSuggestionIds: Set<string>;
   onAddSuggestion: (outfitId: string, suggestionId: string) => void;
+  isSaved?: boolean;
+  onSaveOutfit?: (outfitId: string) => void;
 }) {
   const anchor = wardrobe.find((w) => w.id === outfit.anchorItemId);
   return (
