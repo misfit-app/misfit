@@ -3187,12 +3187,13 @@ function ItemReviewScreen({
   note?: string;
   onBack?: () => void;
 }) {
+  const tr = useT();
   const removeItem = (id: string) => setItems?.((arr) => arr.filter((it) => it.id !== id));
   return (
     <div className="screen" style={{ background: "#0D0D0D", color: "#F0F0EB", minHeight: "100vh", padding: "10px 12px 32px" }}>
       {onBack && <BackBar onBack={onBack} dark />}
       <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, letterSpacing: "0.12em", color: "#C8E600", textTransform: "uppercase", marginBottom: 4 }}>
-        Review items
+        {tr("load.review.eyebrow")}
       </div>
       <h1 style={{ fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 20, color: "#F0F0EB", letterSpacing: "-0.03em", margin: 0, marginBottom: 4 }}>
         {headline}
@@ -3201,13 +3202,13 @@ function ItemReviewScreen({
         <div style={{ fontFamily: "var(--font-main)", fontSize: 12, color: "#888", marginBottom: 4 }}>{subtext}</div>
       )}
       <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "#555", marginBottom: 8 }}>
-        {items.length} detected · tap to edit
+        {tr("load.review.count").replace("{n}", String(items.length))}
       </div>
       {note && (
         <div style={{ marginTop: 4, marginBottom: 8, fontFamily: "var(--font-main)", fontSize: 12, color: "#FFC107" }}>{note}</div>
       )}
       {items.length === 0 ? (
-        <div style={{ marginTop: 32, color: "#888", fontSize: 13, textAlign: "center" }}>All items removed.</div>
+        <div style={{ marginTop: 32, color: "#888", fontSize: 13, textAlign: "center" }}>{tr("load.review.empty")}</div>
       ) : (
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
           {items.map((it) => {
