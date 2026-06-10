@@ -7811,8 +7811,12 @@ function ScreenOutfits({
 
   const SubTabs = (
     <div style={{ display: "flex", gap: 0, marginTop: 14, marginBottom: 16, borderBottom: "1px solid #D8D8D2" }}>
-      {(["generated", "shopping"] as const).map((t) => {
+      {(["generated", "saved", "shopping"] as const).map((t) => {
         const active = tab === t;
+        const label =
+          t === "generated" ? "Generated" :
+          t === "saved" ? `Saved${savedOutfits.length ? ` (${savedOutfits.length})` : ""}` :
+          `Shopping list${shoppingList.length ? ` (${shoppingList.length})` : ""}`;
         return (
           <button
             key={t}
@@ -7820,14 +7824,14 @@ function ScreenOutfits({
             style={{
               background: "transparent", border: 0,
               fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 12,
-              letterSpacing: "0.1em", textTransform: "uppercase",
-              padding: "10px 16px", marginRight: 4, cursor: "pointer",
+              letterSpacing: "0.08em", textTransform: "uppercase",
+              padding: "10px 12px", marginRight: 2, cursor: "pointer",
               color: active ? "#0D0D0D" : "#888",
               borderBottom: active ? "2px solid #0D0D0D" : "2px solid transparent",
               marginBottom: -1,
             }}
           >
-            {t === "generated" ? "Generated" : `Shopping list${shoppingList.length ? ` (${shoppingList.length})` : ""}`}
+            {label}
           </button>
         );
       })}
