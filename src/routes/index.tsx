@@ -7597,25 +7597,39 @@ function OutfitsSwipe({
       >
         {outfits.map((outfit) => (
           <div key={outfit.id} style={{ flex: "0 0 100%", scrollSnapAlign: "center", width: "100%" }}>
-            <OutfitCard outfit={outfit} wardrobe={wardrobe} addedSuggestionIds={addedSuggestionIds} onAddSuggestion={onAddSuggestion} />
+            <OutfitCard
+              outfit={outfit}
+              wardrobe={wardrobe}
+              addedSuggestionIds={addedSuggestionIds}
+              onAddSuggestion={onAddSuggestion}
+              isSaved={savedOutfitIds.has(outfit.id)}
+              onSaveOutfit={onSaveOutfit}
+            />
           </div>
         ))}
       </div>
-      <button
-        onClick={onShowMore}
-        style={{
-          background: "#C8E600", border: "1px solid #0D0D0D",
-          fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 11,
-          color: "#0D0D0D", letterSpacing: "0.08em", textTransform: "uppercase",
-          padding: "14px 20px", cursor: "pointer", display: "block",
-          width: "100%", textAlign: "center", marginTop: 14,
-        }}
-      >
-        SHOW ME SOMETHING ELSE
-      </button>
+      {allDirectionsUsed ? (
+        <div style={{ marginTop: 14, padding: "14px 16px", border: "1px solid #D8D8D2", background: "#FFFFFF", textAlign: "center", fontFamily: "var(--font-mono)", fontSize: 11, letterSpacing: "0.06em", color: "#0D0D0D" }}>
+          You've explored all four styling directions.
+        </div>
+      ) : (
+        <button
+          onClick={onShowMore}
+          style={{
+            background: "#C8E600", border: "1px solid #0D0D0D",
+            fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 11,
+            color: "#0D0D0D", letterSpacing: "0.08em", textTransform: "uppercase",
+            padding: "14px 20px", cursor: "pointer", display: "block",
+            width: "100%", textAlign: "center", marginTop: 14,
+          }}
+        >
+          SHOW ME SOMETHING ELSE
+        </button>
+      )}
     </div>
   );
 }
+
 
 function AnchorPicker({
   wardrobe, currentAnchorId, onPick, onClose,
