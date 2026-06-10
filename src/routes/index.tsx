@@ -3538,6 +3538,39 @@ function pickDrapingFans(undertone: string): [SeasonFamily, SeasonFamily] {
   return ["Summer", "Soft Autumn"];
 }
 
+// Map any of the 12 canonical seasons to the SeasonFamily key used for fan palettes.
+function seasonToDrapingFamily(season: string): SeasonFamily | null {
+  const s = (season || "").toLowerCase();
+  if (!s) return null;
+  if (s.includes("soft autumn")) return "Soft Autumn";
+  if (s.includes("deep autumn") || s.includes("dark autumn")) return "Deep Autumn";
+  if (s.includes("autumn")) return "Autumn";
+  if (s.includes("winter")) return "Winter";
+  if (s.includes("spring")) return "Spring";
+  if (s.includes("summer")) return "Summer";
+  return null;
+}
+
+// From 12-season scores, pick up to 3 DISTINCT draping families.
+// Rules: top season sets the leader; drop any season scoring >25 below the leader; dedupe by family.
+function pickDrapingFansFromScores(scores: Record<string, number> | undefined): SeasonFamily[] {
+  if (!scores) return [];
+  const entries = Object.entries(scores)
+    .filter(([, v]) => Number.isFinite(v))
+    .sort((a, b) => b[1] - a[1]);
+  if (!entries.length) return [];
+  const leader = entries[0][1];
+  const kept = entries.filter(([, v]) => leader - v <= 25);
+  const families: SeasonFamily[] = [];
+  for (const [season] of kept) {
+    const fam = seasonToDrapingFamily(season);
+    if (fam && !families.includes(fam)) families.push(fam);
+    if (families.length >= 3) break;
+  }
+  return families;
+}
+
+
 function buildHaloWedges(cx: number, cy: number, w: number, h: number, count: number): string[] {
   const startAngle = -Math.PI / 2;
   const angles = Array.from({ length: count }, (_, i) => startAngle + (i / count) * 2 * Math.PI);
