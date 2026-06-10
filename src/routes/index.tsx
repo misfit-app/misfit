@@ -5755,12 +5755,12 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
             ref={searchRef}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search your wardrobe..."
+            placeholder={tr("wardrobe.search.placeholder")}
             style={{ flex: 1, background: "transparent", border: 0, outline: "none", fontFamily: "var(--font-main)", fontSize: 14, color: "#0d0d0d" }}
           />
           <button
             onClick={() => { setQuery(""); setSearchOpen(false); }}
-            aria-label="Close search"
+            aria-label={tr("wardrobe.clearSearch")}
             style={{ color: "#999", display: "flex", alignItems: "center" }}
           >
             <i className="ti ti-x" style={{ fontSize: 18 }} />
