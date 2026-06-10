@@ -2977,7 +2977,7 @@ function BlockUpload(props: {
               whiteSpace: "nowrap",
             }}
           >
-            Analyse from photo
+            {t("s04.analyseFromPhoto")}
           </button>
           <button
             onClick={() => props.setKnown(true)}
