@@ -5117,12 +5117,13 @@ function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { mea
             ) : isKibbeBorderline ? (
               <>
                 <span>{kibbeSubtype}</span>
-                <span style={{ fontSize: 13, color: "#888", fontStyle: "normal" }}>or</span>
+                <span style={{ fontSize: 13, color: "#888", fontStyle: "normal" }}>{t("s09.or")}</span>
                 <span>{kibbeAltName}</span>
               </>
             ) : (
               <span>{kibbeSubtype}</span>
             )}
+
           </div>
           {kibbeState === "unclear" ? (
             <div style={{ marginTop: 6, fontSize: 11, color: "#888", lineHeight: 1.4 }}>
