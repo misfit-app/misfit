@@ -5388,12 +5388,8 @@ function ScreenResults({
 }
 
 function Screen10({ onContinue }: { onContinue: () => void }) {
-  const rows = [
-    "A starting point, not a verdict.",
-    "Lighting affects accuracy — retake any time.",
-    "Borderline results are honest, not a failure.",
-    "Fashion is personal. Wear what you love.",
-  ];
+  const t = useT();
+  const rows = [t("s10.row.1"), t("s10.row.2"), t("s10.row.3"), t("s10.row.4")];
   return (
     <div className="screen" style={{ padding: 0, background: "#F0F0EB", color: "#0D0D0D", display: "flex", flexDirection: "column", minHeight: "100vh" }}>
       <div style={{ background: "#C8E600", padding: 20 }}>
@@ -5404,18 +5400,18 @@ function Screen10({ onContinue }: { onContinue: () => void }) {
           textTransform: "uppercase",
           letterSpacing: "0.14em",
           color: "#4A6600",
-        }}>before you go</div>
+        }}>{t("s10.eyebrow")}</div>
         <div className="serif-italic" style={{ marginTop: 6, fontSize: 22, lineHeight: 1.2, color: "#0D0D0D" }}>
-          "These are guidelines, not a prison."
+          {t("s10.quote")}
         </div>
         <hr style={{ border: 0, borderTop: "1px solid rgba(0,0,0,0.15)", margin: "12px 0" }} />
         <div style={{ fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 16, color: "#0D0D0D" }}>
-          Your wardrobe is waiting.
+          {t("s10.waiting")}
         </div>
       </div>
       <div style={{ padding: "0 16px", flex: 1, display: "flex", flexDirection: "column" }}>
         <div style={{ background: "#0D0D0D", padding: 16, margin: "0 0 16px", fontFamily: "var(--font-main)", fontSize: 14, color: "#F0F0EB", lineHeight: 1.65, borderRadius: 0 }}>
-          We identified the items you were wearing in your photo. Let's see how they score against your result.
+          {t("s10.intro")}
         </div>
         <div style={{ display: "flex", flexDirection: "column" }}>
           {rows.map((r, i) => (
@@ -5426,7 +5422,7 @@ function Screen10({ onContinue }: { onContinue: () => void }) {
           ))}
         </div>
         <div className="serif-italic" style={{ marginTop: "auto", padding: "16px 0", fontSize: 13, color: "#888" }}>
-          Use this as a lens, not a label.
+          {t("s10.footer")}
         </div>
       </div>
       <button
@@ -5449,7 +5445,7 @@ function Screen10({ onContinue }: { onContinue: () => void }) {
           cursor: "pointer",
         }}
       >
-        See my items →
+        {t("s10.cta")}
       </button>
     </div>
   );
@@ -7218,6 +7214,7 @@ function BottomNav({
 
 // ──────────────────────────────────────────────────────────────────────────
 function EmailCaptureSheet({ onClose }: { onClose: () => void }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [submitted, setSubmitted] = useState(false);
@@ -7298,10 +7295,10 @@ function EmailCaptureSheet({ onClose }: { onClose: () => void }) {
               <i className="ti ti-check" style={{ fontSize: 20, color: "#0D0D0D" }} />
             </div>
             <div style={{ fontFamily: "Space Grotesk", fontWeight: 700, fontSize: 16, color: "#F0F0EB" }}>
-              You're on the list.
+              {t("email.success.title")}
             </div>
             <div style={{ fontFamily: "Space Grotesk", fontSize: 11, color: "#888", marginTop: 6 }}>
-              We'll let you know when misfit launches for real.
+              {t("email.success.sub")}
             </div>
             <div
               style={{
@@ -7313,7 +7310,7 @@ function EmailCaptureSheet({ onClose }: { onClose: () => void }) {
                 textTransform: "uppercase",
               }}
             >
-              Closing in a moment...
+              {t("email.success.closing")}
             </div>
           </div>
         ) : (
@@ -7327,7 +7324,7 @@ function EmailCaptureSheet({ onClose }: { onClose: () => void }) {
                 textTransform: "uppercase",
               }}
             >
-              While you're here
+              {t("email.eyebrow")}
             </div>
             <h2
               style={{
@@ -7340,16 +7337,16 @@ function EmailCaptureSheet({ onClose }: { onClose: () => void }) {
                 margin: "8px 0 6px",
               }}
             >
-              Want to know when misfit launches properly?
+              {t("email.title")}
             </h2>
             <div style={{ fontFamily: "Space Grotesk", fontSize: 11, color: "#888", marginBottom: 14 }}>
-              No spam — just a launch notification.
+              {t("email.sub")}
             </div>
             <input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="your@email.com"
+              placeholder={t("email.placeholder")}
               className="email-capture-input"
               disabled={isSubmitting}
               style={{
@@ -7378,7 +7375,7 @@ function EmailCaptureSheet({ onClose }: { onClose: () => void }) {
                 color: validEmail && !isSubmitting ? "#0D0D0D" : "#444",
               }}
             >
-              {isSubmitting ? "Saving..." : "Notify me"}
+              {isSubmitting ? t("email.saving") : t("email.notify")}
             </button>
             <button
               onClick={close}
@@ -7395,7 +7392,7 @@ function EmailCaptureSheet({ onClose }: { onClose: () => void }) {
                 border: 0,
               }}
             >
-              Skip for now
+              {t("email.skip")}
             </button>
           </>
         )}
