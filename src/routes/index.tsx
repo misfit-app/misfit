@@ -5835,12 +5835,12 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
           return (
             <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center" }}>
               <i className="ti ti-hanger" style={{ fontSize: 64, color: "#d0d0ca" }} />
-              <div style={{ fontWeight: 700, fontSize: 18, marginTop: 18 }}>No items yet</div>
+              <div style={{ fontWeight: 700, fontSize: 18, marginTop: 18 }}>{tr("wardrobe.empty.title")}</div>
               <div style={{ color: "var(--color-grey)", maxWidth: 280, marginTop: 8, fontSize: 14 }}>
-                Add clothes and every piece gets scored against your colour season and Kibbe type.
+                {tr("wardrobe.empty.body")}
               </div>
               <button className="btn btn-primary-light" style={{ marginTop: 24, maxWidth: 240, opacity: isFull ? 0.6 : 1 }} onClick={onAdd} disabled={isFull}>
-                {isFull ? <><i className="ti ti-lock" style={{ fontSize: 16, marginRight: 6, color: "#888" }} />Wardrobe full</> : "Add first items"}
+                {isFull ? <><i className="ti ti-lock" style={{ fontSize: 16, marginRight: 6, color: "#888" }} />{tr("wardrobe.full.short")}</> : tr("wardrobe.addFirst")}
               </button>
             </div>
           );
@@ -5860,36 +5860,36 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
                   whiteSpace: "nowrap",
                 }}
               >
-                {f}
+                {tr(`wardrobe.filter.${f}`, f)}
               </button>
             ))}
           </div>
           <div style={{ marginLeft: -20, marginRight: -20, marginTop: 8, background: "#F0F0EB", borderBottom: "0.5px solid #E0E0DB", padding: "6px 12px", display: "flex", alignItems: "center", justifyContent: "center", gap: 12, flexWrap: "wrap" }}>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontFamily: "'Space Mono', monospace", fontSize: 8, color: "#888" }}>
               <i className="ti ti-palette" style={{ fontSize: 11, color: "#888" }} />
-              colour
+              {tr("wardrobe.legend.colour")}
             </span>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontFamily: "'Space Mono', monospace", fontSize: 8, color: "#888" }}>
               <i className="ti ti-shirt" style={{ fontSize: 11, color: "#888" }} />
-              shape
+              {tr("wardrobe.legend.shape")}
             </span>
             <span style={{ width: 1, height: 12, background: "#E0E0DB", margin: "0 4px" }} />
             <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontFamily: "'Space Mono', monospace", fontSize: 8, color: "#888" }}>
               <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#7AC040", display: "inline-block" }} />
-              yours
+              {tr("wardrobe.legend.yours")}
             </span>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontFamily: "'Space Mono', monospace", fontSize: 8, color: "#888" }}>
               <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#E6A817", display: "inline-block" }} />
-              neutral
+              {tr("wardrobe.legend.neutral")}
             </span>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontFamily: "'Space Mono', monospace", fontSize: 8, color: "#888" }}>
               <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#E24B4A", display: "inline-block" }} />
-              not for you
+              {tr("wardrobe.legend.notForYou")}
             </span>
           </div>
           {isFull && (
             <div style={{ marginTop: 10, paddingTop: 10, borderTop: "1px solid #E8E8E2", fontFamily: "'Space Mono', monospace", fontSize: 11, color: "#888", textAlign: "center" }}>
-              You've reached the 10 item limit for the beta.
+              {tr("wardrobe.fullLimit")}
             </div>
           )}
           {filtered.length === 0 ? (
@@ -5898,17 +5898,17 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
                 <>
                   <div>
                     {filter !== "All"
-                      ? `No ${filter.toLowerCase()} matching "${query}"`
-                      : `Nothing found for "${query}"`}
+                      ? tr("wardrobe.noMatch.filter").replace("{filter}", tr(`wardrobe.filter.${filter}`, filter).toLowerCase()).replace("{q}", query)
+                      : tr("wardrobe.noMatch.any").replace("{q}", query)}
                   </div>
                   <button
                     onClick={() => setQuery("")}
                     style={{ marginTop: 10, color: "#C8E600", fontSize: 12, textDecoration: "underline" }}
                   >
-                    Clear search
+                    {tr("wardrobe.clearSearch")}
                   </button>
                 </>
-              ) : "No items in this category"}
+              ) : tr("wardrobe.noInCategory")}
             </div>
           ) : (
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 16 }} onClick={(e) => e.stopPropagation()}>
