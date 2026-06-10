@@ -6707,12 +6707,15 @@ function Screen12Photo({
     const scoredCount = items.filter((i) => i.scored).length;
     const detectingDone = items.length > 0;
     const scoringDone = items.length > 0 && scoredCount === items.length;
+    const scoringLabel = items.length
+      ? tDet("load.scoring.with").replace("{n}", String(scoredCount)).replace("{total}", String(items.length))
+      : tDet("s12p.load.scoring");
     const steps: LoadingStep[] = [
-      { label: "Detecting clothing items", status: detectingDone ? "done" : "active" },
-      { label: `Scoring each piece${items.length ? ` (${scoredCount}/${items.length})` : ""}`, status: !detectingDone ? "pending" : scoringDone ? "done" : "active" },
-      { label: "Saving to wardrobe", status: scoringDone ? "active" : "pending" },
+      { label: tDet("s12p.load.detecting"), status: detectingDone ? "done" : "active" },
+      { label: scoringLabel, status: !detectingDone ? "pending" : scoringDone ? "done" : "active" },
+      { label: tDet("s12p.load.saving"), status: scoringDone ? "active" : "pending" },
     ];
-    return <LoadingScreen eyebrow="ANALYSING YOUR PHOTO" title="Detecting what you’re wearing…" steps={steps} />;
+    return <LoadingScreen eyebrow={tDet("s12p.load.eyebrow")} title={tDet("s12p.load.title")} steps={steps} />;
   }
 
   // Empty
