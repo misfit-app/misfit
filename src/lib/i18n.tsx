@@ -398,6 +398,44 @@ const en: Dict = {
   "score.shape.high": "your shape",
   "score.shape.mid": "shape is neutral",
   "score.shape.low": "fights your type",
+
+  // Screen01b — Before we start
+  "s01b.eyebrow": "Before we start",
+  "s01b.title": "How should we analyse you?",
+  "s01b.sub": "This shapes your body type analysis and style recommendations.",
+  "s01b.gender.woman": "Woman",
+  "s01b.gender.woman.sub": "Kibbe body types + colour season",
+  "s01b.gender.man": "Man",
+  "s01b.gender.man.sub": "Male style archetypes + colour season",
+  "s01b.gender.nb": "Non-binary",
+  "s01b.gender.nb.sub": "Colour season + personal style",
+  "s01b.soon": "SOON",
+  "s01b.privacy.divider": "Your privacy",
+  "s01b.privacy.title": "We promise",
+  "s01b.privacy.1": "Photos deleted immediately after analysis",
+  "s01b.privacy.2": "We store results, not photos",
+  "s01b.privacy.3": "Never used to train AI without consent",
+  "s01b.privacy.4": "Never sold or shared",
+  "s01b.cta.ready": "Let's go →",
+  "s01b.cta.pick": "Select how to analyse you",
+
+  // ScreenPhotoInterstitial
+  "s12pi.headline": "Your outfit, already scored.",
+  "s12pi.sub": "We detected these from your photo. Want to add them?",
+  "s12pi.add": "Add these to my wardrobe",
+  "s12pi.startFresh": "Start fresh",
+  "s12pi.skip": "Skip — I'll add my own",
+
+  // Screen14 review
+  "s14.review.headline.one": "We found {n} item",
+  "s14.review.headline.many": "We found {n} items",
+  "s14.review.sub": "Remove anything you don't want to add.",
+  "s14.review.primary": "Add these to my wardrobe →",
+  "s14.review.secondary": "I can see more",
+  "s14.manual.eyebrow": "Recount",
+  "s14.manual.title": "How many items are in the photo?",
+  "s14.manual.placeholder": "e.g. 6",
+  "s14.manual.cta": "Re-analyse",
 };
 
 
@@ -760,6 +798,44 @@ const pt: Dict = {
   "score.shape.high": "seu formato",
   "score.shape.mid": "formato neutro",
   "score.shape.low": "conflita com seu tipo",
+
+  // Screen01b
+  "s01b.eyebrow": "Antes de começar",
+  "s01b.title": "Como devemos analisar você?",
+  "s01b.sub": "Isso define sua análise de tipo de corpo e recomendações de estilo.",
+  "s01b.gender.woman": "Mulher",
+  "s01b.gender.woman.sub": "Tipos Kibbe + estação cromática",
+  "s01b.gender.man": "Homem",
+  "s01b.gender.man.sub": "Arquétipos masculinos + estação cromática",
+  "s01b.gender.nb": "Não-binárie",
+  "s01b.gender.nb.sub": "Estação cromática + estilo pessoal",
+  "s01b.soon": "EM BREVE",
+  "s01b.privacy.divider": "Sua privacidade",
+  "s01b.privacy.title": "Nós prometemos",
+  "s01b.privacy.1": "Fotos apagadas imediatamente após a análise",
+  "s01b.privacy.2": "Guardamos resultados, não fotos",
+  "s01b.privacy.3": "Nunca usadas para treinar IA sem consentimento",
+  "s01b.privacy.4": "Nunca vendidas ou compartilhadas",
+  "s01b.cta.ready": "Vamos lá →",
+  "s01b.cta.pick": "Escolha como analisar você",
+
+  // ScreenPhotoInterstitial
+  "s12pi.headline": "Seu look, já avaliado.",
+  "s12pi.sub": "Detectamos estas peças na sua foto. Quer adicioná-las?",
+  "s12pi.add": "Adicionar ao guarda-roupa",
+  "s12pi.startFresh": "Começar do zero",
+  "s12pi.skip": "Pular — vou adicionar manualmente",
+
+  // Screen14 review
+  "s14.review.headline.one": "Encontramos {n} peça",
+  "s14.review.headline.many": "Encontramos {n} peças",
+  "s14.review.sub": "Remova qualquer peça que você não queira adicionar.",
+  "s14.review.primary": "Adicionar ao guarda-roupa →",
+  "s14.review.secondary": "Eu vejo mais peças",
+  "s14.manual.eyebrow": "Recontar",
+  "s14.manual.title": "Quantas peças aparecem na foto?",
+  "s14.manual.placeholder": "ex.: 6",
+  "s14.manual.cta": "Reanalisar",
 };
 
 

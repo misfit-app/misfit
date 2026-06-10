@@ -2563,29 +2563,30 @@ function Screen01b({
   onSelect: (g: UserGender) => void;
   onContinue: () => void;
 }) {
+  const t = useT();
   const cards: { id: UserGender; label: string; sub: string; available: boolean }[] = [
-    { id: "woman", label: "Woman", sub: "Kibbe body types + colour season", available: true },
-    { id: "man", label: "Man", sub: "Male style archetypes + colour season", available: false },
-    { id: "nonbinary", label: "Non-binary", sub: "Colour season + personal style", available: false },
+    { id: "woman", label: t("s01b.gender.woman"), sub: t("s01b.gender.woman.sub"), available: true },
+    { id: "man", label: t("s01b.gender.man"), sub: t("s01b.gender.man.sub"), available: false },
+    { id: "nonbinary", label: t("s01b.gender.nb"), sub: t("s01b.gender.nb.sub"), available: false },
   ];
   const active = selected === "woman";
   const privacy = [
-    "Photos deleted immediately after analysis",
-    "We store results, not photos",
-    "Never used to train AI without consent",
-    "Never sold or shared",
+    t("s01b.privacy.1"),
+    t("s01b.privacy.2"),
+    t("s01b.privacy.3"),
+    t("s01b.privacy.4"),
   ];
   return (
     <div className="screen dark" style={{ display: "flex", flexDirection: "column", minHeight: "100vh", background: "#0D0D0D" }}>
       <div style={{ flex: 1 }}>
         <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#C8E600", textTransform: "uppercase", letterSpacing: "0.12em" }}>
-          Before we start
+          {t("s01b.eyebrow")}
         </div>
         <h1 style={{ fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 20, color: "#F0F0EB", letterSpacing: "-0.03em", lineHeight: 1.15, margin: "10px 0 6px" }}>
-          How should we analyse you?
+          {t("s01b.title")}
         </h1>
         <p style={{ fontSize: 10, color: "#888", margin: "0 0 18px" }}>
-          This shapes your body type analysis and style recommendations.
+          {t("s01b.sub")}
         </p>
 
         <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
@@ -2609,7 +2610,7 @@ function Screen01b({
                   <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
                     <span style={{ fontWeight: 700, fontSize: 12, color: "#F0F0EB" }}>{c.label}</span>
                     {!c.available && (
-                      <span style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "#666", background: "#1A1A1A", border: "1px solid #333", padding: "2px 5px", letterSpacing: "0.1em" }}>SOON</span>
+                      <span style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "#666", background: "#1A1A1A", border: "1px solid #333", padding: "2px 5px", letterSpacing: "0.1em" }}>{t("s01b.soon")}</span>
                     )}
                   </span>
                   <span style={{ fontSize: 11, color: isSelected ? "#888" : "#666" }}>{c.sub}</span>
@@ -2621,19 +2622,19 @@ function Screen01b({
 
         <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "20px 0 14px" }}>
           <div style={{ flex: 1, height: 1, background: "#222" }} />
-          <span style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "#333", textTransform: "uppercase", letterSpacing: "0.08em" }}>Your privacy</span>
+          <span style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "#333", textTransform: "uppercase", letterSpacing: "0.08em" }}>{t("s01b.privacy.divider")}</span>
           <div style={{ flex: 1, height: 1, background: "#222" }} />
         </div>
 
         <div style={{ background: "#111", borderLeft: "2px solid #C8E600", padding: "10px 12px" }}>
           <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "#C8E600", textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 7 }}>
-            We promise
+            {t("s01b.privacy.title")}
           </div>
           <div style={{ display: "flex", flexDirection: "column" }}>
-            {privacy.map((t, i) => (
+            {privacy.map((tx, i) => (
               <div key={i} style={{ display: "flex", gap: 9, alignItems: "center", padding: "6px 0", borderTop: i === 0 ? "none" : "0.5px solid #1A1A1A" }}>
                 <i className="ti ti-check" style={{ fontSize: 12, color: "#C8E600" }} />
-                <div style={{ fontFamily: "var(--font-main)", fontSize: 11, color: "#aaa" }}>{t}</div>
+                <div style={{ fontFamily: "var(--font-main)", fontSize: 11, color: "#aaa" }}>{tx}</div>
               </div>
             ))}
           </div>
@@ -2650,7 +2651,7 @@ function Screen01b({
           cursor: active ? "pointer" : "not-allowed", marginTop: 20,
         }}
       >
-        {active ? "Let's go →" : "Select how to analyse you"}
+        {active ? t("s01b.cta.ready") : t("s01b.cta.pick")}
       </button>
     </div>
   );
@@ -5983,12 +5984,12 @@ function ScreenPhotoInterstitial({
 
   return (
     <ItemReviewScreen
-      headline="Your outfit, already scored."
-      subtext="We detected these from your photo. Want to add them?"
+      headline={tPhoto("s12pi.headline")}
+      subtext={tPhoto("s12pi.sub")}
       items={items}
       setItems={setItems}
-      primaryCTA={items.length === 0 ? "Start fresh" : "Add these to my wardrobe"}
-      secondaryCTA="Skip — I’ll add my own"
+      primaryCTA={items.length === 0 ? tPhoto("s12pi.startFresh") : tPhoto("s12pi.add")}
+      secondaryCTA={tPhoto("s12pi.skip")}
       onPrimary={items.length === 0 ? onSkip : onAdd}
       onSecondary={onSkip}
       userKibbeType={userKibbeType}
@@ -6352,13 +6353,14 @@ async function renderProductImage(
 }
 
 function Screen12({ onFlatlay, onSingle, onPhotoOfSelf, onBack, wardrobeCount }: { onFlatlay: () => void; onSingle: () => void; onPhotoOfSelf: () => void; onBack: () => void; wardrobeCount: number }) {
+  const t = useT();
   const BackBtn = (
     <button
       onClick={onBack}
       style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: 6, background: "transparent", border: 0, padding: 0, marginBottom: 12, color: "#0D0D0D" }}
     >
       <i className="ti ti-arrow-left" style={{ fontSize: 18, color: "#0D0D0D" }} />
-      <span style={{ fontFamily: "var(--font-main)", fontSize: 13, color: "#0D0D0D" }}>Back</span>
+      <span style={{ fontFamily: "var(--font-main)", fontSize: 13, color: "#0D0D0D" }}>{t("common.back")}</span>
     </button>
   );
   if (wardrobeCount >= 10) {
@@ -6367,9 +6369,9 @@ function Screen12({ onFlatlay, onSingle, onPhotoOfSelf, onBack, wardrobeCount }:
         {BackBtn}
         <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", gap: 12 }}>
           <i className="ti ti-lock" style={{ fontSize: 28, color: "#D0D0CA" }} />
-          <div style={{ fontFamily: "var(--font-display, 'Space Grotesk')", fontWeight: 700, fontSize: 16, color: "#0D0D0D" }}>Wardrobe full</div>
-          <div style={{ fontSize: 12, color: "#888", maxWidth: 280 }}>The beta is limited to 10 items. Full version coming soon.</div>
-          <button onClick={onBack} className="btn" style={{ marginTop: 16, background: "#0D0D0D", color: "#fff", maxWidth: 240 }}>Back to wardrobe</button>
+          <div style={{ fontFamily: "var(--font-display, 'Space Grotesk')", fontWeight: 700, fontSize: 16, color: "#0D0D0D" }}>{t("s12.full.title")}</div>
+          <div style={{ fontSize: 12, color: "#888", maxWidth: 280 }}>{t("s12.full.body")}</div>
+          <button onClick={onBack} className="btn" style={{ marginTop: 16, background: "#0D0D0D", color: "#fff", maxWidth: 240 }}>{t("s12.full.cta")}</button>
         </div>
       </div>
     );
@@ -6377,8 +6379,8 @@ function Screen12({ onFlatlay, onSingle, onPhotoOfSelf, onBack, wardrobeCount }:
   return (
     <div className="screen">
       {BackBtn}
-      <div style={{ fontSize: 12, color: "#888", textTransform: "uppercase", letterSpacing: "0.08em" }}>Add items</div>
-      <h1 className="h1">Choose how to add</h1>
+      <div style={{ fontSize: 12, color: "#888", textTransform: "uppercase", letterSpacing: "0.08em" }}>{t("s12.eyebrow")}</div>
+      <h1 className="h1">{t("s12.title")}</h1>
       <div style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 20 }}>
         <button
           onClick={onFlatlay}
@@ -6386,8 +6388,8 @@ function Screen12({ onFlatlay, onSingle, onPhotoOfSelf, onBack, wardrobeCount }:
         >
           <i className="ti ti-stack-2" style={{ fontSize: 26 }} />
           <div style={{ flex: 1 }}>
-            <div style={{ fontWeight: 700 }}>Flat-lay photo</div>
-            <div style={{ fontSize: 12, color: "#333" }}>Multiple items at once</div>
+            <div style={{ fontWeight: 700 }}>{t("s12.flatlay")}</div>
+            <div style={{ fontSize: 12, color: "#333" }}>{t("s12.flatlay.sub")}</div>
           </div>
           <i className="ti ti-arrow-right" style={{ fontSize: 18 }} />
         </button>
@@ -6397,8 +6399,8 @@ function Screen12({ onFlatlay, onSingle, onPhotoOfSelf, onBack, wardrobeCount }:
         >
           <i className="ti ti-user" style={{ fontSize: 26, color: "#0D0D0D" }} />
           <div style={{ flex: 1 }}>
-            <div style={{ fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 13, color: "#0D0D0D" }}>Photo of yourself</div>
-            <div style={{ fontFamily: "var(--font-main)", fontSize: 11, color: "#555" }}>Upload any photo — we’ll detect what you’re wearing</div>
+            <div style={{ fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 13, color: "#0D0D0D" }}>{t("s12.self")}</div>
+            <div style={{ fontFamily: "var(--font-main)", fontSize: 11, color: "#555" }}>{t("s12.self.sub")}</div>
           </div>
           <i className="ti ti-arrow-right" style={{ fontSize: 18, color: "#888" }} />
         </button>
@@ -6408,8 +6410,8 @@ function Screen12({ onFlatlay, onSingle, onPhotoOfSelf, onBack, wardrobeCount }:
         >
           <i className="ti ti-shirt" style={{ fontSize: 26 }} />
           <div style={{ flex: 1 }}>
-            <div style={{ fontWeight: 700 }}>Single item</div>
-            <div style={{ fontSize: 12, color: "#777" }}>One at a time</div>
+            <div style={{ fontWeight: 700 }}>{t("s12.single")}</div>
+            <div style={{ fontSize: 12, color: "#777" }}>{t("s12.single.sub")}</div>
           </div>
           <i className="ti ti-arrow-right" style={{ fontSize: 18 }} />
         </button>
@@ -6419,26 +6421,27 @@ function Screen12({ onFlatlay, onSingle, onPhotoOfSelf, onBack, wardrobeCount }:
         >
           <i className="ti ti-link" style={{ fontSize: 26 }} />
           <div style={{ flex: 1 }}>
-            <div style={{ fontWeight: 700 }}>Add by URL</div>
-            <div style={{ fontSize: 12, color: "#777" }}>Paste a shop link</div>
+            <div style={{ fontWeight: 700 }}>{t("s12.url")}</div>
+            <div style={{ fontSize: 12, color: "#777" }}>{t("s12.url.sub")}</div>
           </div>
-          <span style={{ background: "#eee", padding: "2px 8px", fontSize: 10, borderRadius: 999, textTransform: "uppercase", letterSpacing: "0.08em" }}>soon</span>
+          <span style={{ background: "#eee", padding: "2px 8px", fontSize: 10, borderRadius: 999, textTransform: "uppercase", letterSpacing: "0.08em" }}>{t("s01b.soon").toLowerCase()}</span>
         </button>
       </div>
       <div style={{ marginTop: "auto", color: "#888", fontSize: 12, textAlign: "center" }}>
-        Even 10 items is enough to start.
+        {t("s12.enough")}
       </div>
     </div>
   );
 }
 
 function Screen13({ onPhoto, onBack }: { onPhoto: (img: { data: string; mime: string; url: string }) => void; onBack: () => void }) {
+  const t = useT();
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const tips = [
-    ["ti-sun", "Good light", "natural, no shadows"],
-    ["ti-layout-grid", "No overlapping", "each piece visible"],
-    ["ti-background", "Plain surface", "white floor or bed"],
-    ["ti-camera", "Shoot overhead", "directly above"],
+  const tips: [string, string, string][] = [
+    ["ti-sun", t("s13.tip.light"), t("s13.tip.light.sub")],
+    ["ti-layout-grid", t("s13.tip.overlap"), t("s13.tip.overlap.sub")],
+    ["ti-background", t("s13.tip.surface"), t("s13.tip.surface.sub")],
+    ["ti-camera", t("s13.tip.overhead"), t("s13.tip.overhead.sub")],
   ];
   const onPick = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
@@ -6453,9 +6456,9 @@ function Screen13({ onPhoto, onBack }: { onPhoto: (img: { data: string; mime: st
         style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: 6, background: "transparent", border: 0, padding: 0, marginBottom: 12, color: "#0D0D0D" }}
       >
         <i className="ti ti-arrow-left" style={{ fontSize: 18, color: "#0D0D0D" }} />
-        <span style={{ fontFamily: "var(--font-main)", fontSize: 13, color: "#0D0D0D" }}>Back</span>
+        <span style={{ fontFamily: "var(--font-main)", fontSize: 13, color: "#0D0D0D" }}>{t("common.back")}</span>
       </button>
-      <h1 className="h1">Before you shoot</h1>
+      <h1 className="h1">{t("s13.title")}</h1>
       <div style={{ marginTop: 18, display: "flex", flexDirection: "column", gap: 16 }}>
         {tips.map(([icon, label, sub]) => (
           <div key={icon} style={{ display: "flex", gap: 14, alignItems: "flex-start" }}>
@@ -6468,11 +6471,11 @@ function Screen13({ onPhoto, onBack }: { onPhoto: (img: { data: string; mime: st
         ))}
       </div>
       <div style={{ borderLeft: "3px solid var(--color-primary)", padding: "10px 14px", background: "#fafaf6", marginTop: 20, fontSize: 13 }}>
-        Max 8 items per photo for best detection.
+        {t("s13.maxItems")}
       </div>
       <div style={{ marginTop: "auto" }}>
         <input ref={inputRef} type="file" accept="image/*" style={{ display: "none" }} onChange={onPick} />
-        <button className="btn btn-primary-light" onClick={() => inputRef.current?.click()}>Take flat-lay photo</button>
+        <button className="btn btn-primary-light" onClick={() => inputRef.current?.click()}>{t("s13.cta")}</button>
       </div>
     </div>
   );
@@ -6504,7 +6507,7 @@ function Screen12Photo({
       style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: 6, background: "transparent", border: 0, padding: 0, marginBottom: 12, color: "#0D0D0D" }}
     >
       <i className="ti ti-arrow-left" style={{ fontSize: 18, color: "#0D0D0D" }} />
-      <span style={{ fontFamily: "var(--font-main)", fontSize: 13, color: "#0D0D0D" }}>Back</span>
+      <span style={{ fontFamily: "var(--font-main)", fontSize: 13, color: "#0D0D0D" }}>{tDet("common.back")}</span>
     </button>
   );
 
@@ -6617,8 +6620,8 @@ function Screen12Photo({
       if (timeoutRef.current) { window.clearTimeout(timeoutRef.current); timeoutRef.current = null; }
       console.warn("[12p detection] failed", e);
       setPhase("failed");
-      toast("Something went wrong — tap to try again.", {
-        action: { label: "Retry", onClick: () => { startedRef.current = false; void runDetection(); } },
+      toast(tDet("s12p.toast.error"), {
+        action: { label: tDet("s12p.toast.retry"), onClick: () => { startedRef.current = false; void runDetection(); } },
       });
     }
   };
@@ -6644,9 +6647,9 @@ function Screen12Photo({
           {BackBtn}
           <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", gap: 12 }}>
             <i className="ti ti-lock" style={{ fontSize: 28, color: "#D0D0CA" }} />
-            <div style={{ fontFamily: "var(--font-display, 'Space Grotesk')", fontWeight: 700, fontSize: 16, color: "#0D0D0D" }}>Wardrobe full</div>
-            <div style={{ fontSize: 12, color: "#888", maxWidth: 280 }}>The beta is limited to 10 items. Full version coming soon.</div>
-            <button onClick={onCancel} className="btn" style={{ marginTop: 16, background: "#0D0D0D", color: "#fff", maxWidth: 240 }}>Back</button>
+            <div style={{ fontFamily: "var(--font-display, 'Space Grotesk')", fontWeight: 700, fontSize: 16, color: "#0D0D0D" }}>{tDet("s12.full.title")}</div>
+            <div style={{ fontSize: 12, color: "#888", maxWidth: 280 }}>{tDet("s12.full.body")}</div>
+            <button onClick={onCancel} className="btn" style={{ marginTop: 16, background: "#0D0D0D", color: "#fff", maxWidth: 240 }}>{tDet("common.back")}</button>
           </div>
         </div>
       );
@@ -6654,9 +6657,9 @@ function Screen12Photo({
     return (
       <div className="screen">
         {BackBtn}
-        <h1 className="h1">Upload a photo of yourself</h1>
+        <h1 className="h1">{tDet("s12p.title")}</h1>
         <div style={{ fontFamily: "var(--font-main)", fontSize: 13, color: "#888", marginTop: 6 }}>
-          Any photo works — mirror selfie, outfit photo, Instagram post.
+          {tDet("s12p.sub")}
         </div>
 
         <input ref={inputRef} type="file" accept="image/*" style={{ display: "none" }} onChange={onPick} />
@@ -6672,12 +6675,12 @@ function Screen12Photo({
             <>
               <i className="ti ti-user" style={{ fontSize: 32, color: "#888" }} />
               <div style={{ fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 13, color: "#0D0D0D", textTransform: "uppercase", letterSpacing: "0.06em" }}>
-                Choose a photo
+                {tDet("s12p.choose")}
               </div>
               <div style={{ fontFamily: "var(--font-main)", fontSize: 12, color: "#999" }}>
-                Full body works best
+                {tDet("s12p.fullBody")}
               </div>
-              <span className="upload-tap-pill">Tap to select photo</span>
+              <span className="upload-tap-pill">{tDet("s04.tapToSelect")}</span>
             </>
           )}
         </button>
@@ -6685,13 +6688,13 @@ function Screen12Photo({
 
         <div style={{ marginTop: 20, display: "flex", flexDirection: "column", gap: 10 }}>
           {[
-            "Full body or at least waist-up visible",
-            "Any lighting — even indoor photos work",
-            "The more of the outfit visible, the better",
-          ].map((t) => (
-            <div key={t} style={{ display: "flex", gap: 10, alignItems: "center" }}>
+            tDet("s12p.tip.1"),
+            tDet("s12p.tip.2"),
+            tDet("s12p.tip.3"),
+          ].map((tx) => (
+            <div key={tx} style={{ display: "flex", gap: 10, alignItems: "center" }}>
               <i className="ti ti-check" style={{ fontSize: 16, color: "#C8E600" }} />
-              <span style={{ fontFamily: "var(--font-main)", fontSize: 13, color: "#555" }}>{t}</span>
+              <span style={{ fontFamily: "var(--font-main)", fontSize: 13, color: "#555" }}>{tx}</span>
             </div>
           ))}
         </div>
@@ -6707,7 +6710,7 @@ function Screen12Photo({
               cursor: photo ? "pointer" : "default",
             }}
           >
-            Detect my outfit
+            {tDet("s12p.cta")}
           </button>
         </div>
       </div>
@@ -6738,12 +6741,12 @@ function Screen12Photo({
         <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", gap: 14, padding: "0 20px" }}>
           <i className="ti ti-camera-off" style={{ fontSize: 32, color: "#D0D0CA" }} />
           <div style={{ fontFamily: "var(--font-main)", fontSize: 14, color: "#888", maxWidth: 280 }}>
-            We couldn’t spot any items in this photo.
+            {tDet("s12p.empty")}
           </div>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-          <button className="btn" onClick={pickAnother} style={{ background: "#C8E600", color: "#0D0D0D" }}>Try a different photo</button>
-          <button className="btn" onClick={onCancel} style={{ background: "transparent", color: "#0D0D0D", border: "1px solid #E8E8E2" }}>Add items manually</button>
+          <button className="btn" onClick={pickAnother} style={{ background: "#C8E600", color: "#0D0D0D" }}>{tDet("s12p.tryDifferent")}</button>
+          <button className="btn" onClick={onCancel} style={{ background: "transparent", color: "#0D0D0D", border: "1px solid #E8E8E2" }}>{tDet("s12p.addManually")}</button>
         </div>
       </div>
     );
@@ -6757,12 +6760,12 @@ function Screen12Photo({
         <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", gap: 14, padding: "0 20px" }}>
           <i className="ti ti-clock" style={{ fontSize: 32, color: "#D0D0CA" }} />
           <div style={{ fontFamily: "var(--font-main)", fontSize: 14, color: "#888", maxWidth: 280 }}>
-            This is taking longer than usual.
+            {tDet("s12p.timeout")}
           </div>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-          <button className="btn" onClick={retryDetection} style={{ background: "#C8E600", color: "#0D0D0D" }}>Retry</button>
-          <button className="btn" onClick={onCancel} style={{ background: "transparent", color: "#0D0D0D", border: "1px solid #E8E8E2" }}>Add items manually</button>
+          <button className="btn" onClick={retryDetection} style={{ background: "#C8E600", color: "#0D0D0D" }}>{tDet("s12p.retry")}</button>
+          <button className="btn" onClick={onCancel} style={{ background: "transparent", color: "#0D0D0D", border: "1px solid #E8E8E2" }}>{tDet("s12p.addManually")}</button>
         </div>
       </div>
     );
@@ -6776,12 +6779,12 @@ function Screen12Photo({
         <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", gap: 14, padding: "0 20px" }}>
           <i className="ti ti-alert-triangle" style={{ fontSize: 32, color: "#D0D0CA" }} />
           <div style={{ fontFamily: "var(--font-main)", fontSize: 14, color: "#888", maxWidth: 280 }}>
-            Something went wrong.
+            {tDet("s12p.failed")}
           </div>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-          <button className="btn" onClick={retryDetection} style={{ background: "#C8E600", color: "#0D0D0D" }}>Try again</button>
-          <button className="btn" onClick={onCancel} style={{ background: "transparent", color: "#0D0D0D", border: "1px solid #E8E8E2" }}>Add items manually</button>
+          <button className="btn" onClick={retryDetection} style={{ background: "#C8E600", color: "#0D0D0D" }}>{tDet("s12p.tryAgain")}</button>
+          <button className="btn" onClick={onCancel} style={{ background: "transparent", color: "#0D0D0D", border: "1px solid #E8E8E2" }}>{tDet("s12p.addManually")}</button>
         </div>
       </div>
     );
@@ -6790,16 +6793,16 @@ function Screen12Photo({
   // Ready — unified review
   return (
     <ItemReviewScreen
-      headline="We spotted these"
-      subtext="Here’s what we detected. Remove anything that’s wrong."
+      headline={tDet("s12p.review.title")}
+      subtext={tDet("s12p.review.sub")}
       items={items}
       setItems={setItems}
-      primaryCTA={items.length === 0 ? "Start fresh" : "Add to wardrobe"}
-      secondaryCTA="Start fresh"
+      primaryCTA={items.length === 0 ? tDet("s12p.review.start") : tDet("s12p.review.add")}
+      secondaryCTA={tDet("s12p.review.start")}
       onPrimary={() => (items.length === 0 ? onCancel() : onAdded(items))}
       onSecondary={onCancel}
       userKibbeType={userKibbeType}
-      note={allLowConfidence ? "These detections are uncertain — check them before saving." : undefined}
+      note={allLowConfidence ? tDet("s12p.review.low") : undefined}
       onBack={onCancel}
     />
   );
@@ -7026,14 +7029,15 @@ function Screen14({
   }, []);
 
   if (phase === "review") {
+    const headlineKey = items.length === 1 ? "s14.review.headline.one" : "s14.review.headline.many";
     return (
       <ItemReviewScreen
-        headline={`We found ${items.length} item${items.length === 1 ? "" : "s"}`}
-        subtext="Remove anything you don't want to add."
+        headline={tS14(headlineKey).replace("{n}", String(items.length))}
+        subtext={tS14("s14.review.sub")}
         items={items}
         setItems={setItems}
-        primaryCTA="Add these to my wardrobe →"
-        secondaryCTA="I can see more"
+        primaryCTA={tS14("s14.review.primary")}
+        secondaryCTA={tS14("s14.review.secondary")}
         onPrimary={onAddToWardrobe}
         onSecondary={() => setPhase("manual")}
         userKibbeType={kibbe?.type}
@@ -7046,14 +7050,14 @@ function Screen14({
     return (
       <div className="screen dark">
         {onBack && <BackBar onBack={onBack} dark />}
-        <div className="eyebrow">Recount</div>
-        <h1 className="h1">How many items are in the photo?</h1>
+        <div className="eyebrow">{tS14("s14.manual.eyebrow")}</div>
+        <h1 className="h1">{tS14("s14.manual.title")}</h1>
         <input
           type="number"
           min={1}
           value={manualCount}
           onChange={(e) => setManualCount(e.target.value)}
-          placeholder="e.g. 6"
+          placeholder={tS14("s14.manual.placeholder")}
           style={{ marginTop: 18, width: "100%", padding: "14px 16px", background: "#1a1a1a", border: "1px solid #333", color: "#fff", fontSize: 16 }}
         />
         <div style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: 10 }}>
@@ -7062,9 +7066,9 @@ function Screen14({
             disabled={!manualCount}
             onClick={() => { startedRef.current = true; runDetection(Number(manualCount)); }}
           >
-            Re-analyse
+            {tS14("s14.manual.cta")}
           </button>
-          <button className="btn" style={{ background: "#1a1a1a", color: "#fff" }} onClick={() => setPhase("review")}>Cancel</button>
+          <button className="btn" style={{ background: "#1a1a1a", color: "#fff" }} onClick={() => setPhase("review")}>{tS14("common.cancel")}</button>
         </div>
       </div>
     );
