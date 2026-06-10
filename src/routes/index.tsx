@@ -8044,7 +8044,7 @@ function ScreenOutfits({
                         letterSpacing: "0.04em", display: "flex", alignItems: "center", justifyContent: "space-between",
                       }}
                     >
-                      <span>{used ? `✓ ${d}` : d}</span>
+                      <span>{used ? `✓ ${dirLabel(d)}` : dirLabel(d)}</span>
                       {active && <i className="ti ti-check" style={{ fontSize: 15, color: "#C8E600" }} />}
                     </button>
                   );
