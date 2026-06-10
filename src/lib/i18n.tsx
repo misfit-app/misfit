@@ -627,6 +627,8 @@ const pt: Dict = {
   "results.kibbeFamily": "Família Kibbe",
   "results.colourSeason": "Estação cromática",
 
+  "connector.or": "ou",
+
   "conf.clear": "Definido",
   "conf.borderline": "Limite",
   "conf.unclear": "Inconclusivo",
