@@ -374,16 +374,22 @@ const TR_KIBBE: Record<string, string> = {
   "moderate vertical": "average height range",
   "elongated vertical": "long, tall frame",
 };
-function lookupTranslation(table: Record<string, string>, v: string): string | undefined {
+function lookupTranslation(table: Record<string, string>, v: string, kind?: "skin" | "eye" | "hair" | "kibbe"): string | undefined {
   const lc = (v || "").toLowerCase();
   let best: string | undefined;
+  let bestKey: string | undefined;
   let bestLen = 0;
   for (const k of Object.keys(table)) {
     const k2 = k.toLowerCase();
     if (lc.includes(k2) && k2.length > bestLen) {
       best = table[k];
+      bestKey = k2;
       bestLen = k2.length;
     }
+  }
+  if (kind && bestKey) {
+    const translated = tStatic(`desc.${kind}.${bestKey}`, best);
+    return translated;
   }
   return best;
 }
