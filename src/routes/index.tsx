@@ -3398,6 +3398,11 @@ function Screen06({
             }}
           />
         ))}
+        {(!eyeValue || eyeValue === "—") && (!hairValue || hairValue === "—") && (
+          <p style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "#666", marginTop: 12, lineHeight: 1.6 }}>
+            Eye colour and hair were assessed from your photo but are not shown here — they feed directly into your season result.
+          </p>
+        )}
       </div>
       <div style={{ marginTop: "auto" }}>
         <button className="btn btn-primary-dark" onClick={onContinue}>
@@ -4085,6 +4090,9 @@ const SEASON_ALIASES: Record<string, string> = {
   "Cool Summer": "True Summer",
   "Warm Autumn": "True Autumn",
   "Cool Winter": "True Winter",
+  "Dark Autumn": "Deep Autumn",
+  "Dark Winter": "Deep Winter",
+  "Dark Spring": "Deep Spring",
 };
 
 function normaliseSeason(raw: string | null | undefined): string {
