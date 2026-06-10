@@ -4,6 +4,25 @@ export type Lang = "en" | "pt-BR";
 
 const STORAGE_KEY = "misfit.lang";
 
+// Module-level cached current language, mirrored from the provider so
+// non-React contexts (class component error boundaries, helper functions)
+// can read the active language synchronously.
+let currentLang: Lang = "en";
+const langListeners = new Set<(l: Lang) => void>();
+export function getCurrentLang(): Lang {
+  return currentLang;
+}
+function setCurrentLang(l: Lang) {
+  currentLang = l;
+  langListeners.forEach((fn) => {
+    try { fn(l); } catch { /* ignore */ }
+  });
+}
+export function subscribeLang(fn: (l: Lang) => void): () => void {
+  langListeners.add(fn);
+  return () => langListeners.delete(fn);
+}
+
 type Dict = Record<string, string>;
 
 // Translation dictionaries. Keys are English source strings or short ids.
