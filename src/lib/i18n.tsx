@@ -49,6 +49,17 @@ const en: Dict = {
   "profile.language": "Language",
   "profile.lang.en": "English",
   "profile.lang.pt": "Português do Brasil",
+  "profile.installApp": "Install Misfit App",
+  "profile.installAppDesc": "Add Misfit to your home screen for one-tap access.",
+
+  // install prompt
+  "install.title": "Keep Misfit on your home screen",
+  "install.description": "Open Misfit like an app and access your wardrobe instantly.",
+  "install.primary": "Add to Home Screen",
+  "install.later": "Maybe later",
+  "install.iosSteps": "Tap Share → Add to Home Screen",
+  "install.androidSteps": "Tap Menu → Install App",
+  "install.desktopSteps": "Use your browser menu → Install App",
 
   // generic
   "common.back": "Back",
