@@ -7870,6 +7870,56 @@ function ScreenOutfits({
     </div>
   ) : null;
 
+  // SAVED OUTFITS tab
+  if (tab === "saved") {
+    return (
+      <div className="screen has-nav" style={{ background: "#F0F0EB" }}>
+        <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, letterSpacing: "0.1em", textTransform: "uppercase", color: "#0D0D0D" }}>My outfits</div>
+        {SubTabs}
+        {savedOutfits.length === 0 ? (
+          <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", padding: "40px 20px" }}>
+            <h2 style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 22, margin: "0 0 10px", color: "#0D0D0D" }}>No saved outfits yet.</h2>
+            <p style={{ fontFamily: '"Space Mono", monospace', fontSize: 12, lineHeight: 1.55, color: "#444", maxWidth: 280 }}>
+              Save a look when one feels like you.
+            </p>
+          </div>
+        ) : (
+          <div style={{ display: "flex", flexDirection: "column", gap: 14, paddingBottom: 20 }}>
+            {savedOutfits.map((o) => (
+              <div key={o.id} style={{ position: "relative" }}>
+                <OutfitCard
+                  outfit={o}
+                  wardrobe={wardrobe}
+                  addedSuggestionIds={addedSuggestionIds}
+                  onAddSuggestion={handleAddSuggestion}
+                />
+                <button
+                  type="button"
+                  onClick={() => onRemoveSavedOutfit(o.id)}
+                  aria-label="Remove saved outfit"
+                  style={{
+                    position: "absolute", top: 8, right: 8,
+                    width: 30, height: 30, borderRadius: "50%",
+                    background: "#FFFFFF", border: "1px solid #0D0D0D",
+                    display: "flex", alignItems: "center", justifyContent: "center",
+                    cursor: "pointer", color: "#0D0D0D", boxShadow: "0 1px 4px rgba(0,0,0,0.12)",
+                  }}
+                >
+                  <i className="ti ti-x" style={{ fontSize: 14 }} />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+        {toast && (
+          <div role="status" style={{ position: "fixed", left: "50%", bottom: 100, transform: "translateX(-50%)", background: "#0D0D0D", color: "#C8E600", fontFamily: "var(--font-mono)", fontSize: 11, padding: "10px 14px", letterSpacing: "0.06em", zIndex: 50 }}>
+            ✓ {toast}
+          </div>
+        )}
+      </div>
+    );
+  }
+
   // SHOPPING LIST tab
   if (tab === "shopping") {
     return (
