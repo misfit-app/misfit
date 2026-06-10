@@ -1189,7 +1189,26 @@ Examples of valid hairColour values: "dark brown", "ash brown", "warm chestnut",
         photoQuality: normalized.photoQuality,
         palette: Array.isArray(cObj.palette) ? (cObj.palette as string[]) : [],
         reasoning: String(cObj.reasoning ?? ""),
+        seasonScores: (() => {
+          const raw = (cObj as Record<string, unknown>).seasonScores
+            ?? (cObj as Record<string, unknown>).season_scores
+            ?? (cObj as Record<string, unknown>).scores;
+          if (!raw || typeof raw !== "object") return undefined;
+          const out: Record<string, number> = {};
+          for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+            const n = typeof v === "number" ? v : Number(v);
+            if (Number.isFinite(n)) {
+              const canonical = normaliseSeason(k) || k;
+              out[canonical] = n;
+            }
+          }
+          return Object.keys(out).length ? out : undefined;
+        })(),
       };
+      if (typeof window !== "undefined") {
+        // eslint-disable-next-line no-console
+        console.log("[colour] seasonScores", c.seasonScores);
+      }
       if (typeof window !== "undefined") {
         // eslint-disable-next-line no-console
         console.log("[colour-parse] season:", c.season, "confidence:", c.confidence, "alternateSeason:", c.alternateSeason);
