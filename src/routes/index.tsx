@@ -7754,17 +7754,17 @@ function ScreenOutfits({
   const handleAddSuggestion = (outfitId: string, suggestionId: string) => {
     if (addedSuggestionIds.has(suggestionId)) return;
     if (shoppingList.length >= 10) {
-      setToast("Your shopping list is full for this beta.");
+      setToast(tr("outfits.shoppingFull"));
       return;
     }
     onAddToShoppingList(outfitId, suggestionId);
-    setToast("Added to shopping list");
+    setToast(tr("outfits.addedConfirm"));
   };
 
   const handleSaveOutfit = (outfitId: string) => {
     if (savedOutfitIds.has(outfitId)) return;
     onSaveOutfit(outfitId);
-    setToast("Outfit saved");
+    setToast(tr("outfits.savedConfirm"));
   };
 
   // Open the "show me something else" picker — default-select the first unused direction.
