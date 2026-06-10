@@ -5734,18 +5734,18 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
       {skipMode && !hasCompletedOnboarding && (
         <div style={{ marginTop: 10, marginLeft: -20, marginRight: -20, padding: "8px 13px", background: "#F5F5F0", borderBottom: "1px solid #E8E8E2", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 1 }}>
-            <span style={{ fontFamily: "var(--font-main)", fontSize: 11, fontWeight: 700, color: "#0D0D0D" }}>Items can't be scored yet</span>
-            <span style={{ fontFamily: "var(--font-main)", fontSize: 11, color: "#888" }}>Complete your analysis to unlock scores</span>
+            <span style={{ fontFamily: "var(--font-main)", fontSize: 11, fontWeight: 700, color: "#0D0D0D" }}>{tr("wardrobe.cantScore")}</span>
+            <span style={{ fontFamily: "var(--font-main)", fontSize: 11, color: "#888" }}>{tr("wardrobe.completeToUnlock")}</span>
           </div>
           <button onClick={(e) => { e.stopPropagation(); onStartAnalysis?.(); }} style={{ background: "#C8E600", color: "#0D0D0D", fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 11, letterSpacing: "0.08em", padding: "6px 10px", textTransform: "uppercase" }}>
-            Start
+            {tr("wardrobe.start")}
           </button>
         </div>
       )}
 
       {editMode && (
         <div style={{ marginTop: 10, padding: "8px 12px", background: "#F5F5F0", borderBottom: "1px solid #E8E8E2", fontFamily: "var(--font-main)", fontSize: 12, color: "#888" }}>
-          Tap × to remove items. Tap Done when finished.
+          {tr("wardrobe.editHint")}
         </div>
       )}
 
