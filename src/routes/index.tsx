@@ -7703,9 +7703,11 @@ function AnchorPicker({
 }
 
 function ScreenOutfits({
-  wardrobe, colour, kibbe, outfits, shoppingList, anchorItemId, status, error,
+  wardrobe, colour, kibbe, outfits, shoppingList, savedOutfits, anchorItemId, status, error,
   direction, onDirectionChange,
-  onGenerate, onRegenerate, onSelectAnchor, onAddToShoppingList, onRemoveFromShoppingList, onAddItems,
+  onGenerate, onRegenerate, onSelectAnchor,
+  onSaveOutfit, onRemoveSavedOutfit,
+  onAddToShoppingList, onRemoveFromShoppingList, onAddItems,
   generatedDirections,
 }: {
   wardrobe: WardrobeItem[];
@@ -7713,6 +7715,7 @@ function ScreenOutfits({
   kibbe: KibbeResult | null;
   outfits: Outfit[] | null;
   shoppingList: ShoppingItem[];
+  savedOutfits: Outfit[];
   anchorItemId: string | null;
   status: "idle" | "loading" | "ready" | "error";
   error: string | null;
@@ -7721,12 +7724,14 @@ function ScreenOutfits({
   onGenerate: (d: OutfitDirection) => void;
   onRegenerate: (d: OutfitDirection) => void;
   onSelectAnchor: (id: string) => void;
+  onSaveOutfit: (outfitId: string) => void;
+  onRemoveSavedOutfit: (outfitId: string) => void;
   onAddToShoppingList: (outfitId: string, suggestionId: string) => void;
   onRemoveFromShoppingList: (id: string) => void;
   onAddItems: () => void;
   generatedDirections: OutfitDirection[];
 }) {
-  const [tab, setTab] = useState<"generated" | "shopping">("generated");
+  const [tab, setTab] = useState<"generated" | "saved" | "shopping">("generated");
   const [toast, setToast] = useState<string | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerChoice, setPickerChoice] = useState<OutfitDirection>(direction);
