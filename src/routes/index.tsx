@@ -3105,6 +3105,7 @@ function LoadingScreen({
   showElapsedTimer?: boolean;
   onBack?: () => void;
 }) {
+  const tr = useT();
   const [elapsed, setElapsed] = useState(0);
   useEffect(() => {
     if (!showElapsedTimer) return;
