@@ -5061,10 +5061,11 @@ function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { mea
 
   const sil = meaning.silhouette || { lines: "", fabrics: "", avoid: "" };
   const silRows: Array<[string, string]> = ([
-    ["Lines", sil.lines],
-    ["Fabrics", sil.fabrics],
-    ["Avoid", sil.avoid],
+    [t("s09.lines"), sil.lines],
+    [t("s09.fabrics"), sil.fabrics],
+    [t("s09.avoid"), sil.avoid],
   ] as Array<[string, string]>).filter(([, v]) => !!v);
+
 
   // Read confidence directly from API state (single source of truth, same as Screen 08)
   const kibbeState: "clear" | "borderline" | "unclear" = (kibbe?.confidence as "clear" | "borderline" | "unclear") || "clear";
