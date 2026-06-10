@@ -7779,14 +7779,14 @@ function ScreenOutfits({
   if (wardrobe.length === 0) {
     return (
       <div className="screen has-nav" style={{ background: "#F0F0EB" }}>
-        <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, letterSpacing: "0.1em", textTransform: "uppercase", color: "#0D0D0D" }}>My outfits</div>
+        <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, letterSpacing: "0.1em", textTransform: "uppercase", color: "#0D0D0D" }}>{tr("outfits.title")}</div>
         <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", padding: "0 20px" }}>
           <div style={{ width: 56, height: 56, background: "#0D0D0D", display: "inline-flex", alignItems: "center", justifyContent: "center", marginBottom: 24 }}>
             <div style={{ width: 22, height: 22, border: "2px solid #C8E600" }} />
           </div>
-          <h1 style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 28, lineHeight: 1.15, letterSpacing: "-0.02em", margin: "0 0 12px", color: "#0D0D0D" }}>No wardrobe,<br />no outfits.</h1>
+          <h1 style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 28, lineHeight: 1.15, letterSpacing: "-0.02em", margin: "0 0 12px", color: "#0D0D0D", whiteSpace: "pre-line" }}>{tr("outfits.empty.title")}</h1>
           <p style={{ fontFamily: '"Space Mono", monospace', fontSize: 13, lineHeight: 1.55, color: "#0D0D0D", maxWidth: 280, margin: "0 0 28px" }}>
-            Add items first. We'll show you different ways to style one piece.
+            {tr("outfits.empty.body")}
           </p>
           <button
             onClick={onAddItems}
@@ -7797,7 +7797,7 @@ function ScreenOutfits({
               padding: "16px 22px", cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 10,
             }}
           >
-            Add items to wardrobe <span>→</span>
+            {tr("outfits.empty.cta")} <span>→</span>
           </button>
         </div>
       </div>
