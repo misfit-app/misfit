@@ -3619,6 +3619,7 @@ function Screen06({
             open={openRow === r.key}
             onToggleOpen={() => setOpenRow((cur) => (cur === r.key ? null : r.key))}
             options={r.options}
+            kind={r.kind}
             onPick={(v) => {
               setOverrides((o) => ({ ...o, [r.key]: v }));
               setOpenRow(null);
