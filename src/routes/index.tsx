@@ -3643,7 +3643,7 @@ function Screen06bDraping({
   const [activeIdx, setActiveIdx] = useState(0);
   const safeIdx = Math.min(activeIdx, fans.length - 1);
   const activeSeason = fans[safeIdx];
-  const otherSeason = fans[(safeIdx + 1) % fans.length];
+  void otherSeason; // reserved for future swipe hint copy
   const touchStartX = useRef<number | null>(null);
 
   // Reset selection if not on the chosen fan
