@@ -5984,12 +5984,12 @@ function ScreenPhotoInterstitial({
 
   return (
     <ItemReviewScreen
-      headline="Your outfit, already scored."
-      subtext="We detected these from your photo. Want to add them?"
+      headline={tPhoto("s12pi.headline")}
+      subtext={tPhoto("s12pi.sub")}
       items={items}
       setItems={setItems}
-      primaryCTA={items.length === 0 ? "Start fresh" : "Add these to my wardrobe"}
-      secondaryCTA="Skip — I’ll add my own"
+      primaryCTA={items.length === 0 ? tPhoto("s12pi.startFresh") : tPhoto("s12pi.add")}
+      secondaryCTA={tPhoto("s12pi.skip")}
       onPrimary={items.length === 0 ? onSkip : onAdd}
       onSecondary={onSkip}
       userKibbeType={userKibbeType}
