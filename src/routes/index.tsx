@@ -2812,9 +2812,9 @@ function Screen02({ onNext }: { onNext: () => void }) {
             color: "#888",
           }}
         >
-          dress like yourself.
+          {t("s02.tagline")}
         </div>
-        <button className="btn btn-primary-dark" onClick={onNext}>Got it, let's go</button>
+        <button className="btn btn-primary-dark" onClick={onNext}>{t("s02.cta")}</button>
       </div>
     </div>
   );
