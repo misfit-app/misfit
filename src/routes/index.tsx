@@ -6127,17 +6127,17 @@ function ItemCard({ item, onRemove, userKibbeType, onCategoryChange, onRefresh, 
               fontWeight: 700,
               display: "inline-block",
             }}>
-              {item.category} ▾
+              {t(`cat.${item.category}`, item.category)} ▾
             </span>
             <select
               value={item.category}
               onClick={(e) => e.stopPropagation()}
               onChange={(e) => onCategoryChange(e.target.value)}
               style={{ position: "absolute", inset: 0, opacity: 0, cursor: "pointer", width: "100%", height: "100%" }}
-              aria-label="Change category"
+              aria-label={t("s12s.category")}
             >
               {CATEGORY_OPTIONS.map((c) => (
-                <option key={c} value={c}>{c}</option>
+                <option key={c} value={c}>{t(`cat.${c}`, c)}</option>
               ))}
             </select>
           </span>
