@@ -754,7 +754,8 @@ function App() {
   const [outfitStatus, setOutfitStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
   const [outfitError, setOutfitError] = useState<string | null>(null);
   const [outfitDirection, setOutfitDirection] = useState<OutfitDirection>("Everyday");
-  const [savedOutfits, setSavedOutfits] = useState<Outfit[]>([]);
+  const [shoppingList, setShoppingList] = useState<ShoppingItem[]>([]);
+  const [anchorItemId, setAnchorItemId] = useState<string | null>(null);
   const [generatedDirections, setGeneratedDirections] = useState<OutfitDirection[]>([]);
   const previousSuggestionNamesRef = useRef<string[]>([]);
   const previousAnchorIdsRef = useRef<string[]>([]);
