@@ -1108,71 +1108,11 @@ function App() {
 
 
 
-  const loadReturningUserMock = () => {
-    const mockColour: ColourResult = {
-      season: "Soft Autumn",
-      confidence: "clear",
-      alternateSeason: null,
-      features: {
-        skinUndertone: "Warm neutral",
-        eyeColour: "Hazel green",
-        hairColour: "Warm medium brown",
-      },
-      palette: paletteForSeason("Soft Autumn", ["#c9a47a", "#8a6a48", "#5b4a36", "#d8c2a8", "#6e7d52", "#a3856b"], "returning-user"),
-      reasoning: "Returning user — saved profile.",
-    };
-    const mockKibbe: KibbeResult = {
-      type: "Soft Natural",
-      confidence: "borderline",
-      alternateType: "Natural",
-      features: {
-        boneStructure: "Moderate, slightly blunt",
-        bodyFlesh: "Soft with some flesh",
-        verticalLine: "Moderate, slightly broken",
-        overallImpression: "Soft, fresh, slightly angular",
-      },
-      reasoning: "Returning user — saved profile.",
-    };
-    const mockMeaning: StyleMeaning = {
-      headline: "Soft Natural in a Soft Autumn palette — easy, lived-in warmth.",
-      palette: {
-        hero: ["#c9a47a", "#8a6a48", "#6e7d52"],
-        neutrals: ["#d8c2a8", "#5b4a36", "#a3856b"],
-        avoid: ["#000000", "#ffffff", "#ff0080"],
-      },
-      silhouette: {
-        lines: "Soft, slightly draped, with gentle structure.",
-        fabrics: "Suede, brushed cotton, soft knits, washed silk.",
-        avoid: "Stiff tailoring, rigid geometry, micro-prints.",
-      },
-      narrative: "Your edge is warmth and ease — relaxed lines in muted, dusty tones.",
-      wearMore: ["Soft blazers", "Wide-leg trousers", "Slip dresses", "Brushed knits"],
-      avoid: ["Sharp pencil skirts", "Neon brights", "Glossy metallics"],
-      kibbeDescription: "Soft Natural balances ease with a softly defined silhouette.",
-      colourDescription: "Soft Autumn is warm, muted and gently golden.",
-      kibbeKeywords: ["soft", "fresh", "easy"],
-      colourKeywords: ["warm", "muted", "golden"],
-      finalSeason: "Soft Autumn",
-      finalType: "Soft Natural",
-    };
-    const mockItems: WardrobeItem[] = [
-      { id: "m1", thumb: "", sourceThumb: makeColourImageDataUrl("#C19A6B"), category: "Top", garmentType: "knit jumper", colour: "Camel", colourHex: "#C19A6B", paletteScore: 88, kibbeMatch: "Soft Natural", paletteNote: "In palette", kibbeNote: "On-type", rendering: true, imageFailed: false },
-      { id: "m2", thumb: "", sourceThumb: makeColourImageDataUrl("#6B7C4B"), category: "Bottom", garmentType: "wide-leg trousers", colour: "Olive", colourHex: "#6B7C4B", paletteScore: 82, kibbeMatch: "Soft Natural", paletteNote: "In palette", kibbeNote: "On-type", rendering: true, imageFailed: false },
-      { id: "m3", thumb: "", sourceThumb: makeColourImageDataUrl("#F5F0E8"), category: "Top", garmentType: "linen blouse", colour: "Cream", colourHex: "#F5F0E8", paletteScore: 91, kibbeMatch: "Soft Natural", paletteNote: "In palette", kibbeNote: "On-type", rendering: true, imageFailed: false },
-      { id: "m4", thumb: "", sourceThumb: makeColourImageDataUrl("#B5451B"), category: "Bottom", garmentType: "midi skirt", colour: "Rust", colourHex: "#B5451B", paletteScore: 94, kibbeMatch: "Romantic", paletteNote: "In palette", kibbeNote: "Adjacent type", rendering: true, imageFailed: false },
-      { id: "m5", thumb: "", sourceThumb: makeColourImageDataUrl("#1A1A1A"), category: "Outerwear", garmentType: "structured blazer", colour: "Black", colourHex: "#1A1A1A", paletteScore: 31, kibbeMatch: "Dramatic Classic", paletteNote: "Off palette", kibbeNote: "Conflict", rendering: true, imageFailed: false },
-      { id: "m6", thumb: "", sourceThumb: makeColourImageDataUrl("#C4622D"), category: "Dress", garmentType: "wrap dress", colour: "Terracotta", colourHex: "#C4622D", paletteScore: 89, kibbeMatch: "Soft Natural", paletteNote: "In palette", kibbeNote: "On-type", rendering: true, imageFailed: false },
-    ];
-    setColour(mockColour);
-    setKibbe(mockKibbe);
-    setMeaning(mockMeaning);
-    setWardrobe(mockItems);
-    setHasCompletedOnboarding(true);
-    setAnalysisCompleted(true);
-    setShowOnboardingPopup(false);
-    setNavTab("wardrobe");
-    goto("16");
-  };
+  // NOTE: The previous `loadReturningUserMock` populated demo wardrobe/analysis
+  // data into the live guest session, which leaked into Supabase persistence and
+  // appeared for unrelated guests. It has been removed. The "I already have an
+  // account" button now opens the real magic-link login flow instead.
+
 
   // route on confidence
   const analysisFlow: "both" | "colourOnly" | "kibbeOnly" | "noneAnalysed" =
@@ -2027,7 +1967,7 @@ Return ONLY valid JSON:
   // Render
   let content: React.ReactNode = null;
   switch (screen) {
-    case "01": content = <Screen01 onStart={() => goto("11")} onSkipToWardrobe={loadReturningUserMock} />; break;
+    case "01": content = <Screen01 onStart={() => goto("11")} onSkipToWardrobe={() => setShowSaveProgress(true)} />; break;
     case "01b": content = <Screen01b selected={userGender} onSelect={setUserGender} onContinue={() => { setSkipMode(false); goto("04a"); }} />; break;
     case "02": content = <Screen01b selected={userGender} onSelect={setUserGender} onContinue={() => { setSkipMode(false); goto("04a"); }} />; break;
     case "04a":
