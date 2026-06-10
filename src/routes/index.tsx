@@ -138,15 +138,33 @@ type Outfit = {
   anchorName: string;
   anchorScore: number;
   weatherCategory: WeatherCategory;
+  vibe?: string;
   suggestions: OutfitSuggestion[];
   score: number;
   explanation?: string;
-  saved?: boolean;
   boardPrompt?: string;
   boardImageDataUrl?: string;
   boardRendering?: boolean;
   boardFailed?: boolean;
 };
+
+type ShoppingItem = {
+  id: string;
+  suggestionId: string;
+  name: string;
+  category: string;
+  colour: string;
+  imageDataUrl?: string;
+  direction: OutfitDirection;
+  anchorName: string;
+  anchorItemId: string;
+};
+
+const INELIGIBLE_ANCHOR_RE = /\b(bra|sports?\s*bra|underwear|brief|briefs|panty|panties|thong|shapewear|lingerie|slip|swim(wear|suit|\s*shorts)?|bikini|one[-\s]?piece(\s*swim)?|beach\s*cover[-\s]?up|cover[-\s]?up|sleepwear|pajama|pyjama|nightgown|nightie|nightwear)\b/i;
+function isEligibleAnchor(it: WardrobeItem): boolean {
+  const hay = `${it.category || ""} ${it.garmentType || ""}`.toLowerCase();
+  return !INELIGIBLE_ANCHOR_RE.test(hay);
+}
 
 // Draping fan label — may be a broad family (legacy fallback) or any of the 12 canonical seasons.
 type SeasonFamily = string;
