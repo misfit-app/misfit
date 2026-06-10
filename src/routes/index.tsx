@@ -1074,14 +1074,45 @@ Return valid JSON only. No prose outside the JSON.
           }),
         );
       }
-      const [c, k] = (await Promise.all(tasks)) as [ColourResult, KibbeResult];
+      const [cRaw, k] = (await Promise.all(tasks)) as [unknown, KibbeResult];
       if (typeof window !== "undefined") {
         // eslint-disable-next-line no-console
-        console.log("[colour-parse] Full API response:", JSON.stringify(c));
-        // eslint-disable-next-line no-console
-        console.log("[colour-parse] season:", c?.season, "confidence:", c?.confidence, "alternateSeason:", c?.alternateSeason);
+        console.log("[colour-parse] Full API response:", (() => { try { return JSON.stringify(cRaw); } catch { return String(cRaw); } })());
       }
-      const validatedColour = c ? validateColourResult(c) : c;
+      // Defensive normalisation: the colour API prompt has evolved over time
+      // and may return a shape with different/missing fields. Fill in safe
+      // defaults so downstream rendering never throws on missing properties.
+      const cObj = (cRaw && typeof cRaw === "object" ? cRaw : {}) as Record<string, unknown>;
+      const rawConfidence = String(cObj.confidence ?? "unclear").toLowerCase();
+      const normalisedConfidence: Confidence =
+        rawConfidence === "clear" || rawConfidence === "borderline" || rawConfidence === "unclear"
+          ? (rawConfidence as Confidence)
+          : "unclear";
+      const rawAlt = (cObj.alternateSeason ?? (cObj as Record<string, unknown>).second_season ?? null) as string | null;
+      const rawFeatures = (cObj.features && typeof cObj.features === "object" ? cObj.features : {}) as Record<string, unknown>;
+      const c: ColourResult = {
+        season: String(cObj.season ?? ""),
+        confidence: normalisedConfidence,
+        alternateSeason: rawAlt ? String(rawAlt) : null,
+        features: {
+          skinUndertone: String(rawFeatures.skinUndertone ?? cObj.undertone ?? "—"),
+          skinUndertoneOptions: Array.isArray(rawFeatures.skinUndertoneOptions) ? rawFeatures.skinUndertoneOptions as string[] : [],
+          eyeColour: String(rawFeatures.eyeColour ?? "—"),
+          eyeColourOptions: Array.isArray(rawFeatures.eyeColourOptions) ? rawFeatures.eyeColourOptions as string[] : [],
+          hairColour: String(rawFeatures.hairColour ?? "—"),
+          hairColourOptions: Array.isArray(rawFeatures.hairColourOptions) ? rawFeatures.hairColourOptions as string[] : [],
+        },
+        featureSwatches: (cObj.featureSwatches as ColourResult["featureSwatches"]) ?? undefined,
+        featureConfidence: (cObj.featureConfidence as ColourResult["featureConfidence"]) ?? undefined,
+        photoQuality: (cObj.photoQuality as PhotoQuality) ?? undefined,
+        palette: Array.isArray(cObj.palette) ? (cObj.palette as string[]) : [],
+        reasoning: String(cObj.reasoning ?? ""),
+      };
+      if (typeof window !== "undefined") {
+        // eslint-disable-next-line no-console
+        console.log("[colour-parse] season:", c.season, "confidence:", c.confidence, "alternateSeason:", c.alternateSeason);
+      }
+      const validatedColour = validateColourResult(c);
       const validatedKibbe = k ? validateKibbeResult(k) : k;
       const resolvedColour: ColourResult = {
         ...validatedColour,
