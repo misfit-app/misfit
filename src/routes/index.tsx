@@ -5949,6 +5949,7 @@ function ScreenPhotoInterstitial({
   onTimeout: () => void;
   note?: string;
 }) {
+  const tPhoto = useT();
   useEffect(() => {
     if (status !== "running") return;
     const t = setTimeout(onTimeout, 8000);
