@@ -436,6 +436,46 @@ const en: Dict = {
   "s14.manual.title": "How many items are in the photo?",
   "s14.manual.placeholder": "e.g. 6",
   "s14.manual.cta": "Re-analyse",
+
+  "s09.kibbeLabel": "KIBBE",
+  "s09.colourLabel": "COLOUR",
+
+  "s10.eyebrow": "before you go",
+  "s10.quote": "\"These are guidelines, not a prison.\"",
+  "s10.waiting": "Your wardrobe is waiting.",
+  "s10.intro": "We identified the items you were wearing in your photo. Let's see how they score against your result.",
+  "s10.row.1": "A starting point, not a verdict.",
+  "s10.row.2": "Lighting affects accuracy — retake any time.",
+  "s10.row.3": "Borderline results are honest, not a failure.",
+  "s10.row.4": "Fashion is personal. Wear what you love.",
+  "s10.footer": "Use this as a lens, not a label.",
+  "s10.cta": "See my items →",
+
+  "email.success.title": "You're on the list.",
+  "email.success.sub": "We'll let you know when misfit launches for real.",
+  "email.success.closing": "Closing in a moment...",
+  "email.eyebrow": "While you're here",
+  "email.title": "Want to know when misfit launches properly?",
+  "email.sub": "No spam — just a launch notification.",
+  "email.placeholder": "your@email.com",
+  "email.saving": "Saving...",
+  "email.notify": "Notify me",
+  "email.skip": "Skip for now",
+
+  "err.wardrobe.eyebrow": "Wardrobe upload",
+  "err.wardrobe.title": "Something interrupted this upload.",
+  "err.wardrobe.body": "Your detected items are safe. You can return to the review screen and keep going.",
+  "err.wardrobe.cta": "Return to item review",
+  "err.screen.eyebrow": "Something went wrong",
+  "err.screen.title": "This step didn't load.",
+  "err.screen.body": "An unexpected error occurred.",
+  "err.screen.cta": "Go back",
+
+  "app.back.aria": "Back",
+  "app.reupload.confirm": "Re-upload photos? Tap again to confirm.",
+  "app.feedback": "Feedback",
+  "app.outfits.soon": "Outfits — coming soon.",
+  "app.dismiss": "Dismiss",
 };
 
 
