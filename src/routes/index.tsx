@@ -3388,8 +3388,8 @@ function Screen06({
 }) {
   const [openRow, setOpenRow] = useState<string | null>(null);
   const isMissing = (v: string | null | undefined) => {
-    const s = (v ?? "").toString().trim();
-    return s.length === 0 || s === "—";
+    const s = (v ?? "").toString().trim().toLowerCase();
+    return s.length === 0 || s === "—" || s === "not detected";
   };
   const skinRaw = overrides.skin ?? colour.features.skinUndertone;
   const eyeRaw = overrides.eye ?? colour.features.eyeColour;
