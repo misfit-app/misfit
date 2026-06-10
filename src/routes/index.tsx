@@ -7514,6 +7514,26 @@ function OutfitCard({
           })}
         </div>
       </div>
+      {onSaveOutfit && (
+        <div style={{ padding: "0 12px 12px" }}>
+          <button
+            type="button"
+            onClick={() => { if (!isSaved) onSaveOutfit(outfit.id); }}
+            disabled={isSaved}
+            style={{
+              width: "100%", padding: "12px 14px", cursor: isSaved ? "default" : "pointer",
+              background: isSaved ? "#0D0D0D" : "#C8E600", color: isSaved ? "#C8E600" : "#0D0D0D",
+              border: "1px solid #0D0D0D",
+              fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 11,
+              letterSpacing: "0.1em", textTransform: "uppercase",
+              display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8,
+            }}
+          >
+            <i className={isSaved ? "ti ti-check" : "ti ti-bookmark"} style={{ fontSize: 14 }} />
+            {isSaved ? "Saved" : "Save outfit"}
+          </button>
+        </div>
+      )}
     </div>
   );
 }
