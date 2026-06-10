@@ -4234,7 +4234,7 @@ function KibbeReadingRow({
                   }}
                 >
                   <DressForm variant={o.variant} state={state} height={36} />
-                  <div style={{ fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 11, color: nameColor, textAlign: "center", lineHeight: 1.2 }}>{o.name}</div>
+                  <div style={{ fontFamily: "var(--font-main)", fontWeight: 700, fontSize: 11, color: nameColor, textAlign: "center", lineHeight: 1.2 }}>{translateAnalysisPhrase(o.name)}</div>
                   <div style={{ fontFamily: "var(--font-main)", fontStyle: "italic", fontSize: 10, color: celebColor, textAlign: "center", lineHeight: 1.2 }}>{o.celebs}</div>
                 </button>
               );
