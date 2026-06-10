@@ -1034,13 +1034,20 @@ OUTPUT
 
 Return valid JSON only. No prose outside the JSON.
 
-{ "season": "Cool Winter", "confidence": "CLEAR", "undertone": "cool", "depth": "medium-deep", "chroma": "high", "reasoning": "Brief explanation of the key signals that led to this result. Mention what you saw in skin, hair, and eyes. If BORDERLINE, name both candidate seasons and explain the split. If UNCLEAR, explain what the photo is missing.", "second_season": null, "photo_issues": null }
+You MUST always include "eyeColour" and "hairColour" as TOP-LEVEL fields AND inside "features". Never omit them. Never return null. If you cannot identify a value from the photo, return the exact string "not detected" for that field. Do not only mention eye colour or hair colour in the reasoning text — they must be explicit structured fields.
+
+Examples of valid eyeColour values: "cool hazel-grey", "warm hazel", "soft blue-grey", "icy blue", "dark cool brown", "amber", "olive green", "not detected".
+Examples of valid hairColour values: "dark brown", "ash brown", "warm chestnut", "black-brown", "platinum", "auburn", "cool-toned dark brown", "not detected".
+
+{ "season": "Cool Winter", "confidence": "CLEAR", "alternateSeason": null, "undertone": "cool", "depth": "medium-deep", "chroma": "high", "eyeColour": "cool hazel-grey", "hairColour": "cool-toned dark brown", "features": { "skinUndertone": "cool", "eyeColour": "cool hazel-grey", "hairColour": "cool-toned dark brown", "valueDepth": "medium-deep", "chroma": "high", "contrastLevel": "high", "lightingCorrection": "applied small warmth correction for camera cool-shift", "photoQuality": "good" }, "palette": [], "reasoning": "Brief explanation of the key signals that led to this result. Mention what you saw in skin, hair, and eyes. If BORDERLINE, name both candidate seasons and explain the split. If UNCLEAR, explain what the photo is missing.", "second_season": null, "photo_issues": null }
 
 "season": one of the 12 season names
 
 "confidence": "CLEAR", "BORDERLINE", or "UNCLEAR"
 
-"second_season": populate only if confidence is BORDERLINE (the other candidate season)
+"alternateSeason" / "second_season": populate only if confidence is BORDERLINE (the other candidate season)
+
+"eyeColour" and "hairColour": REQUIRED. Always present at top level AND in features. Use "not detected" if you genuinely cannot identify.
 
 "photo_issues": populate only if confidence is UNCLEAR (what is wrong with the photo)
 
@@ -1082,6 +1089,10 @@ Return valid JSON only. No prose outside the JSON.
         console.log("colour API raw response:", cRaw);
         // eslint-disable-next-line no-console
         console.log("[colour-parse] Full API response:", (() => { try { return JSON.stringify(cRaw); } catch { return String(cRaw); } })());
+      }
+      if (typeof window !== "undefined") {
+        // eslint-disable-next-line no-console
+        console.log("[colour] raw API response", cRaw);
       }
       // Defensive normalisation: the colour API prompt has evolved over time
       // and may return a shape with different/missing fields. Fill in safe
@@ -3381,8 +3392,8 @@ function Screen06({
 }) {
   const [openRow, setOpenRow] = useState<string | null>(null);
   const isMissing = (v: string | null | undefined) => {
-    const s = (v ?? "").toString().trim();
-    return s.length === 0 || s === "—";
+    const s = (v ?? "").toString().trim().toLowerCase();
+    return s.length === 0 || s === "—" || s === "not detected";
   };
   const skinRaw = overrides.skin ?? colour.features.skinUndertone;
   const eyeRaw = overrides.eye ?? colour.features.eyeColour;
