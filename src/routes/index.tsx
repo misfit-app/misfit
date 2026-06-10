@@ -7891,7 +7891,7 @@ function ScreenOutfits({
                 <button
                   type="button"
                   onClick={() => onRemoveSavedOutfit(o.id)}
-                  aria-label="Remove saved outfit"
+                  aria-label={tr("outfits.saved.removeAria")}
                   style={{
                     position: "absolute", top: 8, right: 8,
                     width: 30, height: 30, borderRadius: "50%",
