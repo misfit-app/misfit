@@ -6476,6 +6476,7 @@ function Screen12Photo({
   onCancel: () => void;
   onAdded: (items: WardrobeItem[]) => void;
 }) {
+  const tDet = useT();
   type Phase = "upload" | "running" | "ready" | "empty" | "failed" | "timeout";
   const [phase, setPhase] = useState<Phase>("upload");
   const [photo, setPhoto] = useState<{ data: string; mime: string; url: string } | null>(null);
