@@ -5256,7 +5256,7 @@ function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { mea
           ))}
         </div>
 
-        <div style={{ marginTop: 14, fontFamily: "var(--font-mono)", fontSize: 11, color: "#888", textTransform: "uppercase", letterSpacing: "0.1em" }}>Avoid</div>
+        <div style={{ marginTop: 14, fontFamily: "var(--font-mono)", fontSize: 11, color: "#888", textTransform: "uppercase", letterSpacing: "0.1em" }}>{t("s09.avoid")}</div>
         <div style={{ marginTop: 8, display: "flex", flexWrap: "wrap", gap: 6 }}>
           {meaning.avoid.slice(0, 2).map((w, i) => (
             <span key={i} style={{ background: "#F5F5F5", color: "#888", fontFamily: "var(--font-main)", fontSize: 12, padding: "5px 10px", borderRadius: 999, lineHeight: 1.3 }}>{w}</span>
