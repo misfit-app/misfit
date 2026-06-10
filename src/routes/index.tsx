@@ -6052,7 +6052,7 @@ function ItemCard({ item, onRemove, userKibbeType, onCategoryChange, onRefresh, 
       {editMode && onRemove ? (
         <button
           onClick={handleRemove}
-          aria-label="Remove item"
+          aria-label={t("item.aria.remove")}
           style={{ position: "absolute", top: 4, right: 4, width: 22, height: 22, background: "#CC0000", color: "#fff", borderRadius: "50%", zIndex: 2, display: "flex", alignItems: "center", justifyContent: "center", padding: 0 }}
         >
           <i className="ti ti-trash" style={{ fontSize: 13, color: "#fff" }} />
