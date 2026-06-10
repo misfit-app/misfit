@@ -8058,7 +8058,7 @@ function ScreenOutfits({
                     fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 12,
                     letterSpacing: "0.1em", textTransform: "uppercase", padding: "14px 16px", cursor: "pointer",
                   }}
-                >Cancel</button>
+                >{tr("common.cancel")}</button>
                 <button
                   onClick={() => { if (!generatedDirections.includes(pickerChoice)) { setPickerOpen(false); onRegenerate(pickerChoice); } }}
                   disabled={generatedDirections.includes(pickerChoice)}
@@ -8071,7 +8071,7 @@ function ScreenOutfits({
                     cursor: generatedDirections.includes(pickerChoice) ? "not-allowed" : "pointer",
                     display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8,
                   }}
-                >Generate →</button>
+                >{tr("outfits.generateShort")} →</button>
               </div>
             </div>
           </div>
