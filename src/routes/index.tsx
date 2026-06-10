@@ -5310,8 +5310,10 @@ function ScreenResults({
   meaningLoading: boolean;
   onStartAnalysis: () => void;
 }) {
+  const t = useT();
   const [tab, setTabState] = useState<"results" | "meaning">(lastResultsTab);
-  const setTab = (t: "results" | "meaning") => { lastResultsTab = t; setTabState(t); };
+  const setTab = (next: "results" | "meaning") => { lastResultsTab = next; setTabState(next); };
+
 
   if (!colour || !kibbe) {
     return (
