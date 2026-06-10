@@ -1034,13 +1034,20 @@ OUTPUT
 
 Return valid JSON only. No prose outside the JSON.
 
-{ "season": "Cool Winter", "confidence": "CLEAR", "undertone": "cool", "depth": "medium-deep", "chroma": "high", "reasoning": "Brief explanation of the key signals that led to this result. Mention what you saw in skin, hair, and eyes. If BORDERLINE, name both candidate seasons and explain the split. If UNCLEAR, explain what the photo is missing.", "second_season": null, "photo_issues": null }
+You MUST always include "eyeColour" and "hairColour" as TOP-LEVEL fields AND inside "features". Never omit them. Never return null. If you cannot identify a value from the photo, return the exact string "not detected" for that field. Do not only mention eye colour or hair colour in the reasoning text — they must be explicit structured fields.
+
+Examples of valid eyeColour values: "cool hazel-grey", "warm hazel", "soft blue-grey", "icy blue", "dark cool brown", "amber", "olive green", "not detected".
+Examples of valid hairColour values: "dark brown", "ash brown", "warm chestnut", "black-brown", "platinum", "auburn", "cool-toned dark brown", "not detected".
+
+{ "season": "Cool Winter", "confidence": "CLEAR", "alternateSeason": null, "undertone": "cool", "depth": "medium-deep", "chroma": "high", "eyeColour": "cool hazel-grey", "hairColour": "cool-toned dark brown", "features": { "skinUndertone": "cool", "eyeColour": "cool hazel-grey", "hairColour": "cool-toned dark brown", "valueDepth": "medium-deep", "chroma": "high", "contrastLevel": "high", "lightingCorrection": "applied small warmth correction for camera cool-shift", "photoQuality": "good" }, "palette": [], "reasoning": "Brief explanation of the key signals that led to this result. Mention what you saw in skin, hair, and eyes. If BORDERLINE, name both candidate seasons and explain the split. If UNCLEAR, explain what the photo is missing.", "second_season": null, "photo_issues": null }
 
 "season": one of the 12 season names
 
 "confidence": "CLEAR", "BORDERLINE", or "UNCLEAR"
 
-"second_season": populate only if confidence is BORDERLINE (the other candidate season)
+"alternateSeason" / "second_season": populate only if confidence is BORDERLINE (the other candidate season)
+
+"eyeColour" and "hairColour": REQUIRED. Always present at top level AND in features. Use "not detected" if you genuinely cannot identify.
 
 "photo_issues": populate only if confidence is UNCLEAR (what is wrong with the photo)
 
