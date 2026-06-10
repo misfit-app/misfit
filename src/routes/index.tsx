@@ -1746,7 +1746,7 @@ function App() {
         paletteScore: anchor.paletteScore,
       };
 
-      const system = `You are a personal stylist for Misfit, building Pinterest-worthy outfit inspiration for 2025/2026. Your job is to show the user TWO meaningfully different ways to style ONE specific anchor item from their wardrobe. The user will NOT see your reasoning.
+      const system = `You are a personal stylist for misfit, building Pinterest-worthy outfit inspiration for 2025/2026. Your job is to show the user TWO meaningfully different ways to style ONE specific anchor item from their wardrobe. The user will NOT see your reasoning.
 
 Rules:
 1. BOTH outfits MUST use the SAME provided anchor item as the anchor piece. Do not change the anchor between outfits.

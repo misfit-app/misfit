@@ -140,10 +140,10 @@ export function InstallPromptSheet({
           margin: "0 auto 16px",
         }} />
         <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>
-          {t("install.title", "Keep Misfit on your home screen")}
+          {t("install.title", "Keep misfit on your home screen")}
         </h2>
         <p style={{ margin: "8px 0 0", fontSize: 14, color: "#555", lineHeight: 1.4 }}>
-          {t("install.description", "Open Misfit like an app and access your wardrobe instantly.")}
+          {t("install.description", "Open misfit like an app and access your wardrobe instantly.")}
         </p>
 
         {showInstructions && (
