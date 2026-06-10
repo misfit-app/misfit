@@ -3152,7 +3152,7 @@ function LoadingScreen({
       </div>
       {showElapsedTimer && (
         <div style={{ marginTop: "auto", paddingTop: 24, textAlign: "center", fontFamily: "var(--font-mono)", fontSize: 11, color: "#444" }}>
-          {useT()("load.analysing").replace("{n}", String(elapsed))}
+          {tr("load.analysing").replace("{n}", String(elapsed))}
         </div>
       )}
     </div>
