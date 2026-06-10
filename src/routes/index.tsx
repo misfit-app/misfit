@@ -7216,6 +7216,22 @@ function Screen17({
           })}
         </div>
       </div>
+
+      <button
+        type="button"
+        onClick={onShowInstall}
+        style={{
+          background: "#fff", padding: 14, marginTop: 12,
+          display: "flex", alignItems: "center", justifyContent: "space-between",
+          gap: 12, border: 0, width: "100%", textAlign: "left", cursor: "pointer",
+        }}
+      >
+        <div>
+          <div style={{ fontWeight: 700, fontSize: 14 }}>{t("profile.installApp")}</div>
+          <div style={{ fontSize: 12, color: "#666", marginTop: 4 }}>{t("profile.installAppDesc")}</div>
+        </div>
+        <i className="ti ti-device-mobile-down" style={{ fontSize: 22, color: "#111" }} />
+      </button>
     </div>
   );
 }
