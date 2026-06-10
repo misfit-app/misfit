@@ -2749,7 +2749,7 @@ function Screen02({ onNext }: { onNext: () => void }) {
                         lineHeight: 1.4,
                       }}
                     >
-                      A system that maps your bone structure and proportions to dressing styles that work with your natural shape.
+                      {t("s02.row02.note")}
                     </div>
                   )}
                 </div>
