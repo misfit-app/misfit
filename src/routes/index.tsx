@@ -5358,11 +5358,11 @@ function ScreenResults({
   return (
     <div style={{ background: "var(--color-cream)", minHeight: "100vh", paddingBottom: 84, display: "flex", flexDirection: "column" }}>
       <div style={{ padding: "20px 20px 0", background: "#fff" }}>
-        <div className="eyebrow" style={{ color: "var(--color-grey)" }}>Your results</div>
+        <div className="eyebrow" style={{ color: "var(--color-grey)" }}>{t("results.eyebrow")}</div>
       </div>
       <div style={{ display: "flex", background: "#fff", borderBottom: "1px solid #E8E8E2", marginTop: 12 }}>
-        {tabBtn("results", "Your results")}
-        {tabBtn("meaning", "What does it mean?")}
+        {tabBtn("results", t("results.tab.results"))}
+        {tabBtn("meaning", t("results.tab.meaning"))}
       </div>
       <div style={{ flex: 1, display: "flex", flexDirection: "column" }}>
         {tab === "results" ? (
@@ -5371,9 +5371,10 @@ function ScreenResults({
           <Screen09 meaning={meaning} kibbe={kibbe} colour={colour} onContinue={() => {}} hideCta />
         ) : (
           <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", color: "#888", fontSize: 13 }}>
-            Generating…
+            {t("results.generating")}
           </div>
         )}
+
       </div>
     </div>
   );
