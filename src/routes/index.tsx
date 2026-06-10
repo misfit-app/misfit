@@ -2078,7 +2078,7 @@ Return ONLY valid JSON:
       goto("16");
     }} />; break;
     case "17":
-      content = colour && kibbe ? <Screen17 colour={colour} kibbe={kibbe} wardrobe={wardrobe} onRetakeColour={() => {
+      content = colour && kibbe ? <Screen17 colour={colour} kibbe={kibbe} wardrobe={wardrobe} onShowInstall={() => { installManualOpenRef.current = true; setShowInstallPrompt(true); }} onRetakeColour={() => {
         setColourKnown(false); setKibbeKnown(true); setRetakeMode("colour");
         setIsRetake(true); retakeToastShownRef.current = false;
         // Fresh check-my-reading + draping on retake — don't carry over previous picks.
