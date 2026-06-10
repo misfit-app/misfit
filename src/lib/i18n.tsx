@@ -51,6 +51,19 @@ const en: Dict = {
   "profile.lang.pt": "Português do Brasil",
   "profile.installApp": "Install misfit App",
   "profile.installAppDesc": "Add misfit to your home screen for one-tap access.",
+  "profile.saveProgress": "Save my progress",
+  "profile.saveProgressDesc": "Sign in to keep your wardrobe, results, and outfits across devices.",
+  "profile.saveProgressSignedIn": "Signed in — your progress is saved.",
+  "save.title": "Save your progress",
+  "save.desc": "Sign in with a magic link to keep your wardrobe and results across devices.",
+  "save.emailPlaceholder": "your@email.com",
+  "save.sendLink": "Send magic link",
+  "save.sending": "Sending…",
+  "save.sent": "Check {email} for a sign-in link.",
+  "save.note": "No password needed. We'll email you a one-tap sign-in link.",
+  "save.signedInAs": "Signed in as",
+  "save.signOut": "Sign out",
+
 
   // install prompt
   "install.title": "Keep misfit on your home screen",
