@@ -3774,10 +3774,10 @@ function Screen06bDraping({
               onClick={() => setActiveIdx(i)}
               aria-label={`Show ${fans[i]}`}
               style={{
-                background: i === activeIdx ? "#C8E600" : "#333",
-                width: i === activeIdx ? 16 : 6,
+                background: i === safeIdx ? "#C8E600" : "#333",
+                width: i === safeIdx ? 16 : 6,
                 height: 6,
-                borderRadius: i === activeIdx ? 3 : 999,
+                borderRadius: i === safeIdx ? 3 : 999,
                 border: "none",
                 padding: 0,
                 cursor: "pointer",
@@ -3787,10 +3787,10 @@ function Screen06bDraping({
           ))}
         </div>
         <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#444", textAlign: "center" }}>
-          {activeIdx === 0 ? `← swipe to see ${otherSeason.toUpperCase()} →` : `← swipe back to ${otherSeason.toUpperCase()}`}
+          {fans.length > 1 ? `← swipe to compare ${fans.length} options →` : "Tap to confirm"}
         </div>
         <div style={{ background: "#111", borderLeft: "2px solid #C8E600", padding: "5px 8px", fontSize: 11, color: "#888", lineHeight: 1.5 }}>
-          <span style={{ color: "#C8E600", fontWeight: 700 }}>AI checking</span> simultaneously — analysing both against your photo
+          <span style={{ color: "#C8E600", fontWeight: 700 }}>AI checking</span> simultaneously — analysing all options against your photo
         </div>
         <button
           className="btn"
