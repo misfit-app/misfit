@@ -136,7 +136,8 @@ type Outfit = {
   boardFailed?: boolean;
 };
 
-type SeasonFamily = "Spring" | "Summer" | "Autumn" | "Winter" | "Soft Autumn" | "Deep Autumn";
+// Draping fan label — may be a broad family (legacy fallback) or any of the 12 canonical seasons.
+type SeasonFamily = string;
 
 type UserGender = "woman" | "man" | "nonbinary";
 
@@ -1462,16 +1463,10 @@ Examples of valid hairColour values: "dark brown", "ash brown", "warm chestnut",
         console.log("[Call2b] aiDrapingChoice at fire time:", aiDrapingChoice);
         // eslint-disable-next-line no-console
         console.log("[Call2b-input] drapingChoice:", drapingChoice, "aiDrapingChoice:", aiDrapingChoice, "photoSeason:", workingColour.season, "photoConfidence:", workingColour.confidence);
-        const photoSeasonFamily = (() => {
-          const s = (workingColour.season || "").toLowerCase();
-          if (s.includes("spring")) return "Spring";
-          if (s.includes("summer")) return "Summer";
-          if (s.includes("autumn") || s.includes("fall")) return "Autumn";
-          if (s.includes("winter")) return "Winter";
-          return null;
-        })();
+        const photoSeasonFamily = seasonToBroadFamily(workingColour.season);
+        const drapingFamily = drapingChoice ? (seasonToBroadFamily(drapingChoice) ?? drapingChoice) : null;
         const effectiveAiDraping = aiDrapingChoice || drapingChoice;
-        const signalsAgree = photoSeasonFamily === drapingChoice;
+        const signalsAgree = photoSeasonFamily != null && drapingFamily != null && photoSeasonFamily === drapingFamily;
         const call2bUserMessage = `Signal 1 — Photo analysis: ${workingColour.season} (${workingColour.confidence})\nSignal 2 — User confirmed features: undertone=${finalColourFeatures.skinUndertone}, eyes=${finalColourFeatures.eyeColour}, hair=${finalColourFeatures.hairColour}\nSignal 3 — User draping choice: ${drapingChoice} (user selected the ${drapingChoice} season fan as more flattering — this is the user's lived choice and MUST appear in finalSeason or alternateSeason)\nSignal 4 — AI draping assessment: ${effectiveAiDraping} (AI assessed the ${effectiveAiDraping} fan as better for this person)\n\nCurrent result to evaluate: ${workingColour.season}\nUser chose draping fan: ${drapingChoice}\nThese signals ${signalsAgree ? "AGREE" : "CONFLICT"}.${!signalsAgree ? " Because the user's draping choice points to a DIFFERENT season family than the photo analysis, the final result MUST be BORDERLINE — name both families." : ""}`;
         // eslint-disable-next-line no-console
         console.log("[Call2b] message being sent:", call2bUserMessage);
@@ -3509,7 +3504,8 @@ function Screen06({
 
 // ──────────────────────────────────────────────────────────────────────────
 // Screen 06b — Colour halo draping
-const SEASON_RAYS: Record<SeasonFamily, string[]> = {
+// Broad-family palettes (used as fallback when scores aren't available).
+const SEASON_RAYS: Record<string, string[]> = {
   Spring: ["#F0A500", "#E17055", "#FDCB6E", "#FAB1A0", "#00B894", "#74B9FF", "#FD79A8", "#FF7675"],
   Summer: ["#A89BAE", "#B8A9A9", "#9BA8A8", "#C4B8C0", "#8A9BAA", "#B0A8B8", "#8FA3B1", "#B8A9C9"],
   Autumn: ["#B87333", "#C4956A", "#8B6914", "#A0785A", "#556B2F", "#6B4226", "#D4A76A", "#8B4513"],
@@ -3518,7 +3514,7 @@ const SEASON_RAYS: Record<SeasonFamily, string[]> = {
   "Deep Autumn": ["#5C3317", "#8B4513", "#2F4F2F", "#6B3A2A", "#4A3728", "#3D2B1F", "#8B7355", "#556B2F"],
 };
 
-const SEASON_LABEL_COLOUR: Record<SeasonFamily, string> = {
+const SEASON_LABEL_COLOUR: Record<string, string> = {
   Spring: "#F0A500",
   Summer: "#8FA3B1",
   Autumn: "#B87333",
@@ -3526,6 +3522,26 @@ const SEASON_LABEL_COLOUR: Record<SeasonFamily, string> = {
   "Soft Autumn": "#B87333",
   "Deep Autumn": "#5C3317",
 };
+
+// Resolve the 8 ray colours for any draping fan label (12-season name OR broad family).
+function drapingRaysFor(season: SeasonFamily): string[] {
+  if (SEASON_RAYS[season]) return SEASON_RAYS[season];
+  const canonical = SEASON_ALIASES[normaliseSeason(season)] ?? normaliseSeason(season);
+  const p = SEASON_PALETTES[canonical];
+  if (p && p.length) {
+    // Pad to 8 wedges by cycling the palette.
+    const out: string[] = [];
+    for (let i = 0; i < 8; i++) out.push(p[i % p.length]);
+    return out;
+  }
+  return SEASON_RAYS.Summer;
+}
+
+function drapingLabelColourFor(season: SeasonFamily): string {
+  if (SEASON_LABEL_COLOUR[season]) return SEASON_LABEL_COLOUR[season];
+  const rays = drapingRaysFor(season);
+  return rays[0] ?? "#C8E600";
+}
 
 function pickDrapingFans(undertone: string): [SeasonFamily, SeasonFamily] {
   const u = (undertone || "").toLowerCase().replace(/\s+/g, "-");
@@ -3538,8 +3554,8 @@ function pickDrapingFans(undertone: string): [SeasonFamily, SeasonFamily] {
   return ["Summer", "Soft Autumn"];
 }
 
-// Map any of the 12 canonical seasons to the SeasonFamily key used for fan palettes.
-function seasonToDrapingFamily(season: string): SeasonFamily | null {
+// Broad family helper kept for legacy comparisons.
+function seasonToBroadFamily(season: string): string | null {
   const s = (season || "").toLowerCase();
   if (!s) return null;
   if (s.includes("soft autumn")) return "Soft Autumn";
@@ -3551,8 +3567,8 @@ function seasonToDrapingFamily(season: string): SeasonFamily | null {
   return null;
 }
 
-// From 12-season scores, pick up to 3 DISTINCT draping families.
-// Rules: top season sets the leader; drop any season scoring >25 below the leader; dedupe by family.
+// From 12-season scores, pick up to 3 specific candidate seasons to drape.
+// Rules: leader sets the top; drop anything > 25 points below leader; keep canonical season names.
 function pickDrapingFansFromScores(scores: Record<string, number> | undefined): SeasonFamily[] {
   if (!scores) return [];
   const entries = Object.entries(scores)
@@ -3561,14 +3577,18 @@ function pickDrapingFansFromScores(scores: Record<string, number> | undefined): 
   if (!entries.length) return [];
   const leader = entries[0][1];
   const kept = entries.filter(([, v]) => leader - v <= 25);
-  const families: SeasonFamily[] = [];
+  const seasons: SeasonFamily[] = [];
+  const seen = new Set<string>();
   for (const [season] of kept) {
-    const fam = seasonToDrapingFamily(season);
-    if (fam && !families.includes(fam)) families.push(fam);
-    if (families.length >= 3) break;
+    const canonical = SEASON_ALIASES[normaliseSeason(season)] ?? normaliseSeason(season);
+    if (!canonical || seen.has(canonical)) continue;
+    seen.add(canonical);
+    seasons.push(canonical);
+    if (seasons.length >= 3) break;
   }
-  return families;
+  return seasons;
 }
+
 
 
 function buildHaloWedges(cx: number, cy: number, w: number, h: number, count: number): string[] {
@@ -3695,10 +3715,10 @@ function Screen06bDraping({
 
   const W = 220, H = 220, CX = 110, CY = 118, RX = 70, RY = 82;
   const wedges = useMemo(() => buildHaloWedges(CX, CY, W, H, 8), []);
-  const rays = SEASON_RAYS[activeSeason];
+  const rays = drapingRaysFor(activeSeason);
   const clipId = `halo-clip-${activeSeason.replace(/\s+/g, "-")}`;
   const selected = drapingChoice === activeSeason;
-  const labelColour = SEASON_LABEL_COLOUR[activeSeason];
+  const labelColour = drapingLabelColourFor(activeSeason);
 
   return (
     <div className="screen dark" style={{ padding: 0, background: "#0D0D0D", color: "#F0F0EB", minHeight: "100vh", display: "flex", flexDirection: "column" }}>
