@@ -2067,6 +2067,9 @@ Return ONLY valid JSON:
         // Fresh check-my-reading + draping on retake — don't carry over previous picks.
         setColourConfirmed({}); setColourOverrides({});
         setDrapingChoice(null); setAiDrapingChoice(null);
+        // Clear stale colour result + derived style meaning so nothing old leaks through.
+        setColour(null); setMeaning(null); setMeaningError(null);
+        setColourAnalysisComplete(false);
         // Queue all existing wardrobe items for re-scoring against the new season.
         setWardrobe((arr) => arr.map((it) => ({ ...it, scored: false, paletteScore: 0 })));
         goto("04c");
@@ -2074,6 +2077,9 @@ Return ONLY valid JSON:
         setKibbeKnown(false); setColourKnown(true); setRetakeMode("kibbe");
         setIsRetake(true); retakeToastShownRef.current = false;
         setKibbeConfirmed({}); setKibbeOverrides({});
+        // Clear stale kibbe result + derived style meaning so nothing old leaks through.
+        setKibbe(null); setMeaning(null); setMeaningError(null);
+        setColourAnalysisComplete(false);
         setWardrobe((arr) => arr.map((it) => ({ ...it, scored: false, paletteScore: 0 })));
         goto("04b");
       }} /> : <ScreenMeaningLoading hasMeaning={!!meaning} loading={meaningLoading} error={meaningError} onRetry={retryMeaning} onSkip={() => goto(colour ? "results" : "01")} onContinue={() => goto(colour ? "results" : "01")} />;
