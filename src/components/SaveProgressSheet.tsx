@@ -94,11 +94,20 @@ export function SaveProgressSheet({
               placeholder={t("save.emailPlaceholder")}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              className="misfit-email-input"
               style={{
-                padding: "12px 14px", border: "1px solid #ddd", fontSize: 14,
-                borderRadius: 4, outline: "none",
+                padding: "12px 14px",
+                border: "1px solid #D6D6D0",
+                fontSize: 14,
+                borderRadius: 4,
+                outline: "none",
+                background: "#F0F0EB",
+                color: "#0D0D0D",
+                WebkitTextFillColor: "#0D0D0D",
+                caretColor: "#0D0D0D",
               }}
             />
+
             <button
               type="submit"
               disabled={status === "sending"}
