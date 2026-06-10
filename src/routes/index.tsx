@@ -3593,8 +3593,8 @@ function Screen06({
 
   return (
     <div className="screen dark">
-      <div className="eyebrow">colour · check my reading</div>
-      <h1 className="h1">Does this look right?</h1>
+      <div className="eyebrow">{useT()("s06.eyebrow")}</div>
+      <h1 className="h1">{useT()("s06.title")}</h1>
       <div style={{ marginTop: 20 }}>
         {rows.map((r) => (
           <ConfirmedRow
