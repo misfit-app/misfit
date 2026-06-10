@@ -6620,8 +6620,8 @@ function Screen12Photo({
       if (timeoutRef.current) { window.clearTimeout(timeoutRef.current); timeoutRef.current = null; }
       console.warn("[12p detection] failed", e);
       setPhase("failed");
-      toast("Something went wrong — tap to try again.", {
-        action: { label: "Retry", onClick: () => { startedRef.current = false; void runDetection(); } },
+      toast(tDet("s12p.toast.error"), {
+        action: { label: tDet("s12p.toast.retry"), onClick: () => { startedRef.current = false; void runDetection(); } },
       });
     }
   };
