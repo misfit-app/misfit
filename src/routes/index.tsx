@@ -5225,7 +5225,7 @@ function Screen09({ meaning, kibbe, colour, onContinue, hideCta = false }: { mea
 
       {whatThisMeans && (
         <div style={{ padding: "20px 22px 8px" }}>
-          <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#888", textTransform: "uppercase", letterSpacing: "0.1em" }}>What this means</div>
+          <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#888", textTransform: "uppercase", letterSpacing: "0.1em" }}>{t("s09.whatThisMeans")}</div>
           <div style={{ marginTop: 10, fontFamily: "var(--font-main)", fontSize: 13, color: "#0D0D0D", lineHeight: 1.5 }}>
             {whatThisMeans}
           </div>
