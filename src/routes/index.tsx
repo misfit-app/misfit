@@ -2278,6 +2278,12 @@ Return ONLY valid JSON:
 
   return (
     <div className={hasNavClass ? "" : ""}>
+      <InstallPromptSheet
+        open={showInstallPrompt}
+        onClose={() => setShowInstallPrompt(false)}
+        persistDismiss={!installManualOpenRef.current}
+      />
+
       {isWardrobeFlowScreen ? (
         <WardrobeFlowErrorBoundary onRecover={() => goto(wardrobeRecoveryTarget)}>
           {content}
