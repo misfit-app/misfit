@@ -3297,11 +3297,12 @@ function Screen05({ mode = "none", fire, ready, onContinue }: { mode?: "none" | 
     }
   }, [ready, onContinue]);
 
+  const trLS = useT();
   const config = mode === "colour"
-    ? { eyebrow: "RE-ANALYSING", title: "Updating your colour season…", labels: ["Reading your features", "Determining your season", "Updating your results"] }
+    ? { eyebrow: trLS("load.eyebrow.reAnalysing"), title: trLS("load.colour.title"), labels: [trLS("load.colour.step1"), trLS("load.colour.step2"), trLS("load.colour.step3")] }
     : mode === "kibbe"
-      ? { eyebrow: "RE-ANALYSING", title: "Updating your body type…", labels: ["Reading your proportions", "Determining your type", "Updating your results"] }
-      : { eyebrow: "ANALYSING", title: "Working on both at once…", labels: ["Reading colour features", "Analysing body proportions", "Generating your results"] };
+      ? { eyebrow: trLS("load.eyebrow.reAnalysing"), title: trLS("load.kibbe.title"), labels: [trLS("load.kibbe.step1"), trLS("load.kibbe.step2"), trLS("load.kibbe.step3")] }
+      : { eyebrow: trLS("load.eyebrow.analysing"), title: trLS("load.both.title"), labels: [trLS("load.both.step1"), trLS("load.both.step2"), trLS("load.both.step3")] };
 
   const stepCount = config.labels.length;
   const activeIdx = ready ? stepCount : Math.min(stepCount - 1, Math.floor(tick / 3));
