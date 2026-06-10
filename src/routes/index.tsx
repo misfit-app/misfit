@@ -758,7 +758,7 @@ function App() {
   const [anchorItemId, setAnchorItemId] = useState<string | null>(null);
   const [generatedDirections, setGeneratedDirections] = useState<OutfitDirection[]>([]);
   const previousSuggestionNamesRef = useRef<string[]>([]);
-  const previousAnchorIdsRef = useRef<string[]>([]);
+  
 
   // Outfit detection (background, from full-body Kibbe photo)
   const [detectedItems, setDetectedItems] = useState<WardrobeItem[]>([]);
