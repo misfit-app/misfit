@@ -4299,9 +4299,11 @@ function Screen07({
 }
 
 function ConfBadge({ c }: { c: Confidence }) {
+  const t = useT();
   const map = { clear: "badge-clear", borderline: "badge-borderline", unclear: "badge-unclear" } as const;
-  return <span className={`badge ${map[c]}`}>{c}</span>;
+  return <span className={`badge ${map[c]}`}>{t(`conf.${c}`)}</span>;
 }
+
 
 const SEASON_PALETTES: Record<string, string[]> = {
   "Bright Spring": ["#FF6B6B", "#FF9F43", "#FFEAA7", "#00B894", "#0984E3", "#FD79A8"],
