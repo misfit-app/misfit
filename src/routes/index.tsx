@@ -7992,7 +7992,7 @@ function ScreenOutfits({
   if (status === "ready" && outfits && outfits.length > 0) {
     return (
       <div className="screen has-nav" style={{ background: "#F0F0EB" }}>
-        <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, letterSpacing: "0.1em", textTransform: "uppercase", color: "#0D0D0D" }}>My outfits</div>
+        <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, letterSpacing: "0.1em", textTransform: "uppercase", color: "#0D0D0D" }}>{tr("outfits.title")}</div>
         {SubTabs}
         {AnchorBar}
         <OutfitsSwipe
