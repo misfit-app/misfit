@@ -2394,7 +2394,7 @@ Return ONLY valid JSON:
         onClose={() => { setShowInstallPrompt(false); installManualOpenRef.current = false; }}
         persistDismiss={!installManualOpenRef.current}
       />
-      <SaveProgressSheet open={showSaveProgress} onOpenChange={setShowSaveProgress} />
+      <SaveProgressSheet open={showSaveProgress} mode={authMode} onOpenChange={setShowSaveProgress} />
 
 
       {isWardrobeFlowScreen ? (
