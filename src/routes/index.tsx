@@ -7973,14 +7973,14 @@ function ScreenOutfits({
   if (status === "loading") {
     return (
       <div className="screen has-nav" style={{ background: "#F0F0EB", pointerEvents: "none" }}>
-        <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, letterSpacing: "0.1em", textTransform: "uppercase", color: "#0D0D0D" }}>My outfits</div>
+        <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, letterSpacing: "0.1em", textTransform: "uppercase", color: "#0D0D0D" }}>{tr("outfits.title")}</div>
         {SubTabs}
         {AnchorBar}
         <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", padding: "0 20px" }}>
           <div style={{ width: 36, height: 36, border: "3px solid #0D0D0D", borderTopColor: "transparent", borderRadius: "50%", animation: "outfit-spin 0.9s linear infinite", marginBottom: 24 }} />
-          <h2 style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 24, margin: "0 0 12px", color: "#0D0D0D" }}>Building two ways to style it…</h2>
+          <h2 style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 24, margin: "0 0 12px", color: "#0D0D0D" }}>{tr("outfits.loading.title")}</h2>
           <p style={{ fontFamily: '"Space Mono", monospace', fontSize: 13, lineHeight: 1.55, color: "#0D0D0D", maxWidth: 280 }}>
-            Same piece, two different outfits.
+            {tr("outfits.loading.body")}
           </p>
         </div>
         <style>{`@keyframes outfit-spin{to{transform:rotate(360deg)}}`}</style>
