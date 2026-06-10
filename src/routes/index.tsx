@@ -4799,18 +4799,19 @@ function Screen08({
   const rawDescriptor = meaning?.narrative || meaning?.headline || "";
   const descriptor = rawDescriptor.split(".")[0].trim().slice(0, 80);
 
+  const orConnector = t("connector.or", "or");
   const kibbeDetailValue =
     kibbe.confidence === "unclear"
-      ? "Unclear"
+      ? t("s08.unclear", "Unclear")
       : kibbe.confidence === "borderline" && kibbe.alternateType
-        ? `${getKibbeFamily(kibbe.type)} or ${getKibbeFamily(kibbe.alternateType)}`
+        ? `${getKibbeFamily(kibbe.type)} ${orConnector} ${getKibbeFamily(kibbe.alternateType)}`
         : getKibbeFamily(kibbe.type);
 
   const colourDetailValue =
     colour.confidence === "unclear"
-      ? "Unclear"
+      ? t("s08.unclear", "Unclear")
       : colour.confidence === "borderline" && (alternateSeason || colour.alternateSeason)
-        ? `${primarySeason || colour.season} or ${alternateSeason || colour.alternateSeason}`
+        ? `${primarySeason || colour.season} ${orConnector} ${alternateSeason || colour.alternateSeason}`
         : primarySeason || colour.season;
 
   const paletteDots = paletteForSeason(
