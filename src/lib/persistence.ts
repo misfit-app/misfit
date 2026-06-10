@@ -7,6 +7,19 @@
 import { supabase } from "@/integrations/supabase/client";
 import { getSessionId } from "./session";
 
+// Attach the device session id as an HTTP header on every PostgREST request so
+// RLS policies can scope guest rows to one device. The header object is shared
+// across requests; setting it once at module load is sufficient.
+if (typeof window !== "undefined") {
+  try {
+    const sid = getSessionId();
+    const rest: any = (supabase as any).rest;
+    if (rest && rest.headers) rest.headers["x-session-id"] = sid;
+  } catch (e) {
+    console.warn("[persistence] failed to attach x-session-id header:", e);
+  }
+}
+
 function ctx() {
   return { session_id: getSessionId() };
 }
