@@ -60,9 +60,17 @@ export function SaveProgressSheet({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
-        <DialogTitle>{t("save.title")}</DialogTitle>
-        <DialogDescription>{t("save.desc")}</DialogDescription>
+      <DialogContent className="max-w-md bg-[#0D0D0D] text-[#F0F0EB] border-[#222]">
+        <style>{`
+          .misfit-email-input::placeholder { color: #777777; opacity: 1; }
+          .misfit-email-input:focus { border-color: #C8E600 !important; box-shadow: 0 0 0 2px rgba(200,230,0,0.25); }
+          .misfit-email-input:-webkit-autofill {
+            -webkit-text-fill-color: #0D0D0D !important;
+            -webkit-box-shadow: 0 0 0px 1000px #F0F0EB inset !important;
+          }
+        `}</style>
+        <DialogTitle className="text-[#F0F0EB]">{t("save.title")}</DialogTitle>
+        <DialogDescription className="text-[#bbb]">{t("save.desc")}</DialogDescription>
 
         {status === "signed-in" ? (
           <div style={{ marginTop: 12 }}>
