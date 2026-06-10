@@ -4821,10 +4821,10 @@ function Screen08({
   const borderlineNote =
     overallConfidence === "borderline"
       ? colour.confidence === "borderline" && kibbe.confidence === "borderline"
-        ? "Your proportions and colouring both sit between two types. Both are explored in your full results."
+        ? t("s08.borderlineBoth")
         : colour.confidence === "borderline"
-          ? "Your colouring sits between two seasons. Both palettes are shown in your full results."
-          : "Your proportions sit between two Kibbe types. Both are explored in your full results."
+          ? t("s08.borderlineColour")
+          : t("s08.borderlineKibbe")
       : null;
 
   const confLabel = overallConfidence.toUpperCase();
