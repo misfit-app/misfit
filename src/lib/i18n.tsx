@@ -40,21 +40,26 @@ const en: Dict = {
   "common.retry": "Try again",
   "common.loading": "Loading…",
   "common.analysing": "Analysing…",
+  "common.remove": "Remove",
+  "common.done": "Done",
 
   // splash
   "splash.getStarted": "Get started",
   "splash.haveAccount": "I already have an account",
 
   // outfits
+  "outfits.title": "My outfits",
   "outfits.generated": "Generated",
   "outfits.saved": "Saved",
   "outfits.shoppingList": "Shopping list",
   "outfits.stylingThisItem": "Styling this item",
   "outfits.changeAnchor": "Change item",
   "outfits.generate": "Generate outfits",
+  "outfits.generateShort": "Generate",
   "outfits.showSomethingElse": "Show me something else",
   "outfits.saveOutfit": "Save outfit",
   "outfits.savedConfirm": "Outfit saved",
+  "outfits.addedConfirm": "Added to shopping list",
   "outfits.anchorItem": "Anchor piece",
   "outfits.suggested": "Suggested pieces",
   "outfits.addToShoppingList": "Add to shopping list",
@@ -64,16 +69,40 @@ const en: Dict = {
   "outfits.direction.Polished": "Polished",
   "outfits.direction.Weekend": "Weekend",
   "outfits.direction.GoingOut": "Going out",
+  "outfits.empty.title": "No wardrobe,\nno outfits.",
+  "outfits.empty.body": "Add items first. We'll show you different ways to style one piece.",
+  "outfits.empty.cta": "Add items to wardrobe",
+  "outfits.saved.empty.title": "No saved outfits yet.",
+  "outfits.saved.empty.body": "Save a look when one feels like you.",
+  "outfits.shopping.empty.title": "No shopping list yet.",
+  "outfits.shopping.empty.body": "Add pieces from your outfit suggestions when something feels worth looking for.",
+  "outfits.shopping.from": "From:",
+  "outfits.shopping.lookWith": "look with",
+  "outfits.shopping.removeAria": "Remove from shopping list",
+  "outfits.saved.removeAria": "Remove saved outfit",
+  "outfits.loading.title": "Building two ways to style it…",
+  "outfits.loading.body": "Same piece, two different outfits.",
+  "outfits.picker.eyebrow": "Choose a direction",
+  "outfits.picker.title": "What's the mood?",
+  "outfits.intro.titleA": "Two ways to style",
+  "outfits.intro.titleYour": "your",
+  "outfits.intro.titleThis": "this piece",
+  "outfits.intro.body": "Pick a mood and we'll build two different outfits using the same anchor item",
+  "outfits.goToWardrobe": "Go to wardrobe",
 
   // wardrobe
   "wardrobe.title": "Wardrobe",
   "wardrobe.empty": "Your wardrobe is empty.",
   "wardrobe.add": "Add items",
   "wardrobe.scoring": "Scoring…",
+  "wardrobe.score": "Wardrobe score",
+  "wardrobe.outfitScore": "Outfit score",
 
   // results
   "results.yourBestColours": "Your best colours",
   "results.whatDoesItMean": "What does it mean?",
+  "results.kibbeFamily": "Kibbe family",
+  "results.colourSeason": "Colour season",
 };
 
 const pt: Dict = {
@@ -104,19 +133,24 @@ const pt: Dict = {
   "common.retry": "Tentar de novo",
   "common.loading": "Carregando…",
   "common.analysing": "Analisando…",
+  "common.remove": "Remover",
+  "common.done": "Pronto",
 
   "splash.getStarted": "Começar",
   "splash.haveAccount": "Já tenho uma conta",
 
+  "outfits.title": "Meus looks",
   "outfits.generated": "Gerados",
   "outfits.saved": "Salvos",
   "outfits.shoppingList": "Lista de compras",
   "outfits.stylingThisItem": "Estilizando esta peça",
   "outfits.changeAnchor": "Trocar peça",
   "outfits.generate": "Gerar looks",
+  "outfits.generateShort": "Gerar",
   "outfits.showSomethingElse": "Mostrar outra opção",
   "outfits.saveOutfit": "Salvar look",
   "outfits.savedConfirm": "Look salvo",
+  "outfits.addedConfirm": "Adicionado à lista de compras",
   "outfits.anchorItem": "Peça principal",
   "outfits.suggested": "Peças sugeridas",
   "outfits.addToShoppingList": "Adicionar à lista de compras",
@@ -125,15 +159,39 @@ const pt: Dict = {
   "outfits.direction.Everyday": "Dia a dia",
   "outfits.direction.Polished": "Sofisticado",
   "outfits.direction.Weekend": "Fim de semana",
-  "outfits.direction.GoingOut": "Balada",
+  "outfits.direction.GoingOut": "Sair à noite",
+  "outfits.empty.title": "Sem guarda-roupa,\nsem looks.",
+  "outfits.empty.body": "Adicione peças primeiro. Vamos mostrar diferentes formas de estilizar uma peça.",
+  "outfits.empty.cta": "Adicionar peças ao guarda-roupa",
+  "outfits.saved.empty.title": "Nenhum look salvo ainda.",
+  "outfits.saved.empty.body": "Salve um look quando algum tiver a sua cara.",
+  "outfits.shopping.empty.title": "Lista de compras vazia.",
+  "outfits.shopping.empty.body": "Adicione peças das sugestões quando algo valer a pena procurar.",
+  "outfits.shopping.from": "De:",
+  "outfits.shopping.lookWith": "look com",
+  "outfits.shopping.removeAria": "Remover da lista de compras",
+  "outfits.saved.removeAria": "Remover look salvo",
+  "outfits.loading.title": "Montando duas formas de estilizar…",
+  "outfits.loading.body": "Mesma peça, dois looks diferentes.",
+  "outfits.picker.eyebrow": "Escolha uma direção",
+  "outfits.picker.title": "Qual é o clima?",
+  "outfits.intro.titleA": "Duas formas de estilizar",
+  "outfits.intro.titleYour": "sua",
+  "outfits.intro.titleThis": "esta peça",
+  "outfits.intro.body": "Escolha um clima e vamos montar dois looks diferentes usando a mesma peça principal",
+  "outfits.goToWardrobe": "Ir para o guarda-roupa",
 
   "wardrobe.title": "Guarda-roupa",
   "wardrobe.empty": "Seu guarda-roupa está vazio.",
   "wardrobe.add": "Adicionar peças",
   "wardrobe.scoring": "Avaliando…",
+  "wardrobe.score": "Pontuação no guarda-roupa",
+  "wardrobe.outfitScore": "Pontuação do look",
 
   "results.yourBestColours": "Suas melhores cores",
   "results.whatDoesItMean": "O que isso significa?",
+  "results.kibbeFamily": "Família Kibbe",
+  "results.colourSeason": "Estação cromática",
 };
 
 const DICTS: Record<Lang, Dict> = { en, "pt-BR": pt };
@@ -202,6 +260,12 @@ export function useT() {
   return useI18n().t;
 }
 
+/** Localized label for an OutfitDirection enum value. */
+export function directionLabel(direction: string, t: Ctx["t"]): string {
+  const key = `outfits.direction.${direction.replace(/\s+/g, "")}`;
+  return t(key, direction);
+}
+
 /**
  * Returns an instruction string to append to AI system prompts so that any
  * free-text explanations come back in the user's selected language.
@@ -209,7 +273,7 @@ export function useT() {
  */
 export function aiLanguageInstruction(lang: Lang): string {
   if (lang === "pt-BR") {
-    return `\n\nIMPORTANT — LANGUAGE: Write every free-text field (explanations, reasoning, notes, descriptions, outfit descriptions, shopping list labels, suggestions) in natural Brazilian Portuguese (pt-BR). Tone: modern, direct, fashion-aware, friendly, not corporate. Use Brazilian fashion vocabulary. DO NOT translate Kibbe type names (Dramatic, Soft Dramatic, Natural, Flamboyant Natural, Soft Natural, Classic, Dramatic Classic, Soft Classic, Gamine, Flamboyant Gamine, Soft Gamine, Romantic, Theatrical Romantic) or colour season subtype names (Light Spring, True Spring, Bright Spring, Light Summer, Cool Summer, Soft Summer, Soft Autumn, True Autumn, Deep Autumn, Deep Winter, Cool Winter, Bright Winter). Keep all JSON keys, enum values, and structural fields in English exactly as specified in the schema.`;
+    return `\n\nIMPORTANT — LANGUAGE: Write every free-text field (explanations, reasoning, notes, descriptions, outfit descriptions, item names, shopping list labels, suggestions, garment descriptions, colour descriptions when not a protected season name) in natural Brazilian Portuguese (pt-BR). Tone: modern, direct, fashion-aware, friendly, not corporate. Use Brazilian fashion vocabulary (e.g. "calça" not "trousers", "blusa" not "blouse" when natural, "tênis" not "trainers", "bolsa" not "bag" when natural). DO NOT translate Kibbe type names (Dramatic, Soft Dramatic, Natural, Flamboyant Natural, Soft Natural, Classic, Dramatic Classic, Soft Classic, Gamine, Flamboyant Gamine, Soft Gamine, Romantic, Theatrical Romantic) or colour season subtype names (Light Spring, True Spring, Bright Spring, Light Summer, Cool Summer, Soft Summer, Soft Autumn, True Autumn, Deep Autumn, Deep Winter, Cool Winter, Bright Winter) — keep those exactly in English even mid-sentence. Keep all JSON keys, enum values, and structural fields in English exactly as specified in the schema.`;
   }
   return "";
 }

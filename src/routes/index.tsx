@@ -1,7 +1,7 @@
 import { createFileRoute, useHydrated } from "@tanstack/react-router";
 import { Component, useEffect, useMemo, useRef, useState, type ErrorInfo, type ReactNode } from "react";
 import { toast } from "sonner";
-import { useI18n, useT, aiLanguageInstruction, type Lang } from "@/lib/i18n";
+import { useI18n, useT, aiLanguageInstruction, directionLabel, type Lang } from "@/lib/i18n";
 
 export const Route = createFileRoute("/")({
   component: App,
@@ -7723,6 +7723,8 @@ function ScreenOutfits({
   onAddItems: () => void;
   generatedDirections: OutfitDirection[];
 }) {
+  const { t: tr } = useI18n();
+  const dirLabel = (d: OutfitDirection) => directionLabel(d, tr);
   const [tab, setTab] = useState<"generated" | "saved" | "shopping">("generated");
   const [toast, setToast] = useState<string | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -7730,6 +7732,7 @@ function ScreenOutfits({
   const [anchorPickerOpen, setAnchorPickerOpen] = useState(false);
   const navReserve = "calc(72px + 24px + env(safe-area-inset-bottom))";
   const navTop = "calc(72px + env(safe-area-inset-bottom))";
+
 
   useEffect(() => {
     if (!toast) return;
@@ -7751,17 +7754,17 @@ function ScreenOutfits({
   const handleAddSuggestion = (outfitId: string, suggestionId: string) => {
     if (addedSuggestionIds.has(suggestionId)) return;
     if (shoppingList.length >= 10) {
-      setToast("Your shopping list is full for this beta.");
+      setToast(tr("outfits.shoppingFull"));
       return;
     }
     onAddToShoppingList(outfitId, suggestionId);
-    setToast("Added to shopping list");
+    setToast(tr("outfits.addedConfirm"));
   };
 
   const handleSaveOutfit = (outfitId: string) => {
     if (savedOutfitIds.has(outfitId)) return;
     onSaveOutfit(outfitId);
-    setToast("Outfit saved");
+    setToast(tr("outfits.savedConfirm"));
   };
 
   // Open the "show me something else" picker — default-select the first unused direction.
@@ -7776,14 +7779,14 @@ function ScreenOutfits({
   if (wardrobe.length === 0) {
     return (
       <div className="screen has-nav" style={{ background: "#F0F0EB" }}>
-        <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, letterSpacing: "0.1em", textTransform: "uppercase", color: "#0D0D0D" }}>My outfits</div>
+        <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, letterSpacing: "0.1em", textTransform: "uppercase", color: "#0D0D0D" }}>{tr("outfits.title")}</div>
         <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", padding: "0 20px" }}>
           <div style={{ width: 56, height: 56, background: "#0D0D0D", display: "inline-flex", alignItems: "center", justifyContent: "center", marginBottom: 24 }}>
             <div style={{ width: 22, height: 22, border: "2px solid #C8E600" }} />
           </div>
-          <h1 style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 28, lineHeight: 1.15, letterSpacing: "-0.02em", margin: "0 0 12px", color: "#0D0D0D" }}>No wardrobe,<br />no outfits.</h1>
+          <h1 style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 28, lineHeight: 1.15, letterSpacing: "-0.02em", margin: "0 0 12px", color: "#0D0D0D", whiteSpace: "pre-line" }}>{tr("outfits.empty.title")}</h1>
           <p style={{ fontFamily: '"Space Mono", monospace', fontSize: 13, lineHeight: 1.55, color: "#0D0D0D", maxWidth: 280, margin: "0 0 28px" }}>
-            Add items first. We'll show you different ways to style one piece.
+            {tr("outfits.empty.body")}
           </p>
           <button
             onClick={onAddItems}
@@ -7794,7 +7797,7 @@ function ScreenOutfits({
               padding: "16px 22px", cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 10,
             }}
           >
-            Add items to wardrobe <span>→</span>
+            {tr("outfits.empty.cta")} <span>→</span>
           </button>
         </div>
       </div>
@@ -7806,9 +7809,9 @@ function ScreenOutfits({
       {(["generated", "saved", "shopping"] as const).map((t) => {
         const active = tab === t;
         const label =
-          t === "generated" ? "Generated" :
-          t === "saved" ? `Saved${savedOutfits.length ? ` (${savedOutfits.length})` : ""}` :
-          `Shopping list${shoppingList.length ? ` (${shoppingList.length})` : ""}`;
+          t === "generated" ? tr("outfits.generated") :
+          t === "saved" ? `${tr("outfits.saved")}${savedOutfits.length ? ` (${savedOutfits.length})` : ""}` :
+          `${tr("outfits.shoppingList")}${shoppingList.length ? ` (${shoppingList.length})` : ""}`;
         return (
           <button
             key={t}
@@ -7842,7 +7845,7 @@ function ScreenOutfits({
         )}
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, letterSpacing: "0.14em", textTransform: "uppercase", color: "#666" }}>Styling this item</div>
+        <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, letterSpacing: "0.14em", textTransform: "uppercase", color: "#666" }}>{tr("outfits.stylingThisItem")}</div>
         <div style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 13, color: "#0D0D0D", lineHeight: 1.25, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
           {anchor.colour} {anchor.garmentType || anchor.category}
         </div>
@@ -7857,7 +7860,7 @@ function ScreenOutfits({
           letterSpacing: "0.1em", textTransform: "uppercase", padding: "8px 10px", cursor: "pointer",
         }}
       >
-        Change item
+        {tr("outfits.changeAnchor")}
       </button>
     </div>
   ) : null;
@@ -7866,13 +7869,13 @@ function ScreenOutfits({
   if (tab === "saved") {
     return (
       <div className="screen has-nav" style={{ background: "#F0F0EB" }}>
-        <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, letterSpacing: "0.1em", textTransform: "uppercase", color: "#0D0D0D" }}>My outfits</div>
+        <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, letterSpacing: "0.1em", textTransform: "uppercase", color: "#0D0D0D" }}>{tr("outfits.title")}</div>
         {SubTabs}
         {savedOutfits.length === 0 ? (
           <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", padding: "40px 20px" }}>
-            <h2 style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 22, margin: "0 0 10px", color: "#0D0D0D" }}>No saved outfits yet.</h2>
+            <h2 style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 22, margin: "0 0 10px", color: "#0D0D0D" }}>{tr("outfits.saved.empty.title")}</h2>
             <p style={{ fontFamily: '"Space Mono", monospace', fontSize: 12, lineHeight: 1.55, color: "#444", maxWidth: 280 }}>
-              Save a look when one feels like you.
+              {tr("outfits.saved.empty.body")}
             </p>
           </div>
         ) : (
@@ -7888,7 +7891,7 @@ function ScreenOutfits({
                 <button
                   type="button"
                   onClick={() => onRemoveSavedOutfit(o.id)}
-                  aria-label="Remove saved outfit"
+                  aria-label={tr("outfits.saved.removeAria")}
                   style={{
                     position: "absolute", top: 8, right: 8,
                     width: 30, height: 30, borderRadius: "50%",
@@ -7916,13 +7919,13 @@ function ScreenOutfits({
   if (tab === "shopping") {
     return (
       <div className="screen has-nav" style={{ background: "#F0F0EB" }}>
-        <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, letterSpacing: "0.1em", textTransform: "uppercase", color: "#0D0D0D" }}>My outfits</div>
+        <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, letterSpacing: "0.1em", textTransform: "uppercase", color: "#0D0D0D" }}>{tr("outfits.title")}</div>
         {SubTabs}
         {shoppingList.length === 0 ? (
           <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", padding: "40px 20px" }}>
-            <h2 style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 22, margin: "0 0 10px", color: "#0D0D0D" }}>No shopping list yet.</h2>
+            <h2 style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 22, margin: "0 0 10px", color: "#0D0D0D" }}>{tr("outfits.shopping.empty.title")}</h2>
             <p style={{ fontFamily: '"Space Mono", monospace', fontSize: 12, lineHeight: 1.55, color: "#444", maxWidth: 280 }}>
-              Add pieces from your outfit suggestions when something feels worth looking for.
+              {tr("outfits.shopping.empty.body")}
             </p>
           </div>
         ) : (
@@ -7942,13 +7945,13 @@ function ScreenOutfits({
                     {it.category}{it.colour ? ` · ${it.colour}` : ""}
                   </div>
                   <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "#666", marginTop: 4 }}>
-                    From: {it.direction} look with {it.anchorName}
+                    {tr("outfits.shopping.from")} {dirLabel(it.direction as OutfitDirection)} {tr("outfits.shopping.lookWith")} {it.anchorName}
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => onRemoveFromShoppingList(it.id)}
-                  aria-label="Remove from shopping list"
+                  aria-label={tr("outfits.shopping.removeAria")}
                   style={{
                     background: "transparent", border: "1px solid #D8D8D2",
                     width: 32, height: 32, alignSelf: "center",
@@ -7970,14 +7973,14 @@ function ScreenOutfits({
   if (status === "loading") {
     return (
       <div className="screen has-nav" style={{ background: "#F0F0EB", pointerEvents: "none" }}>
-        <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, letterSpacing: "0.1em", textTransform: "uppercase", color: "#0D0D0D" }}>My outfits</div>
+        <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, letterSpacing: "0.1em", textTransform: "uppercase", color: "#0D0D0D" }}>{tr("outfits.title")}</div>
         {SubTabs}
         {AnchorBar}
         <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", padding: "0 20px" }}>
           <div style={{ width: 36, height: 36, border: "3px solid #0D0D0D", borderTopColor: "transparent", borderRadius: "50%", animation: "outfit-spin 0.9s linear infinite", marginBottom: 24 }} />
-          <h2 style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 24, margin: "0 0 12px", color: "#0D0D0D" }}>Building two ways to style it…</h2>
+          <h2 style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 24, margin: "0 0 12px", color: "#0D0D0D" }}>{tr("outfits.loading.title")}</h2>
           <p style={{ fontFamily: '"Space Mono", monospace', fontSize: 13, lineHeight: 1.55, color: "#0D0D0D", maxWidth: 280 }}>
-            Same piece, two different outfits.
+            {tr("outfits.loading.body")}
           </p>
         </div>
         <style>{`@keyframes outfit-spin{to{transform:rotate(360deg)}}`}</style>
@@ -7989,7 +7992,7 @@ function ScreenOutfits({
   if (status === "ready" && outfits && outfits.length > 0) {
     return (
       <div className="screen has-nav" style={{ background: "#F0F0EB" }}>
-        <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, letterSpacing: "0.1em", textTransform: "uppercase", color: "#0D0D0D" }}>My outfits</div>
+        <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, letterSpacing: "0.1em", textTransform: "uppercase", color: "#0D0D0D" }}>{tr("outfits.title")}</div>
         {SubTabs}
         {AnchorBar}
         <OutfitsSwipe
@@ -8019,8 +8022,8 @@ function ScreenOutfits({
                 boxShadow: "0 -10px 30px rgba(0,0,0,0.18)",
               }}
             >
-              <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: "#666", marginBottom: 4 }}>Choose a direction</div>
-              <h2 style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 18, color: "#0D0D0D", margin: "0 0 10px" }}>What's the mood?</h2>
+              <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: "#666", marginBottom: 4 }}>{tr("outfits.picker.eyebrow")}</div>
+              <h2 style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 18, color: "#0D0D0D", margin: "0 0 10px" }}>{tr("outfits.picker.title")}</h2>
               <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 12 }}>
                 {DIRECTIONS.map((d) => {
                   const used = generatedDirections.includes(d);
@@ -8041,7 +8044,7 @@ function ScreenOutfits({
                         letterSpacing: "0.04em", display: "flex", alignItems: "center", justifyContent: "space-between",
                       }}
                     >
-                      <span>{used ? `✓ ${d}` : d}</span>
+                      <span>{used ? `✓ ${dirLabel(d)}` : dirLabel(d)}</span>
                       {active && <i className="ti ti-check" style={{ fontSize: 15, color: "#C8E600" }} />}
                     </button>
                   );
@@ -8055,7 +8058,7 @@ function ScreenOutfits({
                     fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 12,
                     letterSpacing: "0.1em", textTransform: "uppercase", padding: "14px 16px", cursor: "pointer",
                   }}
-                >Cancel</button>
+                >{tr("common.cancel")}</button>
                 <button
                   onClick={() => { if (!generatedDirections.includes(pickerChoice)) { setPickerOpen(false); onRegenerate(pickerChoice); } }}
                   disabled={generatedDirections.includes(pickerChoice)}
@@ -8068,7 +8071,7 @@ function ScreenOutfits({
                     cursor: generatedDirections.includes(pickerChoice) ? "not-allowed" : "pointer",
                     display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8,
                   }}
-                >Generate →</button>
+                >{tr("outfits.generateShort")} →</button>
               </div>
             </div>
           </div>
@@ -8084,7 +8087,7 @@ function ScreenOutfits({
   // STATE 2 — items exist, not generated yet
   return (
     <div className="screen has-nav" style={{ background: "#F0F0EB", overflow: "hidden", paddingBottom: navReserve }}>
-      <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, letterSpacing: "0.1em", textTransform: "uppercase", color: "#0D0D0D" }}>My outfits</div>
+      <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, letterSpacing: "0.1em", textTransform: "uppercase", color: "#0D0D0D" }}>{tr("outfits.title")}</div>
       {SubTabs}
       {AnchorBar}
       <div style={{ flex: 1 }} />
@@ -8099,12 +8102,12 @@ function ScreenOutfits({
             padding: "14px 20px 16px", pointerEvents: "auto",
           }}
         >
-          <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: "#666", marginBottom: 4 }}>Choose a direction</div>
+          <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: "#666", marginBottom: 4 }}>{tr("outfits.picker.eyebrow")}</div>
           <h1 style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 18, lineHeight: 1.2, color: "#0D0D0D", margin: "0 0 8px" }}>
-            Two ways to style{anchor ? ` your ${anchor.colour} ${anchor.garmentType || anchor.category}` : " this piece"}.
+            {tr("outfits.intro.titleA")}{anchor ? ` ${tr("outfits.intro.titleYour")} ${anchor.colour} ${anchor.garmentType || anchor.category}` : ` ${tr("outfits.intro.titleThis")}`}.
           </h1>
           <p style={{ fontFamily: '"Space Mono", monospace', fontSize: 11, lineHeight: 1.45, color: "#555", margin: "0 0 12px" }}>
-            Pick a mood and we'll build two different outfits using the same anchor item{colour ? ` (${colour.season})` : ""}{kibbe ? ` · ${kibbe.type}` : ""}.
+            {tr("outfits.intro.body")}{colour ? ` (${colour.season})` : ""}{kibbe ? ` · ${kibbe.type}` : ""}.
           </p>
 
           <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 12 }}>
@@ -8128,7 +8131,7 @@ function ScreenOutfits({
                     minHeight: 44,
                   }}
                 >
-                  <span>{used ? `✓ ${d}` : d}</span>
+                  <span>{used ? `✓ ${dirLabel(d)}` : dirLabel(d)}</span>
                   {active && <i className="ti ti-check" style={{ fontSize: 15, color: "#C8E600" }} />}
                 </button>
               );
@@ -8137,7 +8140,7 @@ function ScreenOutfits({
 
           {allDirectionsUsed && (
             <div style={{ marginBottom: 12, padding: "12px 14px", border: "1px solid #D8D8D2", background: "#FFFFFF", textAlign: "center", fontFamily: "var(--font-mono)", fontSize: 11, letterSpacing: "0.06em", color: "#0D0D0D" }}>
-              You've explored all four styling directions.
+              {tr("outfits.allDirectionsUsed")}
             </div>
           )}
 
@@ -8155,7 +8158,7 @@ function ScreenOutfits({
                     padding: "12px 16px", cursor: "pointer",
                   }}
                 >
-                  Go to wardrobe →
+                  {tr("outfits.goToWardrobe")} →
                 </button>
               )}
             </div>
@@ -8176,7 +8179,7 @@ function ScreenOutfits({
                 display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8,
               }}
             >
-              Generate outfits <span>→</span>
+              {tr("outfits.generate")} <span>→</span>
             </button>
           )}
         </div>
