@@ -68,22 +68,33 @@ export function SaveProgressSheet({
     setStatus("submitting");
     try {
       if (mode === "signup") {
-        const { error: err } = await supabase.auth.signUp({
+        const { error: signUpErr } = await supabase.auth.signUp({
           email: trimmedEmail,
           password,
           options: {
             emailRedirectTo: typeof window !== "undefined" ? window.location.origin : undefined,
           },
         });
-        if (err) {
-          const msg = err.message.toLowerCase();
+        if (signUpErr) {
+          const msg = signUpErr.message.toLowerCase();
           if (msg.includes("registered") || msg.includes("already")) {
             setError(t("save.err.alreadyRegistered"));
           } else {
-            setError(err.message || t("save.err.generic"));
+            setError(signUpErr.message || t("save.err.generic"));
           }
           setStatus("idle");
           return;
+        }
+        // Auto sign-in immediately so SIGNED_IN fires and guest data is claimed,
+        // regardless of whether email confirmation is enabled in Supabase.
+        const { error: signInErr } = await supabase.auth.signInWithPassword({
+          email: trimmedEmail,
+          password,
+        });
+        if (signInErr) {
+          // Signup succeeded but auto sign-in failed (e.g. email confirm required).
+          // Still show success — user will need to confirm email then log in manually.
+          console.warn("[auth] auto sign-in after signup failed:", signInErr.message);
         }
       } else {
         const { error: err } = await supabase.auth.signInWithPassword({
