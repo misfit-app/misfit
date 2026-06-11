@@ -158,7 +158,7 @@ export function SaveProgressSheet({
           </div>
         ) : status === "success" ? (
           <div style={{ marginTop: 12, fontSize: 14, color: "#C8E600", fontWeight: 600 }}>
-            {isSignup ? t("save.created") : ""}
+            {isSignup ? t("save.created") : t("save.loginSuccess")}
           </div>
         ) : (
           <form onSubmit={handleSubmit} style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 10 }}>
