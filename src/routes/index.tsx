@@ -1007,6 +1007,11 @@ function App() {
     } else if (colour || kibbe) {
       hasAnalysis = true;
     }
+    if (hasAnalysis) {
+      setHasCompletedOnboarding(true);
+      setShowOnboardingPopup(false);
+      setAnalysisCompleted(true);
+    }
     if (snap.wardrobe.length) {
       if (wardrobe.length === 0) setWardrobe(snap.wardrobe as unknown as WardrobeItem[]);
       hasWardrobe = true;
@@ -1020,7 +1025,11 @@ function App() {
     if (snap.shopping.length && shoppingList.length === 0) {
       setShoppingList(snap.shopping as unknown as ShoppingItem[]);
     }
-    if (snap.profile?.has_completed_onboarding) setHasCompletedOnboarding(true);
+    if (snap.profile?.has_completed_onboarding) {
+      setHasCompletedOnboarding(true);
+      setShowOnboardingPopup(false);
+      setAnalysisCompleted(true);
+    }
 
     // Auto-navigate after sign-in (or on first mount if still on splash with data).
     if ((opts.forceNavigate || screen === "01") && (hasWardrobe || hasAnalysis)) {
