@@ -194,8 +194,8 @@ export function deletePersistedShoppingItem(clientId: string) {
 // ---------- Feedback ----------
 export function savePersistedFeedback(kind: string, payload: unknown) {
   void safe(async () => {
-    const { session_id } = ctx();
-    await supabase.from("feedback").insert({ session_id, kind, payload } as any);
+    const { session_id, user_id } = await getScope();
+    await supabase.from("feedback").insert({ session_id, user_id, kind, payload } as any);
   });
 }
 
