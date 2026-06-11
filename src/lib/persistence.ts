@@ -20,8 +20,20 @@ if (typeof window !== "undefined") {
   }
 }
 
-function ctx() {
-  return { session_id: getSessionId() };
+async function getScope(): Promise<{ session_id: string; user_id: string | null }> {
+  const session_id = getSessionId();
+  try {
+    const { data } = await supabase.auth.getUser();
+    return { session_id, user_id: data?.user?.id ?? null };
+  } catch {
+    return { session_id, user_id: null };
+  }
+}
+
+function scopeQuery(q: any, scope: { session_id: string; user_id: string | null }) {
+  return scope.user_id
+    ? q.eq("user_id", scope.user_id)
+    : q.is("user_id", null).eq("session_id", scope.session_id);
 }
 
 async function safe<T>(fn: () => Promise<T>): Promise<T | null> {
