@@ -210,7 +210,7 @@ export type HydratedSnapshot = {
 
 export async function hydrateFromCloud(): Promise<HydratedSnapshot | null> {
   return safe(async () => {
-    const { session_id } = ctx();
+    const { session_id } = await getScope();
     const { data: userData } = await supabase.auth.getUser();
     const userId = userData?.user?.id ?? null;
 
