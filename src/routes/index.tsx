@@ -1024,7 +1024,7 @@ function App() {
 
     // Auto-navigate after sign-in (or on first mount if still on splash with data).
     if ((opts.forceNavigate || screen === "01") && (hasWardrobe || hasAnalysis)) {
-      goto(hasWardrobe ? "11" : "results");
+      goto(hasWardrobe ? "11" : "08");
     }
   };
 
@@ -1120,12 +1120,9 @@ function App() {
   }, [appLang, userGender, hasCompletedOnboarding]);
 
   // ── Auth listener: on sign-in, claim guest rows, re-hydrate, navigate ──
-  const signedInHandledRef = useRef(false);
   useEffect(() => {
     const { data: sub } = supabase.auth.onAuthStateChange((event) => {
       if (event !== "SIGNED_IN") return;
-      if (signedInHandledRef.current) return;
-      signedInHandledRef.current = true;
       // Defer awaits out of the callback to avoid Supabase auth deadlock.
       setTimeout(async () => {
         try {
