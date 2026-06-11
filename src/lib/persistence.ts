@@ -20,8 +20,20 @@ if (typeof window !== "undefined") {
   }
 }
 
-function ctx() {
-  return { session_id: getSessionId() };
+async function getScope(): Promise<{ session_id: string; user_id: string | null }> {
+  const session_id = getSessionId();
+  try {
+    const { data } = await supabase.auth.getUser();
+    return { session_id, user_id: data?.user?.id ?? null };
+  } catch {
+    return { session_id, user_id: null };
+  }
+}
+
+function scopeQuery(q: any, scope: { session_id: string; user_id: string | null }) {
+  return scope.user_id
+    ? q.eq("user_id", scope.user_id)
+    : q.is("user_id", null).eq("session_id", scope.session_id);
 }
 
 async function safe<T>(fn: () => Promise<T>): Promise<T | null> {
@@ -41,18 +53,15 @@ export function savePersistedProfile(patch: {
   data?: Record<string, unknown>;
 }) {
   void safe(async () => {
-    const { session_id } = ctx();
-    // Upsert by (session_id, user_id) — use simple find-or-insert.
-    const { data: existing } = await supabase
-      .from("profiles")
-      .select("id")
-      .eq("session_id", session_id)
-      .is("user_id", null)
-      .maybeSingle();
+    const scope = await getScope();
+    const { data: existing } = await scopeQuery(
+      supabase.from("profiles").select("id"),
+      scope
+    ).maybeSingle();
     if (existing?.id) {
       await supabase.from("profiles").update(patch as any).eq("id", existing.id);
     } else {
-      await supabase.from("profiles").insert({ session_id, ...patch } as any);
+      await supabase.from("profiles").insert({ session_id: scope.session_id, user_id: scope.user_id, ...patch } as any);
     }
   });
 }
@@ -64,17 +73,15 @@ export function savePersistedAnalysis(patch: {
   meaning?: unknown;
 }) {
   void safe(async () => {
-    const { session_id } = ctx();
-    const { data: existing } = await supabase
-      .from("analysis_features")
-      .select("id")
-      .eq("session_id", session_id)
-      .is("user_id", null)
-      .maybeSingle();
+    const scope = await getScope();
+    const { data: existing } = await scopeQuery(
+      supabase.from("analysis_features").select("id"),
+      scope
+    ).maybeSingle();
     if (existing?.id) {
       await supabase.from("analysis_features").update(patch as any).eq("id", existing.id);
     } else {
-      await supabase.from("analysis_features").insert({ session_id, ...patch } as any);
+      await supabase.from("analysis_features").insert({ session_id: scope.session_id, user_id: scope.user_id, ...patch } as any);
     }
   });
 }
@@ -82,32 +89,28 @@ export function savePersistedAnalysis(patch: {
 // ---------- Wardrobe ----------
 export function savePersistedWardrobeItem(item: { id: string; [k: string]: unknown }) {
   void safe(async () => {
-    const { session_id } = ctx();
-    const { data: existing } = await supabase
-      .from("wardrobe_items")
-      .select("id")
-      .eq("session_id", session_id)
-      .eq("client_id", item.id)
-      .is("user_id", null)
-      .maybeSingle();
+    const scope = await getScope();
+    const { data: existing } = await scopeQuery(
+      supabase.from("wardrobe_items").select("id").eq("client_id", item.id),
+      scope
+    ).maybeSingle();
     if (existing?.id) {
       await supabase.from("wardrobe_items").update({ item } as any).eq("id", existing.id);
     } else {
       await supabase
         .from("wardrobe_items")
-        .insert({ session_id, client_id: item.id, item } as any);
+        .insert({ session_id: scope.session_id, user_id: scope.user_id, client_id: item.id, item } as any);
     }
   });
 }
 
 export function deletePersistedWardrobeItem(clientId: string) {
   void safe(async () => {
-    const { session_id } = ctx();
-    await supabase
-      .from("wardrobe_items")
-      .delete()
-      .eq("session_id", session_id)
-      .eq("client_id", clientId);
+    const scope = await getScope();
+    await scopeQuery(
+      supabase.from("wardrobe_items").delete().eq("client_id", clientId),
+      scope
+    );
   });
 }
 
@@ -124,9 +127,10 @@ export function savePersistedOutfit(outfit: {
   [k: string]: unknown;
 }) {
   void safe(async () => {
-    const { session_id } = ctx();
+    const scope = await getScope();
     const row = {
-      session_id,
+      session_id: scope.session_id,
+      user_id: scope.user_id,
       client_id: outfit.id,
       anchor_item_id: outfit.anchorItemId ?? null,
       direction: outfit.direction ?? null,
@@ -137,13 +141,10 @@ export function savePersistedOutfit(outfit: {
       outfit_data: outfit,
       is_saved: outfit.isSaved ?? false,
     };
-    const { data: existing } = await supabase
-      .from("generated_outfits")
-      .select("id")
-      .eq("session_id", session_id)
-      .eq("client_id", outfit.id)
-      .is("user_id", null)
-      .maybeSingle();
+    const { data: existing } = await scopeQuery(
+      supabase.from("generated_outfits").select("id").eq("client_id", outfit.id),
+      scope
+    ).maybeSingle();
     if (existing?.id) {
       await supabase.from("generated_outfits").update(row as any).eq("id", existing.id);
     } else {
@@ -154,52 +155,47 @@ export function savePersistedOutfit(outfit: {
 
 export function setOutfitSavedFlag(clientId: string, isSaved: boolean) {
   void safe(async () => {
-    const { session_id } = ctx();
-    await supabase
-      .from("generated_outfits")
-      .update({ is_saved: isSaved })
-      .eq("session_id", session_id)
-      .eq("client_id", clientId);
+    const scope = await getScope();
+    await scopeQuery(
+      supabase.from("generated_outfits").update({ is_saved: isSaved }).eq("client_id", clientId),
+      scope
+    );
   });
 }
 
 // ---------- Shopping list ----------
 export function savePersistedShoppingItem(item: { id: string; [k: string]: unknown }) {
   void safe(async () => {
-    const { session_id } = ctx();
-    const { data: existing } = await supabase
-      .from("shopping_list_items")
-      .select("id")
-      .eq("session_id", session_id)
-      .eq("client_id", item.id)
-      .is("user_id", null)
-      .maybeSingle();
+    const scope = await getScope();
+    const { data: existing } = await scopeQuery(
+      supabase.from("shopping_list_items").select("id").eq("client_id", item.id),
+      scope
+    ).maybeSingle();
     if (existing?.id) {
       await supabase.from("shopping_list_items").update({ item } as any).eq("id", existing.id);
     } else {
       await supabase
         .from("shopping_list_items")
-        .insert({ session_id, client_id: item.id, item } as any);
+        .insert({ session_id: scope.session_id, user_id: scope.user_id, client_id: item.id, item } as any);
     }
   });
 }
 
 export function deletePersistedShoppingItem(clientId: string) {
   void safe(async () => {
-    const { session_id } = ctx();
-    await supabase
-      .from("shopping_list_items")
-      .delete()
-      .eq("session_id", session_id)
-      .eq("client_id", clientId);
+    const scope = await getScope();
+    await scopeQuery(
+      supabase.from("shopping_list_items").delete().eq("client_id", clientId),
+      scope
+    );
   });
 }
 
 // ---------- Feedback ----------
 export function savePersistedFeedback(kind: string, payload: unknown) {
   void safe(async () => {
-    const { session_id } = ctx();
-    await supabase.from("feedback").insert({ session_id, kind, payload } as any);
+    const { session_id, user_id } = await getScope();
+    await supabase.from("feedback").insert({ session_id, user_id, kind, payload } as any);
   });
 }
 
@@ -214,7 +210,7 @@ export type HydratedSnapshot = {
 
 export async function hydrateFromCloud(): Promise<HydratedSnapshot | null> {
   return safe(async () => {
-    const { session_id } = ctx();
+    const { session_id } = await getScope();
     const { data: userData } = await supabase.auth.getUser();
     const userId = userData?.user?.id ?? null;
 
