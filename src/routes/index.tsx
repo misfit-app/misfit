@@ -1121,6 +1121,7 @@ function App() {
   }, [shoppingList]);
 
   useEffect(() => {
+    if (!hydratedRef.current) return;
     savePersistedProfile({
       language: appLang,
       user_gender: userGender ?? null,
