@@ -1983,6 +1983,7 @@ Return ONLY valid JSON — no markdown, no explanation:
                     colour: s.colour,
                     searchQuery: s.searchQuery,
                     direction: o.direction,
+                    weather: o.weatherCategory,
                   },
                   userSeason,
                   userKibbeFamily,
