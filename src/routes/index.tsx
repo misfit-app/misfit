@@ -7646,7 +7646,7 @@ function DirectionChips({ value, onChange }: { value: OutfitDirection; onChange:
 }
 
 function OutfitCard({
-  outfit, wardrobe, addedSuggestionIds, onAddSuggestion, isSaved, onSaveOutfit,
+  outfit, wardrobe, addedSuggestionIds, onAddSuggestion, isSaved, onSaveOutfit, onViewInWardrobe,
 }: {
   outfit: Outfit;
   wardrobe: WardrobeItem[];
@@ -7654,7 +7654,9 @@ function OutfitCard({
   onAddSuggestion: (outfitId: string, suggestionId: string) => void;
   isSaved?: boolean;
   onSaveOutfit?: (outfitId: string) => void;
+  onViewInWardrobe?: (wardrobeItemId: string) => void;
 }) {
+  const { t: tr } = useI18n();
   const anchor = wardrobe.find((w) => w.id === outfit.anchorItemId);
   return (
     <div style={{ background: "#FFFFFF", display: "flex", flexDirection: "column", border: "1px solid #E8E8E2" }}>
@@ -7675,22 +7677,6 @@ function OutfitCard({
         </div>
       )}
 
-      {/* HERO outfit board image */}
-      <div style={{ position: "relative", width: "100%", aspectRatio: "1 / 1", background: "#F0F0EB", overflow: "hidden" }}>
-        {outfit.boardRendering ? (
-          <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10 }}>
-            <div style={{ width: 28, height: 28, border: "3px solid #0D0D0D", borderTopColor: "transparent", borderRadius: "50%", animation: "outfit-spin 0.9s linear infinite" }} />
-            <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, letterSpacing: "0.1em", textTransform: "uppercase", color: "#666" }}>Styling your look…</div>
-          </div>
-        ) : outfit.boardImageDataUrl ? (
-          <img src={outfit.boardImageDataUrl} alt={`${outfit.direction} outfit board`} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-        ) : (
-          <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <i className="ti ti-hanger" style={{ fontSize: 36, color: "#bbb" }} />
-          </div>
-        )}
-      </div>
-
       {/* Anchor strip */}
       <div style={{ padding: "8px 12px", borderBottom: "1px solid #E8E8E2", display: "flex", gap: 10, alignItems: "center" }}>
         <div style={{ width: 32, height: 32, background: "#F0F0EB", border: "1px solid #E8E8E2", overflow: "hidden", flexShrink: 0 }}>
@@ -7703,7 +7689,7 @@ function OutfitCard({
           )}
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, letterSpacing: "0.12em", textTransform: "uppercase", color: "#888" }}>Anchor</div>
+          <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, letterSpacing: "0.12em", textTransform: "uppercase", color: "#888" }}>{tr("outfits.anchor.label")}</div>
           <div style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 12, color: "#0D0D0D", lineHeight: 1.25, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             {outfit.anchorName}
           </div>
@@ -7713,54 +7699,138 @@ function OutfitCard({
         </div>
       </div>
 
-      {/* Suggested pieces — image + name + add */}
-      <div style={{ padding: 8 }}>
-        <div style={{ display: "grid", gridTemplateColumns: `repeat(${Math.max(outfit.suggestions.length, 3)}, 1fr)`, gap: 6 }}>
-          {outfit.suggestions.map((s) => {
-            const added = addedSuggestionIds.has(s.id);
-            return (
-              <div key={s.id} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                <div style={{ position: "relative", width: "100%", aspectRatio: "1 / 1", background: "#F0F0EB", border: "1px solid #E8E8E2", overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                  {s.rendering ? (
-                    <div style={{ width: 14, height: 14, border: "2px solid #0D0D0D", borderTopColor: "transparent", borderRadius: "50%", animation: "outfit-spin 0.9s linear infinite" }} />
-                  ) : s.imageDataUrl ? (
-                    <img src={s.imageDataUrl} alt={s.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                  ) : s.failed ? (
-                    <i className="ti ti-photo-off" style={{ fontSize: 14, color: "#999" }} />
+      {/* Suggested pieces — vertical list */}
+      <div style={{ padding: 10, display: "flex", flexDirection: "column", gap: 10 }}>
+        {outfit.suggestions.map((s) => {
+          const isWardrobe = s.source === "wardrobe";
+          const added = addedSuggestionIds.has(s.id);
+          return (
+            <div
+              key={s.id}
+              style={{
+                display: "flex", gap: 10, padding: 8, background: "#FFFFFF",
+                border: "1px solid #E8E8E2",
+                borderLeft: isWardrobe ? "3px solid #C8E600" : "1px solid #E8E8E2",
+              }}
+            >
+              {/* Image area */}
+              <div style={{
+                width: 80, height: 90, flexShrink: 0, background: "#F0F0EB",
+                border: "1px solid #E8E8E2", overflow: "hidden",
+                display: "flex", alignItems: "center", justifyContent: "center",
+                position: "relative",
+              }}>
+                {isWardrobe ? (
+                  s.imageUrl ? (
+                    <img src={s.imageUrl} alt={s.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                   ) : (
-                    <i className="ti ti-shirt" style={{ fontSize: 14, color: "#999" }} />
+                    <i className="ti ti-shirt" style={{ fontSize: 18, color: "#999" }} />
+                  )
+                ) : s.rendering ? (
+                  <div style={{
+                    position: "absolute", inset: 0,
+                    background: "linear-gradient(90deg, #F0F0EB 0%, #E0E0DB 50%, #F0F0EB 100%)",
+                    backgroundSize: "200% 100%",
+                    animation: "outfit-shimmer 1.4s ease-in-out infinite",
+                  }} />
+                ) : s.imageUrl ? (
+                  <img src={s.imageUrl} alt={s.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                ) : s.failed ? (
+                  <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "#888", textAlign: "center", padding: 4, letterSpacing: "0.04em" }}>
+                    {tr("outfits.image.failed")}
+                  </div>
+                ) : (
+                  <i className="ti ti-photo" style={{ fontSize: 18, color: "#999" }} />
+                )}
+              </div>
+
+              {/* Content */}
+              <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
+                {/* Source badge */}
+                <div>
+                  <span style={{
+                    display: "inline-block",
+                    fontFamily: "var(--font-mono)", fontSize: 9, letterSpacing: "0.1em",
+                    textTransform: "uppercase",
+                    padding: "2px 6px",
+                    background: isWardrobe ? "#C8E600" : "transparent",
+                    color: "#0D0D0D",
+                    border: isWardrobe ? "1px solid #C8E600" : "1px solid #D8D8D2",
+                  }}>
+                    {isWardrobe ? tr("outfits.source.wardrobe") : tr("outfits.source.suggestion")}
+                  </span>
+                </div>
+
+                {/* Name + colour dot */}
+                <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                  <span style={{
+                    width: 10, height: 10, borderRadius: "50%",
+                    background: s.colour || "#CCC",
+                    border: "1px solid rgba(0,0,0,0.15)", flexShrink: 0,
+                  }} />
+                  <div style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 12, color: "#0D0D0D", lineHeight: 1.25, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }}>
+                    {s.name}
+                  </div>
+                </div>
+
+                {/* matchReason */}
+                {s.matchReason && (
+                  <div style={{ fontFamily: '"Space Grotesk", sans-serif', fontSize: 11, color: "#666", lineHeight: 1.35 }}>
+                    {s.matchReason}
+                  </div>
+                )}
+
+                {/* Action button */}
+                <div style={{ marginTop: 2 }}>
+                  {isWardrobe ? (
+                    <button
+                      type="button"
+                      onClick={() => { if (s.wardrobeItemId && onViewInWardrobe) onViewInWardrobe(s.wardrobeItemId); }}
+                      style={{
+                        fontFamily: "var(--font-mono)", fontSize: 10, letterSpacing: "0.08em",
+                        textTransform: "uppercase", color: "#0D0D0D",
+                        background: "transparent", border: "1px solid #0D0D0D",
+                        padding: "5px 9px", cursor: "pointer",
+                      }}
+                    >
+                      {tr("outfits.viewInWardrobe")}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => { if (!added && !s.rendering) onAddSuggestion(outfit.id, s.id); }}
+                      disabled={added || s.rendering}
+                      style={{
+                        fontFamily: "var(--font-mono)", fontSize: 10, letterSpacing: "0.08em",
+                        textTransform: "uppercase",
+                        background: added ? "#0D0D0D" : "#C8E600",
+                        color: added ? "#C8E600" : "#0D0D0D",
+                        border: "1px solid #0D0D0D",
+                        padding: "5px 9px",
+                        cursor: added || s.rendering ? "default" : "pointer",
+                        opacity: s.rendering ? 0.5 : 1,
+                      }}
+                    >
+                      {added ? tr("outfits.addedToShoppingList.short") : tr("outfits.addToShoppingList.short")}
+                    </button>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => { if (!added && !s.rendering) onAddSuggestion(outfit.id, s.id); }}
-                    disabled={added || s.rendering}
-                    aria-label={added ? "Added to shopping list" : "Add to shopping list"}
-                    style={{
-                      position: "absolute", top: 4, right: 4,
-                      width: 24, height: 24, borderRadius: "50%",
-                      background: added ? "#0D0D0D" : "#FFFFFF",
-                      color: added ? "#C8E600" : "#0D0D0D",
-                      border: added ? "1px solid #0D0D0D" : "1px solid #D8D8D2",
-                      display: "flex", alignItems: "center", justifyContent: "center",
-                      cursor: added || s.rendering ? "default" : "pointer",
-                      boxShadow: "0 1px 4px rgba(0,0,0,0.12)",
-                      padding: 0,
-                    }}
-                  >
-                    <i className={added ? "ti ti-check" : "ti ti-plus"} style={{ fontSize: 13 }} />
-                  </button>
-                </div>
-                <div style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 600, fontSize: 10, lineHeight: 1.25, color: "#0D0D0D", overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }}>
-                  {s.name}
-                </div>
-                <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: added ? "#0D0D0D" : "#888", letterSpacing: "0.04em" }}>
-                  {added ? "Added" : "Add"}
                 </div>
               </div>
-            );
-          })}
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Score + Save */}
+      <div style={{ padding: "0 12px 8px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, letterSpacing: "0.1em", textTransform: "uppercase", color: "#666" }}>
+          score
+        </div>
+        <div style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 14, color: "#0D0D0D" }}>
+          {outfit.score}%
         </div>
       </div>
+
       {onSaveOutfit && (
         <div style={{ padding: "0 12px 12px" }}>
           <button
