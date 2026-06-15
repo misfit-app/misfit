@@ -17,7 +17,12 @@ import {
   savePersistedProfile,
   claimGuestDataNow,
 } from "@/lib/persistence";
-import { findBestInspirationMatch } from "@/lib/inspirationMatcher";
+import {
+  findBestInspirationMatch,
+  getEligibleInspirationItems,
+  getInspirationItemById,
+  getColourSwatch,
+} from "@/lib/inspirationMatcher";
 
 export const Route = createFileRoute("/")({
   component: App,
