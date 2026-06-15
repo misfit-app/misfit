@@ -8259,8 +8259,8 @@ function ScreenOutfits({
             {shoppingList.map((it) => (
               <div key={it.id} style={{ background: "#FFFFFF", border: "1px solid #E8E8E2", padding: 10, display: "flex", gap: 10, alignItems: "stretch" }}>
                 <div style={{ width: 72, height: 72, background: "#F0F0EB", border: "1px solid #E8E8E2", flexShrink: 0, overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                  {it.imageDataUrl ? (
-                    <img src={it.imageDataUrl} alt={it.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                  {it.imageDataUrl || it.imageUrl ? (
+                    <img src={it.imageDataUrl || it.imageUrl} alt={it.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                   ) : (
                     <i className="ti ti-shirt" style={{ fontSize: 22, color: "#999" }} />
                   )}
