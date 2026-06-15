@@ -143,6 +143,8 @@ type OutfitSuggestion = {
   matchReason: string;
   imageDataUrl?: string;
   imageUrl?: string;
+  pinterestUrl?: string;
+  inspirationName?: string;
   rendering?: boolean;
   failed?: boolean;
 };
@@ -167,6 +169,9 @@ type ShoppingItem = {
   category: string;
   colour: string;
   imageDataUrl?: string;
+  imageUrl?: string;
+  pinterestUrl?: string;
+  inspirationName?: string;
   direction: OutfitDirection;
   anchorName: string;
   anchorItemId: string;
