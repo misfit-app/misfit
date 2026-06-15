@@ -25,7 +25,8 @@ export const Route = createFileRoute("/api/search-product-image")({
 
         const apiKey = process.env.GOOGLE_API_KEY;
         const cx = process.env.GOOGLE_CSE_ID;
-        console.log("[image-search] apiKey present:", !!apiKey, "cx present:", !!cx);
+        console.log("GOOGLE_API_KEY present", !!process.env.GOOGLE_API_KEY);
+        console.log("GOOGLE_CSE_ID present", !!process.env.GOOGLE_CSE_ID);
 
         if (!apiKey || !cx) {
           console.error("[image-search] missing env vars — GOOGLE_API_KEY or GOOGLE_CSE_ID not set");
