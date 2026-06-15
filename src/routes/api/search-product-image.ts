@@ -59,6 +59,8 @@ export const Route = createFileRoute("/api/search-product-image")({
           if (data.error) console.error("[image-search] Google API error:", JSON.stringify(data.error));
 
           const items = data.items || [];
+          console.log("Google items returned", items.length);
+          console.log("First Google result", items[0]);
           const best = items.find((it) => {
             const w = it.image?.width || 0;
             const h = it.image?.height || 0;
