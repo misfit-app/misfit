@@ -7857,7 +7857,7 @@ function OutfitCard({
 
 function OutfitsSwipe({
   outfits, wardrobe, onShowMore, addedSuggestionIds, onAddSuggestion,
-  savedOutfitIds, onSaveOutfit, allDirectionsUsed,
+  savedOutfitIds, onSaveOutfit, allDirectionsUsed, onViewInWardrobe,
 }: {
   outfits: Outfit[];
   wardrobe: WardrobeItem[];
@@ -7867,6 +7867,7 @@ function OutfitsSwipe({
   savedOutfitIds: Set<string>;
   onSaveOutfit: (outfitId: string) => void;
   allDirectionsUsed: boolean;
+  onViewInWardrobe?: (wardrobeItemId: string) => void;
 }) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const [index, setIndex] = useState(0);
