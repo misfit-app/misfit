@@ -1,34 +1,37 @@
-import { json } from "@tanstack/react-start";
-import { createAPIFileRoute } from "@tanstack/react-start/api";
+import { createFileRoute } from "@tanstack/react-router";
 
-export const APIRoute = createAPIFileRoute("/api/test-image-search")({
-  GET: async () => {
-    const apiKey = process.env.GOOGLE_API_KEY;
-    const cx = process.env.GOOGLE_CSE_ID;
+export const Route = createFileRoute("/api/test-image-search")({
+  server: {
+    handlers: {
+      GET: async () => {
+        const apiKey = process.env.GOOGLE_API_KEY;
+        const cx = process.env.GOOGLE_CSE_ID;
 
-    if (!apiKey || !cx) {
-      return json({
-        status: "missing_env",
-        apiKeyPresent: !!apiKey,
-        cxPresent: !!cx,
-      });
-    }
+        if (!apiKey || !cx) {
+          return Response.json({
+            status: "missing_env",
+            apiKeyPresent: !!apiKey,
+            cxPresent: !!cx,
+          });
+        }
 
-    const url = new URL("https://www.googleapis.com/customsearch/v1");
-    url.searchParams.set("key", apiKey);
-    url.searchParams.set("cx", cx);
-    url.searchParams.set("q", "ivory silk blouse women");
-    url.searchParams.set("searchType", "image");
-    url.searchParams.set("num", "3");
+        const url = new URL("https://www.googleapis.com/customsearch/v1");
+        url.searchParams.set("key", apiKey);
+        url.searchParams.set("cx", cx);
+        url.searchParams.set("q", "ivory silk blouse women");
+        url.searchParams.set("searchType", "image");
+        url.searchParams.set("num", "3");
 
-    const res = await fetch(url.toString());
-    const data = await res.json();
+        const res = await fetch(url.toString());
+        const data = await res.json();
 
-    return json({
-      status: res.status,
-      itemCount: data.items?.length ?? 0,
-      firstImageUrl: data.items?.[0]?.link ?? null,
-      error: data.error ?? null,
-    });
+        return Response.json({
+          status: res.status,
+          itemCount: data.items?.length ?? 0,
+          firstImageUrl: data.items?.[0]?.link ?? null,
+          error: data.error ?? null,
+        });
+      },
+    },
   },
 });
