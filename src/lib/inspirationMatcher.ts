@@ -280,3 +280,140 @@ export function findBestInspirationMatch(
     source: "inspiration_database",
   };
 }
+
+// ---------------------------------------------------------------------------
+// Inspiration shortlisting — used by the AI outfit generator.
+// The AI MUST pick external suggestions from this shortlist (by id), so the
+// final item name, colour, image, and Pinterest URL are guaranteed to match.
+// ---------------------------------------------------------------------------
+
+export function getInspirationItemById(id: number | string | undefined | null): InspirationItem | null {
+  if (id === undefined || id === null) return null;
+  const n = typeof id === "string" ? parseInt(id, 10) : id;
+  if (!Number.isFinite(n)) return null;
+  return ITEMS.find((it) => it.id === n) || null;
+}
+
+export type EligibleQuery = {
+  neededCategory: InspirationCategory | string;
+  colourSeason?: string;
+  kibbeFamily?: string;
+  direction?: string;
+  weatherCategory?: "cold" | "mild" | "warm";
+  maxItems?: number;
+};
+
+export type ShortlistItem = {
+  id: number;
+  name: string;
+  category: string;
+  colour: string;
+  styleTags: string[];
+};
+
+// Direction → preferred style tag hints (loose). Used only for ranking, not gating.
+const DIRECTION_TAGS: Record<string, string[]> = {
+  Everyday: ["basic", "casual", "everyday", "relaxed", "elevated basics", "minimalist"],
+  Polished: ["tailored", "structured", "elegant", "refined", "quiet luxury", "classic"],
+  Weekend: ["relaxed", "casual", "denim", "knit", "boho", "comfort"],
+  "Going out": ["evening", "going out", "glamour", "satin", "silk", "statement"],
+};
+
+export function getEligibleInspirationItems(q: EligibleQuery): ShortlistItem[] {
+  const cat = normalizeCategory(q.neededCategory) || (q.neededCategory as InspirationCategory);
+  const max = Math.max(1, Math.min(20, q.maxItems ?? 12));
+  const season = (q.colourSeason || "").toLowerCase();
+  const kibbe = (q.kibbeFamily || "").toLowerCase();
+  const dirTags = DIRECTION_TAGS[q.direction || ""] || [];
+
+  const scored: Array<{ item: InspirationItem; score: number }> = [];
+  for (const item of ITEMS) {
+    if (item.category !== cat) continue;
+    if (EXCLUDED_IDS.has(item.id)) continue;
+    if (item.imageQuality === "bad") continue;
+    if (!weatherAllows(q.weatherCategory, item)) continue;
+
+    let score = 10;
+    if (season && item.seasonAffinity.some((s) => s.toLowerCase() === season)) score += 30;
+    if (kibbe && item.kibbeAffinity.some((k) => k.toLowerCase() === kibbe)) score += 20;
+    if (dirTags.length) {
+      const hay = [...item.styleTags, ...item.trendTags].map((t) => t.toLowerCase());
+      const hits = dirTags.filter((t) => hay.some((h) => h.includes(t))).length;
+      score += Math.min(hits, 3) * 5;
+    }
+    if (item.imageQuality === "clean") score += 5;
+    scored.push({ item, score });
+  }
+
+  scored.sort((a, b) => b.score - a.score);
+
+  // Fallback: if season/Kibbe filters left fewer than 6, widen by ignoring season match.
+  let chosen = scored.slice(0, max);
+  if (chosen.length < 6) {
+    chosen = scored.slice(0, Math.min(max, scored.length));
+  }
+
+  return chosen.map(({ item }) => ({
+    id: item.id,
+    name: item.name,
+    category: item.category,
+    colour: item.colour,
+    styleTags: item.styleTags.slice(0, 4),
+  }));
+}
+
+// ---------------------------------------------------------------------------
+// Colour swatch — maps a colour name to a stable hex value so the dot in the
+// UI matches the displayed item description. Uses colour families as fallback.
+// ---------------------------------------------------------------------------
+
+const COLOUR_SWATCH: Record<string, string> = {
+  white: "#F8F8F4",
+  ivory: "#F4EFE6", cream: "#F4EFE6", ecru: "#F4EFE6", "off-white": "#F4EFE6",
+  champagne: "#EADFC8", pearl: "#F1ECDF", oat: "#E8DFCB", bone: "#EDE6D6",
+  black: "#111111", jet: "#111111", onyx: "#111111",
+  charcoal: "#3A3A3A",
+  grey: "#6E6E6E", gray: "#6E6E6E", dove: "#B5B3AA", slate: "#5B6770", ash: "#8B8B83",
+  silver: "#C0C0C0",
+  beige: "#D6C7AD", sand: "#D9C9A8", stone: "#BFB6A2", khaki: "#A99770",
+  taupe: "#A89B8A", nude: "#D5B79A", biscuit: "#D7BE9A",
+  tan: "#B9824A", camel: "#B9824A", cognac: "#9A5A2B",
+  brown: "#5A3524", chocolate: "#4A2C1C", espresso: "#3B241A", cocoa: "#5A3524",
+  mocha: "#6E4A36", walnut: "#5A3A28", coffee: "#4B3326",
+  rust: "#A24A1E", terracotta: "#B0533A",
+  navy: "#1E2D44",
+  blue: "#496A8F", denim: "#496A8F", indigo: "#2A3A66",
+  cobalt: "#0047AB", sky: "#9DB7D4", powder: "#BCC9DE",
+  teal: "#1F6E6E", turquoise: "#3FB1AB", aqua: "#7AC8C5",
+  green: "#4E7A3A", olive: "#7A7D45", sage: "#A8B99B",
+  emerald: "#1F6E4A", forest: "#1F4D36", mint: "#B6DBC0", moss: "#5B6E40",
+  red: "#C1121F", crimson: "#A8132A", scarlet: "#B31B1B", cherry: "#A21D2E",
+  burgundy: "#6E1F2F", wine: "#6E1F2F", oxblood: "#5A1825", maroon: "#6E1F2F", bordeaux: "#6E1F2F",
+  pink: "#E8A7B8", rose: "#D88699", blush: "#E8A7B8",
+  fuchsia: "#C1387B", magenta: "#B82A6B", coral: "#E27660", salmon: "#E0866E",
+  purple: "#6B4A8E", lilac: "#B7A4D8", lavender: "#B7A4D8", violet: "#7A5AA3",
+  plum: "#5A2A4E", mauve: "#A38198",
+  yellow: "#E2C04A", mustard: "#C9A227", gold: "#C8A94E", ochre: "#C49444", butter: "#F2DF8B",
+  orange: "#D87328", apricot: "#E5A077", peach: "#F0B79A",
+};
+
+export function getColourSwatch(colour: string | undefined | null): string {
+  const v = (colour || "").toLowerCase().trim();
+  if (!v) return "#CCCCCC";
+  // Exact key match first.
+  if (COLOUR_SWATCH[v]) return COLOUR_SWATCH[v];
+  // Word match (e.g. "warm camel" → camel, "dark navy blue" → navy).
+  const words = v.split(/[^a-z0-9]+/).filter(Boolean);
+  for (const w of words) {
+    if (COLOUR_SWATCH[w]) return COLOUR_SWATCH[w];
+  }
+  // Family fallback.
+  const fam = colourFamily(v);
+  if (fam) {
+    const words2 = COLOUR_FAMILIES[fam];
+    for (const w of words2) if (COLOUR_SWATCH[w]) return COLOUR_SWATCH[w];
+  }
+  // Last resort: accept hex strings.
+  if (/^#?[0-9a-f]{6}$/i.test(v)) return v.startsWith("#") ? v : `#${v}`;
+  return "#CCCCCC";
+}
