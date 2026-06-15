@@ -701,6 +701,7 @@ const pt: Dict = {
   "outfits.addedToShoppingList.short": "✓ adicionado",
   "outfits.image.loading": "buscando imagem…",
   "outfits.image.failed": "imagem não encontrada",
+  "outfits.image.none": "sem imagem de inspiração ainda",
   "outfits.picker.eyebrow": "Escolha uma direção",
   "outfits.picker.title": "Qual é o clima?",
   "outfits.intro.titleA": "Duas formas de estilizar",
