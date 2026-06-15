@@ -8027,7 +8027,7 @@ function ScreenOutfits({
   onGenerate, onRegenerate, onSelectAnchor,
   onSaveOutfit, onRemoveSavedOutfit,
   onAddToShoppingList, onRemoveFromShoppingList, onAddItems,
-  generatedDirections,
+  generatedDirections, onViewInWardrobe,
 }: {
   wardrobe: WardrobeItem[];
   colour: ColourResult | null;
@@ -8049,6 +8049,7 @@ function ScreenOutfits({
   onRemoveFromShoppingList: (id: string) => void;
   onAddItems: () => void;
   generatedDirections: OutfitDirection[];
+  onViewInWardrobe?: (wardrobeItemId: string) => void;
 }) {
   const { t: tr } = useI18n();
   const dirLabel = (d: OutfitDirection) => directionLabel(d, tr);
