@@ -8216,6 +8216,7 @@ function ScreenOutfits({
                   wardrobe={wardrobe}
                   addedSuggestionIds={addedSuggestionIds}
                   onAddSuggestion={handleAddSuggestion}
+                  onViewInWardrobe={onViewInWardrobe}
                 />
                 <button
                   type="button"
