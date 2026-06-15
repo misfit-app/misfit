@@ -137,12 +137,12 @@ type OutfitSuggestion = {
   name: string;
   category: string;
   colour: string;
-  prompt: string;
-  seasonReason?: string;
-  trendReason?: string;
-  profileReason?: string;
-  reason?: string;
+  source: "wardrobe" | "search";
+  wardrobeItemId?: string;
+  searchQuery?: string;
+  matchReason: string;
   imageDataUrl?: string;
+  imageUrl?: string;
   rendering?: boolean;
   failed?: boolean;
 };
@@ -158,10 +158,6 @@ type Outfit = {
   suggestions: OutfitSuggestion[];
   score: number;
   explanation?: string;
-  boardPrompt?: string;
-  boardImageDataUrl?: string;
-  boardRendering?: boolean;
-  boardFailed?: boolean;
 };
 
 type ShoppingItem = {
