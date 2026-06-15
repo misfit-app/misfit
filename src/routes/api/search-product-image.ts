@@ -25,7 +25,8 @@ export const Route = createFileRoute("/api/search-product-image")({
 
         const apiKey = process.env.GOOGLE_API_KEY;
         const cx = process.env.GOOGLE_CSE_ID;
-        console.log("[image-search] apiKey present:", !!apiKey, "cx present:", !!cx);
+        console.log("GOOGLE_API_KEY present", !!process.env.GOOGLE_API_KEY);
+        console.log("GOOGLE_CSE_ID present", !!process.env.GOOGLE_CSE_ID);
 
         if (!apiKey || !cx) {
           console.error("[image-search] missing env vars — GOOGLE_API_KEY or GOOGLE_CSE_ID not set");
@@ -58,6 +59,8 @@ export const Route = createFileRoute("/api/search-product-image")({
           if (data.error) console.error("[image-search] Google API error:", JSON.stringify(data.error));
 
           const items = data.items || [];
+          console.log("Google items returned", items.length);
+          console.log("First Google result", items[0]);
           const best = items.find((it) => {
             const w = it.image?.width || 0;
             const h = it.image?.height || 0;
