@@ -7709,10 +7709,15 @@ function OutfitCard({
           return (
             <div
               key={s.id}
+              role={isWardrobe ? "button" : undefined}
+              tabIndex={isWardrobe ? 0 : undefined}
+              onClick={isWardrobe ? () => { if (s.wardrobeItemId && onViewInWardrobe) onViewInWardrobe(s.wardrobeItemId); } : undefined}
+              onKeyDown={isWardrobe ? (e) => { if ((e.key === "Enter" || e.key === " ") && s.wardrobeItemId && onViewInWardrobe) { e.preventDefault(); onViewInWardrobe(s.wardrobeItemId); } } : undefined}
               style={{
                 display: "flex", gap: 10, padding: 8, background: "#FFFFFF",
                 border: "1px solid #E8E8E2",
                 borderLeft: isWardrobe ? "3px solid #C8E600" : "1px solid #E8E8E2",
+                cursor: isWardrobe ? "pointer" : "default",
               }}
             >
               {/* Image area */}
@@ -7770,37 +7775,40 @@ function OutfitCard({
                     background: s.colour || "#CCC",
                     border: "1px solid rgba(0,0,0,0.15)", flexShrink: 0,
                   }} />
-                  <div style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 12, color: "#0D0D0D", lineHeight: 1.25, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }}>
+                  <div style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 12, color: "#0D0D0D", lineHeight: 1.25, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                     {s.name}
                   </div>
                 </div>
 
-                {/* matchReason */}
+                {/* matchReason — single-line truncated */}
                 {s.matchReason && (
-                  <div style={{ fontFamily: '"Space Grotesk", sans-serif', fontSize: 11, color: "#666", lineHeight: 1.35 }}>
+                  <div
+                    title={s.matchReason}
+                    style={{
+                      fontFamily: '"Space Grotesk", sans-serif', fontSize: 11, color: "#666",
+                      lineHeight: 1.35, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+                    }}
+                  >
                     {s.matchReason}
                   </div>
                 )}
 
-                {/* Action button */}
+                {/* Action — subtle link for wardrobe, primary button for external */}
                 <div style={{ marginTop: 2 }}>
                   {isWardrobe ? (
-                    <button
-                      type="button"
-                      onClick={() => { if (s.wardrobeItemId && onViewInWardrobe) onViewInWardrobe(s.wardrobeItemId); }}
+                    <span
                       style={{
                         fontFamily: "var(--font-mono)", fontSize: 10, letterSpacing: "0.08em",
                         textTransform: "uppercase", color: "#0D0D0D",
-                        background: "transparent", border: "1px solid #0D0D0D",
-                        padding: "5px 9px", cursor: "pointer",
+                        textDecoration: "underline", textUnderlineOffset: 2,
                       }}
                     >
                       {tr("outfits.viewInWardrobe")}
-                    </button>
+                    </span>
                   ) : (
                     <button
                       type="button"
-                      onClick={() => { if (!added && !s.rendering) onAddSuggestion(outfit.id, s.id); }}
+                      onClick={(e) => { e.stopPropagation(); if (!added && !s.rendering) onAddSuggestion(outfit.id, s.id); }}
                       disabled={added || s.rendering}
                       style={{
                         fontFamily: "var(--font-mono)", fontSize: 10, letterSpacing: "0.08em",
