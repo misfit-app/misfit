@@ -1873,19 +1873,23 @@ RULES:
 3. Only suggest an external item (source: "search") if no wardrobe item fills the slot adequately.
 4. For every suggestion return matchReason: one sentence explaining specifically why this item raises the outfit score. Reference the user's colour season or Kibbe type explicitly. E.g. "the warm terracotta sits within your Deep Autumn palette and adds depth without contrast" or "the A-line cut balances your Romantic Kibbe curves against the structured anchor piece."
 5. For external suggestions return searchQuery: a precise 8–12 word image search query including exact colour, garment name, Kibbe silhouette cue, and season tone. E.g. "soft camel wide-leg trousers warm autumn tones editorial women" or "ivory silk blouse relaxed drape romantic kibbe styling."
-6. OUTFIT COMPLETENESS — cover top + bottom + shoe + optional accessory/outerwear based on anchor category:
-   - Anchor is TOP → suggest bottom, shoe, and accessory or outerwear
-   - Anchor is BOTTOM → suggest top, shoe, and accessory or outerwear
-   - Anchor is DRESS / ONE-PIECE → suggest outerwear, shoe, accessory
-   - Anchor is OUTERWEAR → top + bottom + shoe or accessory, OR dress + shoe + accessory
-   - Anchor is SHOES → suggest top, bottom, and accessory or outerwear
-   - Anchor is ACCESSORY → suggest top, bottom, shoe
-   Always return 3 suggested pieces (max 4).
-7. NEUTRAL SHOE & ACCESSORY RULE — shoes and bags stay within practical neutrals: black, ivory, cream, beige, taupe, camel, brown, chocolate, grey, metallic gold, metallic silver, burgundy. Only deviate for "Going out" if it strongly fits the palette.
-8. TREND CUES — favour 2025/2026 styling: relaxed tailoring, barrel-leg or wide-leg trousers, longline coats, suede bags, ballet/mesh flats, slim sneakers, scarf styling, corduroy, refined-sporty, utility details, soft boho, layered jewellery, structured bags, elevated basics.
-9. The two outfits must feel meaningfully different. Give each a short vibe label (2–4 words).
-10. Classify weatherCategory once: "cold", "mild", or "warm". Both outfits share it.
-11. Do not duplicate suggestions across the two outfits.
+6. OUTFIT COMPLETENESS — every outfit MUST feel complete. Cover one piece per slot based on anchor category:
+   - Anchor is TOP → bottom + shoe + (bag or accessory)
+   - Anchor is BOTTOM → top + shoe + (bag or accessory)
+   - Anchor is DRESS / ONE-PIECE → outerwear + shoe + (bag or accessory)
+   - Anchor is OUTERWEAR → (top + bottom + shoe) OR (dress + shoe + bag/accessory)
+   - Anchor is SHOES → top + bottom + (bag or accessory)
+   - Anchor is ACCESSORY → top + bottom + shoe
+   Return exactly 3 suggested pieces (never more than 4). NEVER return two pieces of the same category. Specifically, do NOT return two tops unless the second piece is clearly outerwear/layering (blazer, cardigan, coat, jacket). Do not return two bottoms, two shoes, or two bags.
+7. WEATHER COHERENCE — match every suggestion to weatherCategory.
+   - cold → prefer outerwear, knitwear, boots, loafers, wool, leather, suede, structured bags. Avoid sandals, raffia, linen-only summer pieces.
+   - warm → prefer linen, sandals, raffia, lightweight cotton, sleeveless tops. Avoid heavy wool coats, winter boots, chunky knitwear.
+   - mild → use seasonal staples appropriate to spring/autumn layering.
+8. NEUTRAL SHOE & ACCESSORY RULE — shoes and bags stay within practical neutrals: black, ivory, cream, beige, taupe, camel, brown, chocolate, grey, metallic gold, metallic silver, burgundy. Only deviate for "Going out" if it strongly fits the palette.
+9. TREND CUES — favour 2025/2026 styling: relaxed tailoring, barrel-leg or wide-leg trousers, longline coats, suede bags, ballet/mesh flats, slim sneakers, scarf styling, corduroy, refined-sporty, utility details, soft boho, layered jewellery, structured bags, elevated basics.
+10. The two outfits must feel meaningfully different. Give each a short vibe label (2–4 words).
+11. Classify weatherCategory once: "cold", "mild", or "warm". Both outfits share it.
+12. Do not duplicate suggestions across the two outfits.
 
 Return ONLY valid JSON — no markdown, no explanation:
 {"outfits":[{"direction":"","vibe":"","weatherCategory":"cold|mild|warm","suggestedItems":[{"name":"","category":"","colour":"","source":"wardrobe|search","wardrobeItemId":"<wardrobe id — only if source is wardrobe>","searchQuery":"<only if source is search>","matchReason":""}],"outfitScore":0}]}`;
@@ -1979,6 +1983,7 @@ Return ONLY valid JSON — no markdown, no explanation:
                     colour: s.colour,
                     searchQuery: s.searchQuery,
                     direction: o.direction,
+                    weather: o.weatherCategory,
                   },
                   userSeason,
                   userKibbeFamily,
@@ -7704,10 +7709,15 @@ function OutfitCard({
           return (
             <div
               key={s.id}
+              role={isWardrobe ? "button" : undefined}
+              tabIndex={isWardrobe ? 0 : undefined}
+              onClick={isWardrobe ? () => { if (s.wardrobeItemId && onViewInWardrobe) onViewInWardrobe(s.wardrobeItemId); } : undefined}
+              onKeyDown={isWardrobe ? (e) => { if ((e.key === "Enter" || e.key === " ") && s.wardrobeItemId && onViewInWardrobe) { e.preventDefault(); onViewInWardrobe(s.wardrobeItemId); } } : undefined}
               style={{
                 display: "flex", gap: 10, padding: 8, background: "#FFFFFF",
                 border: "1px solid #E8E8E2",
                 borderLeft: isWardrobe ? "3px solid #C8E600" : "1px solid #E8E8E2",
+                cursor: isWardrobe ? "pointer" : "default",
               }}
             >
               {/* Image area */}
@@ -7765,37 +7775,40 @@ function OutfitCard({
                     background: s.colour || "#CCC",
                     border: "1px solid rgba(0,0,0,0.15)", flexShrink: 0,
                   }} />
-                  <div style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 12, color: "#0D0D0D", lineHeight: 1.25, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }}>
+                  <div style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 12, color: "#0D0D0D", lineHeight: 1.25, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                     {s.name}
                   </div>
                 </div>
 
-                {/* matchReason */}
+                {/* matchReason — single-line truncated */}
                 {s.matchReason && (
-                  <div style={{ fontFamily: '"Space Grotesk", sans-serif', fontSize: 11, color: "#666", lineHeight: 1.35 }}>
+                  <div
+                    title={s.matchReason}
+                    style={{
+                      fontFamily: '"Space Grotesk", sans-serif', fontSize: 11, color: "#666",
+                      lineHeight: 1.35, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+                    }}
+                  >
                     {s.matchReason}
                   </div>
                 )}
 
-                {/* Action button */}
+                {/* Action — subtle link for wardrobe, primary button for external */}
                 <div style={{ marginTop: 2 }}>
                   {isWardrobe ? (
-                    <button
-                      type="button"
-                      onClick={() => { if (s.wardrobeItemId && onViewInWardrobe) onViewInWardrobe(s.wardrobeItemId); }}
+                    <span
                       style={{
                         fontFamily: "var(--font-mono)", fontSize: 10, letterSpacing: "0.08em",
                         textTransform: "uppercase", color: "#0D0D0D",
-                        background: "transparent", border: "1px solid #0D0D0D",
-                        padding: "5px 9px", cursor: "pointer",
+                        textDecoration: "underline", textUnderlineOffset: 2,
                       }}
                     >
                       {tr("outfits.viewInWardrobe")}
-                    </button>
+                    </span>
                   ) : (
                     <button
                       type="button"
-                      onClick={() => { if (!added && !s.rendering) onAddSuggestion(outfit.id, s.id); }}
+                      onClick={(e) => { e.stopPropagation(); if (!added && !s.rendering) onAddSuggestion(outfit.id, s.id); }}
                       disabled={added || s.rendering}
                       style={{
                         fontFamily: "var(--font-mono)", fontSize: 10, letterSpacing: "0.08em",
