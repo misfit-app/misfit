@@ -1963,57 +1963,41 @@ Return ONLY valid JSON — no markdown, no explanation:
       setOutfitStatus("ready");
       setGeneratedDirections((prev) => (prev.includes(direction) ? prev : [...prev, direction]));
 
-      // Fetch real product images from Google for external suggestions
-      for (const outfit of parsed) {
-        for (const sug of outfit.suggestions) {
-          if (sug.source !== "search" || !sug.searchQuery) continue;
-          console.log("[outfit] fetching image for suggestion:", sug.id, "query:", sug.searchQuery);
-          fetch("/api/search-product-image", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ query: sug.searchQuery }),
-          })
-            .then((r) => r.json())
-            .then(({ imageUrl }) => {
-              console.log("[outfit] image result for", sug.id, "→", imageUrl);
-              if (runId !== outfitRunIdRef.current) return;
-              setOutfits((prev) =>
-                prev
-                  ? prev.map((o) =>
-                      o.id !== outfit.id
-                        ? o
-                        : {
-                            ...o,
-                            suggestions: o.suggestions.map((s) =>
-                              s.id !== sug.id
-                                ? s
-                                : { ...s, imageUrl: imageUrl || undefined, rendering: false, failed: !imageUrl }
-                            ),
-                          }
-                    )
-                  : prev
-              );
-            })
-            .catch((err) => {
-              console.error("[outfit] image fetch failed for", sug.id, err);
-              if (runId !== outfitRunIdRef.current) return;
-              setOutfits((prev) =>
-                prev
-                  ? prev.map((o) =>
-                      o.id !== outfit.id
-                        ? o
-                        : {
-                            ...o,
-                            suggestions: o.suggestions.map((s) =>
-                              s.id !== sug.id ? s : { ...s, rendering: false, failed: true }
-                            ),
-                          }
-                    )
-                  : prev
-              );
-            });
-        }
-      }
+      // Resolve real images for external suggestions from the curated inspiration database.
+      const userSeason = colour?.season || "";
+      const userKibbeFamily = kibbe?.type ? getKibbeFamily(kibbe.type) : "";
+      setOutfits((prev) =>
+        prev
+          ? prev.map((o) => ({
+              ...o,
+              suggestions: o.suggestions.map((s) => {
+                if (s.source !== "search") return s;
+                const match = findBestInspirationMatch(
+                  {
+                    name: s.name,
+                    category: s.category,
+                    colour: s.colour,
+                    searchQuery: s.searchQuery,
+                    direction: o.direction,
+                  },
+                  userSeason,
+                  userKibbeFamily,
+                );
+                if (!match) {
+                  return { ...s, rendering: false, failed: true };
+                }
+                return {
+                  ...s,
+                  imageUrl: match.imageUrl,
+                  pinterestUrl: match.pinterestUrl,
+                  inspirationName: match.name,
+                  rendering: false,
+                  failed: false,
+                };
+              }),
+            }))
+          : prev,
+      );
     } catch (e) {
       if (runId !== outfitRunIdRef.current) return;
       console.error("[outfits] generation failed", e);
