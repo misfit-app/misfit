@@ -30,9 +30,10 @@ export type InspirationItem = {
 type DB = { meta: unknown; items: InspirationItem[] };
 const ITEMS: InspirationItem[] = (db as unknown as DB).items || [];
 
-// Manual exclusion list for known-bad images (collages, graphics, text overlays...).
-// Add the offending bag image id here once identified.
-const EXCLUDED_IDS = new Set<number>([]);
+// Manual exclusion list for known-bad images (collages, graphics, text overlays,
+// non-product imagery). Add IDs here when a bad image is identified.
+export const EXCLUDED_INSPIRATION_IDS: number[] = [];
+const EXCLUDED_IDS = new Set<number>(EXCLUDED_INSPIRATION_IDS);
 
 const MATCH_THRESHOLD = 70;
 
