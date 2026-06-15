@@ -7748,7 +7748,9 @@ function OutfitCard({
                     {tr("outfits.image.failed")}
                   </div>
                 ) : (
-                  <i className="ti ti-photo" style={{ fontSize: 18, color: "#999" }} />
+                  <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "#999", textAlign: "center", padding: 4, letterSpacing: "0.04em", lineHeight: 1.3 }}>
+                    {tr("outfits.image.none")}
+                  </div>
                 )}
               </div>
 
@@ -7781,18 +7783,6 @@ function OutfitCard({
                   </div>
                 </div>
 
-                {/* matchReason — single-line truncated */}
-                {s.matchReason && (
-                  <div
-                    title={s.matchReason}
-                    style={{
-                      fontFamily: '"Space Grotesk", sans-serif', fontSize: 11, color: "#666",
-                      lineHeight: 1.35, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
-                    }}
-                  >
-                    {s.matchReason}
-                  </div>
-                )}
 
                 {/* Action — subtle link for wardrobe, primary button for external */}
                 <div style={{ marginTop: 2 }}>
