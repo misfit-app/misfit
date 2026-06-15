@@ -7796,7 +7796,7 @@ function OutfitCard({
                 <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                   <span style={{
                     width: 10, height: 10, borderRadius: "50%",
-                    background: s.colour || "#CCC",
+                    background: getColourSwatch(s.colour),
                     border: "1px solid rgba(0,0,0,0.15)", flexShrink: 0,
                   }} />
                   <div style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, fontSize: 12, color: "#0D0D0D", lineHeight: 1.25, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
