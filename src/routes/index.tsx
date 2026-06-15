@@ -1961,6 +1961,7 @@ Return ONLY valid JSON — no markdown, no explanation:
       for (const outfit of parsed) {
         for (const sug of outfit.suggestions) {
           if (sug.source !== "search" || !sug.searchQuery) continue;
+          console.log("[outfit] fetching image for suggestion:", sug.id, "query:", sug.searchQuery);
           fetch("/api/search-product-image", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -1968,6 +1969,7 @@ Return ONLY valid JSON — no markdown, no explanation:
           })
             .then((r) => r.json())
             .then(({ imageUrl }) => {
+              console.log("[outfit] image result for", sug.id, "→", imageUrl);
               if (runId !== outfitRunIdRef.current) return;
               setOutfits((prev) =>
                 prev
@@ -1986,7 +1988,8 @@ Return ONLY valid JSON — no markdown, no explanation:
                   : prev
               );
             })
-            .catch(() => {
+            .catch((err) => {
+              console.error("[outfit] image fetch failed for", sug.id, err);
               if (runId !== outfitRunIdRef.current) return;
               setOutfits((prev) =>
                 prev
