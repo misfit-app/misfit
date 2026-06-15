@@ -142,9 +142,9 @@ type OutfitSuggestion = {
   name: string;
   category: string;
   colour: string;
-  source: "wardrobe" | "search";
+  source: "wardrobe" | "inspiration";
   wardrobeItemId?: string;
-  searchQuery?: string;
+  inspirationItemId?: number;
   matchReason: string;
   imageDataUrl?: string;
   imageUrl?: string;
