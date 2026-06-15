@@ -18,7 +18,6 @@ import {
   claimGuestDataNow,
 } from "@/lib/persistence";
 import {
-  findBestInspirationMatch,
   getEligibleInspirationItems,
   getInspirationItemById,
   getColourSwatch,
