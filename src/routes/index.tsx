@@ -2298,6 +2298,7 @@ Return ONLY valid JSON — no markdown, no explanation:
           }}
           onRemoveFromShoppingList={(id) => setShoppingList((prev) => prev.filter((it) => it.id !== id))}
           onAddItems={() => { setNavTab("wardrobe"); goto(wardrobe.length === 0 ? "11" : "16"); }}
+          onViewInWardrobe={() => { setNavTab("wardrobe"); goto(wardrobe.length === 0 ? "11" : "16"); }}
         />
       );
       break;
