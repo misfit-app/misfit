@@ -1989,7 +1989,8 @@ Return ONLY valid JSON — no markdown, no explanation:
                   userKibbeFamily,
                 );
                 if (!match) {
-                  return { ...s, rendering: false, failed: true };
+                  // No high-confidence inspiration image — show clean placeholder, not an error state.
+                  return { ...s, rendering: false, failed: false };
                 }
                 return {
                   ...s,
