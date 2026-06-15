@@ -7922,6 +7922,7 @@ function OutfitsSwipe({
               onAddSuggestion={onAddSuggestion}
               isSaved={savedOutfitIds.has(outfit.id)}
               onSaveOutfit={onSaveOutfit}
+              onViewInWardrobe={onViewInWardrobe}
             />
           </div>
         ))}
