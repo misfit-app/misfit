@@ -6,7 +6,7 @@ import { InstallPromptSheet, hasSeenInstallPrompt } from "@/components/InstallPr
 import { SaveProgressSheet } from "@/components/SaveProgressSheet";
 import { LooksFeed } from "@/components/LooksFeed";
 import { CompleteTheLook } from "@/components/CompleteTheLook";
-import { getLookById } from "@/lib/inspirationData";
+// getLookById is consumed inside CompleteTheLook directly.
 import { supabase } from "@/integrations/supabase/client";
 import {
   hydrateFromCloud,
