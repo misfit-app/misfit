@@ -2525,12 +2525,13 @@ Return ONLY valid JSON — no markdown, no explanation:
           tab={navTab}
           locked={!hasCompletedOnboarding}
           setTab={(t) => {
-            if (!hasCompletedOnboarding && (t === "outfits" || t === "results")) return;
+            if (!hasCompletedOnboarding && (t === "outfits" || t === "looks" || t === "results")) return;
             setNavTab(t);
             if (t === "wardrobe") goto(wardrobe.length === 0 ? "11" : "16");
             else if (t === "results") goto("results");
             else if (t === "profile") goto("17");
             else if (t === "outfits") goto("outfits");
+            else if (t === "looks") goto("looks");
           }}
         />
       )}
