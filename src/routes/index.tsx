@@ -2367,7 +2367,7 @@ Return ONLY valid JSON — no markdown, no explanation:
                 imageUrl: item.image_url,
                 pinterestUrl: item.source_url,
                 inspirationName: `look #${ctx.lookId}`,
-                direction: "everyday" as OutfitDirection,
+                direction: "Everyday" as OutfitDirection,
                 anchorName: `look #${ctx.lookId}`,
                 anchorItemId: `look-${ctx.lookId}`,
               }];
