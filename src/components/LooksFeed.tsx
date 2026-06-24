@@ -3,7 +3,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { getInspirationLooks, type InspirationLibraryEntry } from "@/lib/inspirationData";
 import { countOwnedPieces } from "@/lib/lookMatcher";
-import { useT } from "@/lib/i18n";
+import { useT, useI18n } from "@/lib/i18n";
+
+const PAGE_SIZE = 4;
 
 type WardrobeLike = {
   id: string;
