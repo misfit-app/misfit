@@ -858,7 +858,8 @@ function fileToBase64Original(file: File): Promise<{ data: string; mime: string;
 function App() {
   const hydrated = useHydrated();
   const [screen, setScreen] = useState<Screen>("01");
-  const [navTab, setNavTab] = useState<"wardrobe" | "outfits" | "results" | "profile">("wardrobe");
+  const [navTab, setNavTab] = useState<"wardrobe" | "outfits" | "looks" | "results" | "profile">("wardrobe");
+  const [selectedLookId, setSelectedLookId] = useState<number | null>(null);
   const [showOutfitsToast, setShowOutfitsToast] = useState(false);
   const [hasSeenOutfitsToast, setHasSeenOutfitsToast] = useState(false);
   useEffect(() => {
