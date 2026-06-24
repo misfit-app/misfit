@@ -51,6 +51,18 @@ const en: Dict = {
   "looks.detail.title": "complete the look",
   "looks.detail.back": "back to looks",
   "looks.detail.soon": "the complete-the-look breakdown is coming next.",
+  "looks.detail.notFound": "we couldn't find that look — go back and pick another.",
+  "looks.detail.noPieces": "no pieces to break down for this look.",
+  "looks.detail.everyday": "everyday",
+  "looks.detail.progress": "{owned} of {total} pieces already yours",
+  "looks.detail.pill.own": "you own this",
+  "looks.detail.pill.close": "you own something close",
+  "looks.detail.pill.gap": "your gap",
+  "looks.detail.gap.intro": "you don't own a {category} for this — these complete it and sit in your {season} palette:",
+  "looks.detail.action.view": "view",
+  "looks.detail.add": "add to shopping list",
+  "looks.detail.added": "added to shopping list",
+  "looks.detail.shoppingFull": "shopping list full (10)",
 
   // profile
   "profile.title": "Profile",
