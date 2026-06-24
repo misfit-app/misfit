@@ -114,54 +114,8 @@ export function deletePersistedWardrobeItem(clientId: string) {
   });
 }
 
-// ---------- Outfits ----------
-export function savePersistedOutfit(outfit: {
-  id: string;
-  anchorItemId?: string | null;
-  direction?: string;
-  weatherCategory?: string;
-  outfitScore?: number;
-  heroImageUrl?: string;
-  suggestedItems?: unknown;
-  isSaved?: boolean;
-  [k: string]: unknown;
-}) {
-  void safe(async () => {
-    const scope = await getScope();
-    const row = {
-      session_id: scope.session_id,
-      user_id: scope.user_id,
-      client_id: outfit.id,
-      anchor_item_id: outfit.anchorItemId ?? null,
-      direction: outfit.direction ?? null,
-      weather_category: outfit.weatherCategory ?? null,
-      outfit_score: outfit.outfitScore ?? null,
-      hero_image_url: outfit.heroImageUrl ?? null,
-      suggested_items: outfit.suggestedItems ?? null,
-      outfit_data: outfit,
-      is_saved: outfit.isSaved ?? false,
-    };
-    const { data: existing } = await scopeQuery(
-      supabase.from("generated_outfits").select("id").eq("client_id", outfit.id),
-      scope
-    ).maybeSingle();
-    if (existing?.id) {
-      await supabase.from("generated_outfits").update(row as any).eq("id", existing.id);
-    } else {
-      await supabase.from("generated_outfits").insert(row as any);
-    }
-  });
-}
 
-export function setOutfitSavedFlag(clientId: string, isSaved: boolean) {
-  void safe(async () => {
-    const scope = await getScope();
-    await scopeQuery(
-      supabase.from("generated_outfits").update({ is_saved: isSaved }).eq("client_id", clientId),
-      scope
-    );
-  });
-}
+
 
 // ---------- Shopping list ----------
 export function savePersistedShoppingItem(item: { id: string; [k: string]: unknown }) {

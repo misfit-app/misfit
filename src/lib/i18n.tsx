@@ -31,7 +31,8 @@ type Dict = Record<string, string>;
 const en: Dict = {
   // nav
   "nav.wardrobe": "Wardrobe",
-  "nav.outfits": "Outfits",
+
+
   "nav.looks": "Looks",
   "nav.results": "Results",
   "nav.profile": "Profile",
@@ -131,58 +132,8 @@ const en: Dict = {
   "splash.getStarted": "Get started",
   "splash.haveAccount": "I already have an account",
 
-  // outfits
-  "outfits.title": "My outfits",
-  "outfits.generated": "Generated",
-  "outfits.saved": "Saved",
-  "outfits.shoppingList": "Shopping list",
-  "outfits.stylingThisItem": "Styling this item",
-  "outfits.changeAnchor": "Change item",
-  "outfits.generate": "Generate outfits",
-  "outfits.generateShort": "Generate",
-  "outfits.showSomethingElse": "Show me something else",
-  "outfits.saveOutfit": "Save outfit",
-  "outfits.savedConfirm": "Outfit saved",
-  "outfits.addedConfirm": "Added to shopping list",
-  "outfits.anchorItem": "Anchor piece",
-  "outfits.suggested": "Suggested pieces",
-  "outfits.addToShoppingList": "Add to shopping list",
-  "outfits.shoppingFull": "Your shopping list is full for this beta.",
-  "outfits.allDirectionsUsed": "You've explored all four styling directions.",
-  "outfits.direction.Everyday": "Everyday",
-  "outfits.direction.Polished": "Polished",
-  "outfits.direction.Weekend": "Weekend",
-  "outfits.direction.GoingOut": "Going out",
-  "outfits.empty.title": "No wardrobe,\nno outfits.",
-  "outfits.empty.body": "Add items first. We'll show you different ways to style one piece.",
-  "outfits.empty.cta": "Add items to wardrobe",
-  "outfits.saved.empty.title": "No saved outfits yet.",
-  "outfits.saved.empty.body": "Save a look when one feels like you.",
-  "outfits.shopping.empty.title": "No shopping list yet.",
-  "outfits.shopping.empty.body": "Add pieces from your outfit suggestions when something feels worth looking for.",
-  "outfits.shopping.from": "From:",
-  "outfits.shopping.lookWith": "look with",
-  "outfits.shopping.removeAria": "Remove from shopping list",
-  "outfits.saved.removeAria": "Remove saved outfit",
-  "outfits.loading.title": "Finding what works with this piece…",
-  "outfits.loading.body": "Checking your wardrobe first, then searching for what's missing.",
-  "outfits.anchor.label": "anchor · lowest scored item",
-  "outfits.source.wardrobe": "✓ your wardrobe",
-  "outfits.source.suggestion": "↗ suggestion",
-  "outfits.matchReason.label": "why this works",
-  "outfits.viewInWardrobe": "view in wardrobe",
-  "outfits.addToShoppingList.short": "+ add to list",
-  "outfits.addedToShoppingList.short": "✓ added",
-  "outfits.image.loading": "finding image…",
-  "outfits.image.failed": "no image found",
-  "outfits.image.none": "no inspiration image yet",
-  "outfits.picker.eyebrow": "Choose a direction",
-  "outfits.picker.title": "What's the mood?",
-  "outfits.intro.titleA": "Two ways to style",
-  "outfits.intro.titleYour": "your",
-  "outfits.intro.titleThis": "this piece",
-  "outfits.intro.body": "Pick a mood and we'll build two different outfits using the same anchor item",
-  "outfits.goToWardrobe": "Go to wardrobe",
+
+
 
   // wardrobe
   "wardrobe.title": "Wardrobe",
@@ -571,7 +522,7 @@ const en: Dict = {
   "app.back.aria": "Back",
   "app.reupload.confirm": "Re-upload photos? Tap again to confirm.",
   "app.feedback": "Feedback",
-  "app.outfits.soon": "Outfits — coming soon.",
+  
   "app.dismiss": "Dismiss",
 
   // Feature value display (skin/eye/hair). Keys use lowercased English values.
@@ -616,7 +567,7 @@ const en: Dict = {
 
 const pt: Dict = {
   "nav.wardrobe": "Guarda-roupa",
-  "nav.outfits": "Outfits",
+  
   "nav.looks": "Looks",
   "nav.results": "Resultados",
   "nav.profile": "Perfil",
@@ -712,57 +663,8 @@ const pt: Dict = {
   "splash.getStarted": "Começar",
   "splash.haveAccount": "Já tenho uma conta",
 
-  "outfits.title": "Meus looks",
-  "outfits.generated": "Gerados",
-  "outfits.saved": "Salvos",
-  "outfits.shoppingList": "Lista de compras",
-  "outfits.stylingThisItem": "Estilizando esta peça",
-  "outfits.changeAnchor": "Trocar peça",
-  "outfits.generate": "Gerar looks",
-  "outfits.generateShort": "Gerar",
-  "outfits.showSomethingElse": "Mostrar outra opção",
-  "outfits.saveOutfit": "Salvar look",
-  "outfits.savedConfirm": "Look salvo",
-  "outfits.addedConfirm": "Adicionado à lista de compras",
-  "outfits.anchorItem": "Peça principal",
-  "outfits.suggested": "Peças sugeridas",
-  "outfits.addToShoppingList": "Adicionar à lista de compras",
-  "outfits.shoppingFull": "Sua lista de compras está cheia nesta versão beta.",
-  "outfits.allDirectionsUsed": "Você já explorou as quatro direções de estilo.",
-  "outfits.direction.Everyday": "Dia a dia",
-  "outfits.direction.Polished": "Sofisticado",
-  "outfits.direction.Weekend": "Fim de semana",
-  "outfits.direction.GoingOut": "Sair à noite",
-  "outfits.empty.title": "Sem guarda-roupa,\nsem looks.",
-  "outfits.empty.body": "Adicione peças primeiro. Vamos mostrar diferentes formas de estilizar uma peça.",
-  "outfits.empty.cta": "Adicionar peças ao guarda-roupa",
-  "outfits.saved.empty.title": "Nenhum look salvo ainda.",
-  "outfits.saved.empty.body": "Salve um look quando algum tiver a sua cara.",
-  "outfits.shopping.empty.title": "Lista de compras vazia.",
-  "outfits.shopping.empty.body": "Adicione peças das sugestões quando algo valer a pena procurar.",
-  "outfits.shopping.from": "De:",
-  "outfits.shopping.lookWith": "look com",
-  "outfits.shopping.removeAria": "Remover da lista de compras",
-  "outfits.saved.removeAria": "Remover look salvo",
-  "outfits.loading.title": "Encontrando o que combina com esta peça…",
-  "outfits.loading.body": "Verificando seu guarda-roupa primeiro, depois buscando o que falta.",
-  "outfits.anchor.label": "peça principal · menor pontuação",
-  "outfits.source.wardrobe": "✓ seu guarda-roupa",
-  "outfits.source.suggestion": "↗ sugestão",
-  "outfits.matchReason.label": "por que funciona",
-  "outfits.viewInWardrobe": "ver no guarda-roupa",
-  "outfits.addToShoppingList.short": "+ adicionar",
-  "outfits.addedToShoppingList.short": "✓ adicionado",
-  "outfits.image.loading": "buscando imagem…",
-  "outfits.image.failed": "imagem não encontrada",
-  "outfits.image.none": "sem imagem de inspiração ainda",
-  "outfits.picker.eyebrow": "Escolha uma direção",
-  "outfits.picker.title": "Qual é o clima?",
-  "outfits.intro.titleA": "Duas formas de estilizar",
-  "outfits.intro.titleYour": "sua",
-  "outfits.intro.titleThis": "esta peça",
-  "outfits.intro.body": "Escolha um clima e vamos montar dois looks diferentes usando a mesma peça principal",
-  "outfits.goToWardrobe": "Ir para o guarda-roupa",
+
+
 
   "wardrobe.title": "Guarda-roupa",
   "wardrobe.empty": "Seu guarda-roupa está vazio.",
@@ -1125,7 +1027,7 @@ const pt: Dict = {
   "app.back.aria": "Voltar",
   "app.reupload.confirm": "Reenviar fotos? Toque de novo para confirmar.",
   "app.feedback": "Feedback",
-  "app.outfits.soon": "Looks — em breve.",
+  
   "app.dismiss": "Dispensar",
 
   "outfit.weatherSuffix": "tempo",
@@ -1473,11 +1375,7 @@ export function translateAnalysisPhrase(value: string, lang?: Lang): string {
 }
 
 
-/** Localized label for an OutfitDirection enum value. */
-export function directionLabel(direction: string, t: Ctx["t"]): string {
-  const key = `outfits.direction.${direction.replace(/\s+/g, "")}`;
-  return t(key, direction);
-}
+
 
 /**
  * Returns an instruction string to append to AI system prompts so that any
