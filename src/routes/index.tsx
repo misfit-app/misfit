@@ -2345,24 +2345,40 @@ Return ONLY valid JSON — no markdown, no explanation:
       break;
     }
     case "look": {
-      const look = selectedLookId != null ? getLookById(selectedLookId) : null;
-      content = (
-        <div style={{ minHeight: "100vh", background: "#0D0D0D", color: "#F0F0EB", padding: "24px 16px 100px" }}>
-          <button
-            onClick={() => { setNavTab("looks"); goto("looks"); }}
-            style={{ background: "transparent", border: "none", color: "#C8E600", fontFamily: '"Space Mono", monospace', fontSize: 11, letterSpacing: "0.1em", textTransform: "uppercase", cursor: "pointer", padding: 0, marginBottom: 16 }}
-          >
+      content = selectedLookId != null ? (
+        <CompleteTheLook
+          lookId={selectedLookId}
+          wardrobeItems={wardrobe}
+          shoppingListCount={shoppingList.length}
+          shoppingListSuggestionIds={new Set(shoppingList.map((s) => s.suggestionId))}
+          onBack={() => { setNavTab("looks"); goto("looks"); }}
+          onViewWardrobeItem={() => { setNavTab("wardrobe"); goto(wardrobe.length === 0 ? "11" : "16"); }}
+          onAddInspirationItem={(item, ctx) => {
+            setShoppingList((prev) => {
+              if (prev.length >= 10) return prev;
+              const suggestionId = `look-item-${item.id}`;
+              if (prev.find((it) => it.suggestionId === suggestionId)) return prev;
+              return [...prev, {
+                id: `shop-${Date.now()}-${item.id}`,
+                suggestionId,
+                name: `${String(item.dominant_color || "").replace(/_/g, " ")} ${String(item.primary_category || "").replace(/_/g, " ")}`.trim(),
+                category: item.primary_category,
+                colour: item.dominant_color,
+                imageUrl: item.image_url,
+                pinterestUrl: item.source_url,
+                inspirationName: `look #${ctx.lookId}`,
+                direction: "everyday" as OutfitDirection,
+                anchorName: `look #${ctx.lookId}`,
+                anchorItemId: `look-${ctx.lookId}`,
+              }];
+            });
+          }}
+        />
+      ) : (
+        <div style={{ minHeight: "100vh", background: "#0D0D0D", color: "#F0F0EB", padding: 24 }}>
+          <button onClick={() => { setNavTab("looks"); goto("looks"); }} style={{ background: "transparent", border: "none", color: "#C8E600", fontFamily: '"Space Mono", monospace', fontSize: 11, letterSpacing: "0.1em", textTransform: "uppercase", cursor: "pointer", padding: 0 }}>
             ← {tStatic("looks.detail.back")}
           </button>
-          <h1 style={{ fontFamily: '"DM Serif Display", serif', fontStyle: "italic", fontSize: 32, margin: "0 0 16px" }}>
-            {tStatic("looks.detail.title")}
-          </h1>
-          {look ? (
-            <img src={look.image_url} alt="" style={{ width: "100%", maxWidth: 420, display: "block", marginBottom: 16, border: "1px solid #F0F0EB" }} />
-          ) : null}
-          <p style={{ fontFamily: '"Space Grotesk", sans-serif', fontSize: 14, color: "#B5B5AE", maxWidth: 360 }}>
-            {tStatic("looks.detail.soon")}
-          </p>
         </div>
       );
       break;
