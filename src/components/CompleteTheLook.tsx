@@ -325,6 +325,8 @@ function PieceCard({
   pillLabel,
   title,
   body,
+  thumb,
+  thumbFallbackHex,
   action,
 }: {
   borderColor: string;
@@ -333,6 +335,8 @@ function PieceCard({
   pillLabel: string;
   title: string;
   body: string;
+  thumb?: string;
+  thumbFallbackHex?: string;
   action: { label: string; onClick: () => void };
 }) {
   return (
@@ -343,52 +347,76 @@ function PieceCard({
         borderLeft: `5px solid ${borderColor}`,
         padding: "14px 14px 14px 14px",
         display: "flex",
-        flexDirection: "column",
-        gap: 8,
+        gap: 12,
       }}
     >
-      <Pill bg={pillBg} color={pillColor}>{pillLabel}</Pill>
-      <div
-        style={{
-          fontFamily: '"Space Grotesk", sans-serif',
-          fontWeight: 600,
-          fontSize: 16,
-          color: BLACK,
-          lineHeight: 1.25,
-          textTransform: "lowercase",
-        }}
-      >
-        {title}
-      </div>
-      <div
-        style={{
-          fontFamily: '"Space Grotesk", sans-serif',
-          fontSize: 13,
-          color: "#3A3A3A",
-          lineHeight: 1.4,
-        }}
-      >
-        {body}
-      </div>
       <button
         onClick={action.onClick}
+        aria-label={action.label}
         style={{
-          alignSelf: "flex-start",
-          background: "transparent",
-          border: "none",
-          color: BLACK,
-          fontFamily: '"Space Mono", monospace',
-          fontSize: 11,
-          letterSpacing: "0.12em",
-          textTransform: "uppercase",
-          cursor: "pointer",
+          flexShrink: 0,
+          width: 72,
+          height: 90,
           padding: 0,
-          textDecoration: "underline",
-          textUnderlineOffset: 3,
+          border: `1px solid ${BLACK}`,
+          background: thumbFallbackHex || "#E4E4DE",
+          cursor: "pointer",
+          overflow: "hidden",
+          display: "block",
         }}
       >
-        {action.label} →
+        {thumb ? (
+          <img
+            src={thumb}
+            alt={title}
+            style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+          />
+        ) : null}
       </button>
+      <div style={{ display: "flex", flexDirection: "column", gap: 8, flex: 1, minWidth: 0 }}>
+        <Pill bg={pillBg} color={pillColor}>{pillLabel}</Pill>
+        <div
+          style={{
+            fontFamily: '"Space Grotesk", sans-serif',
+            fontWeight: 600,
+            fontSize: 16,
+            color: BLACK,
+            lineHeight: 1.25,
+            textTransform: "lowercase",
+          }}
+        >
+          {title}
+        </div>
+        <div
+          style={{
+            fontFamily: '"Space Grotesk", sans-serif',
+            fontSize: 13,
+            color: "#3A3A3A",
+            lineHeight: 1.4,
+          }}
+        >
+          {body}
+        </div>
+        <button
+          onClick={action.onClick}
+          style={{
+            alignSelf: "flex-start",
+            background: "transparent",
+            border: "none",
+            color: BLACK,
+            fontFamily: '"Space Mono", monospace',
+            fontSize: 11,
+            letterSpacing: "0.12em",
+            textTransform: "uppercase",
+            cursor: "pointer",
+            padding: 0,
+            textDecoration: "underline",
+            textUnderlineOffset: 3,
+          }}
+        >
+          {action.label} →
+        </button>
+      </div>
     </article>
   );
 }
