@@ -175,6 +175,8 @@ export function CompleteTheLook(props: CompleteTheLookProps) {
                 pillLabel={`✓ ${t("looks.detail.pill.own")}`}
                 title={itemLabel}
                 body={m.reason}
+                thumb={wItem?.thumb || wItem?.sourceThumb}
+                thumbFallbackHex={wItem?.colourHex}
                 action={{
                   label: t("looks.detail.action.view"),
                   onClick: () => onViewWardrobeItem(m.wardrobeItemId),
@@ -194,6 +196,8 @@ export function CompleteTheLook(props: CompleteTheLookProps) {
                 pillLabel={`◑ ${t("looks.detail.pill.close")}`}
                 title={itemLabel}
                 body={m.reason}
+                thumb={wItem?.thumb || wItem?.sourceThumb}
+                thumbFallbackHex={wItem?.colourHex}
                 action={{
                   label: t("looks.detail.action.view"),
                   onClick: () => onViewWardrobeItem(m.wardrobeItemId),
