@@ -1,6 +1,6 @@
 // CompleteTheLook — detail view shown when a user taps a look in LooksFeed.
-// Classifies each component piece against the wardrobe (own / close / gap)
-// and renders gap suggestions with an add-to-shopping-list action.
+// Classifies each component piece against the wardrobe (own / gap) and
+// renders gap suggestions with an add-to-shopping-list action.
 import { useMemo, useState } from "react";
 import { getLookById, type InspirationLibraryEntry } from "@/lib/inspirationData";
 import { matchLookToWardrobe, countOwnedPieces } from "@/lib/lookMatcher";
@@ -9,7 +9,6 @@ import { useT } from "@/lib/i18n";
 const CHARTREUSE = "#C8E600";
 const BLACK = "#0D0D0D";
 const OFFWHITE = "#F0F0EB";
-const OLIVE = "#8B9A46";
 const FAINT = "#2A2A2A";
 
 type WardrobeLike = {
@@ -173,27 +172,6 @@ export function CompleteTheLook(props: CompleteTheLookProps) {
                 pillBg={CHARTREUSE}
                 pillColor={BLACK}
                 pillLabel={`✓ ${t("looks.detail.pill.own")}`}
-                title={itemLabel}
-                body={m.reason}
-                thumb={wItem?.thumb || wItem?.sourceThumb}
-                thumbFallbackHex={wItem?.colourHex}
-                action={{
-                  label: t("looks.detail.action.view"),
-                  onClick: () => onViewWardrobeItem(m.wardrobeItemId),
-                }}
-              />
-            );
-          }
-          if (m.state === "close") {
-            const wItem = wardrobeItems.find((w) => w.id === m.wardrobeItemId);
-            const itemLabel = wItem?.name || `${prettify(wItem?.colour)} ${prettify(wItem?.category)}`.trim();
-            return (
-              <PieceCard
-                key={`close-${idx}`}
-                borderColor={OLIVE}
-                pillBg={OLIVE}
-                pillColor={OFFWHITE}
-                pillLabel={`◑ ${t("looks.detail.pill.close")}`}
                 title={itemLabel}
                 body={m.reason}
                 thumb={wItem?.thumb || wItem?.sourceThumb}
