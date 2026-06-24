@@ -32,10 +32,25 @@ const en: Dict = {
   // nav
   "nav.wardrobe": "Wardrobe",
   "nav.outfits": "Outfits",
+  "nav.looks": "Looks",
   "nav.results": "Results",
   "nav.profile": "Profile",
   "nav.soon": "soon",
   "nav.locked": "locked",
+
+  // looks feed
+  "looks.eyebrow": "for your kibbe + season",
+  "looks.title": "looks made for you",
+  "looks.subtitle": "real outfits we've curated to your palette and silhouette. tap any look to see what you own and what's missing.",
+  "looks.youOwn": "you own",
+  "looks.of": "of",
+  "looks.cta": "complete",
+  "looks.loading": "loading looks…",
+  "looks.empty": "we need your colour season and Kibbe family first. finish the analysis to unlock your feed.",
+  "looks.imageMissing": "image unavailable",
+  "looks.detail.title": "complete the look",
+  "looks.detail.back": "back to looks",
+  "looks.detail.soon": "the complete-the-look breakdown is coming next.",
 
   // profile
   "profile.title": "Profile",
