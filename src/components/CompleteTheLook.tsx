@@ -1,0 +1,598 @@
+// CompleteTheLook — detail view shown when a user taps a look in LooksFeed.
+// Classifies each component piece against the wardrobe (own / close / gap)
+// and renders gap suggestions with an add-to-shopping-list action.
+import { useMemo, useState } from "react";
+import { getLookById, type InspirationLibraryEntry } from "@/lib/inspirationData";
+import { matchLookToWardrobe, countOwnedPieces } from "@/lib/lookMatcher";
+import { useT } from "@/lib/i18n";
+
+const CHARTREUSE = "#C8E600";
+const BLACK = "#0D0D0D";
+const OFFWHITE = "#F0F0EB";
+const OLIVE = "#8B9A46";
+const FAINT = "#2A2A2A";
+
+type WardrobeLike = {
+  id: string;
+  category: string;
+  garmentType?: string;
+  colour: string;
+  name?: string;
+};
+
+export type CompleteTheLookProps = {
+  lookId: number;
+  wardrobeItems: WardrobeLike[];
+  shoppingListCount: number;
+  shoppingListSuggestionIds: Set<string>;
+  onBack: () => void;
+  onViewWardrobeItem: (wardrobeItemId: string) => void;
+  onAddInspirationItem: (
+    item: InspirationLibraryEntry,
+    ctx: { lookId: number; season: string; slot: string; category: string }
+  ) => void;
+};
+
+function prettify(s: string | null | undefined): string {
+  return String(s ?? "").replace(/_/g, " ").trim();
+}
+
+function vibeNameFromTags(tags: string[]): string {
+  if (!tags || tags.length === 0) return "a quiet look";
+  const preferred = tags.find((t) =>
+    /luxury|romantic|coastal|editorial|minimal|gamine|dramatic|softness|elevated|effortless|bohemian|streetwear|preppy|coquette|grunge|cottagecore/i.test(t)
+  );
+  return prettify(preferred ?? tags[0]);
+}
+
+function getKibbeChip(look: InspirationLibraryEntry): string {
+  return prettify((look.kibbe_tags && look.kibbe_tags[0]) || "");
+}
+
+export function CompleteTheLook(props: CompleteTheLookProps) {
+  const t = useT();
+  const {
+    lookId,
+    wardrobeItems,
+    shoppingListCount,
+    shoppingListSuggestionIds,
+    onBack,
+    onViewWardrobeItem,
+    onAddInspirationItem,
+  } = props;
+
+  const look = useMemo(() => getLookById(lookId), [lookId]);
+
+  const matches = useMemo(
+    () => (look ? matchLookToWardrobe(look, wardrobeItems) : []),
+    [look, wardrobeItems]
+  );
+  const { owned, total } = useMemo(
+    () => (look ? countOwnedPieces(look, wardrobeItems) : { owned: 0, total: 0 }),
+    [look, wardrobeItems]
+  );
+
+  if (!look) {
+    return (
+      <div style={{ minHeight: "100vh", background: BLACK, color: OFFWHITE, padding: "24px 16px 120px" }}>
+        <BackButton onClick={onBack} label={t("looks.detail.back")} />
+        <p style={{ fontFamily: '"Space Grotesk", sans-serif', marginTop: 24 }}>
+          {t("looks.detail.notFound")}
+        </p>
+      </div>
+    );
+  }
+
+  const vibe = vibeNameFromTags(look.style_tags);
+  const kibbeChip = getKibbeChip(look);
+  const seasonLabel = prettify(look.primary_season);
+  const everyday = t("looks.detail.everyday");
+
+  return (
+    <div style={{ minHeight: "100vh", background: BLACK, color: OFFWHITE, paddingBottom: 120 }}>
+      {/* ── Header with image + gradient fade ─────────────────────────── */}
+      <header style={{ position: "relative", width: "100%" }}>
+        <BackButton
+          onClick={onBack}
+          label={t("looks.detail.back")}
+          floating
+        />
+        <div style={{ position: "relative", width: "100%", aspectRatio: "4 / 5", overflow: "hidden", background: "#1a1a1a" }}>
+          <img
+            src={look.image_url}
+            alt={vibe}
+            style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+          />
+          <div
+            style={{
+              position: "absolute",
+              inset: 0,
+              background: "linear-gradient(180deg, rgba(13,13,13,0.35) 0%, rgba(13,13,13,0) 35%, rgba(13,13,13,0) 55%, rgba(13,13,13,0.95) 100%)",
+            }}
+          />
+          <div style={{ position: "absolute", left: 16, right: 16, bottom: 16 }}>
+            <div
+              style={{
+                fontFamily: '"DM Serif Display", serif',
+                fontStyle: "italic",
+                fontSize: 36,
+                lineHeight: 1.05,
+                color: OFFWHITE,
+                marginBottom: 6,
+              }}
+            >
+              {vibe}
+            </div>
+            <div
+              style={{
+                fontFamily: '"Space Mono", monospace',
+                fontSize: 11,
+                letterSpacing: "0.1em",
+                textTransform: "uppercase",
+                color: CHARTREUSE,
+              }}
+            >
+              {[seasonLabel, kibbeChip, everyday].filter(Boolean).join(" · ")}
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* ── Progress strip ───────────────────────────────────────────── */}
+      <section style={{ background: BLACK, padding: "20px 16px", borderBottom: `1px solid ${FAINT}` }}>
+        <div
+          style={{
+            fontFamily: '"Space Mono", monospace',
+            fontSize: 11,
+            letterSpacing: "0.1em",
+            textTransform: "uppercase",
+            color: OFFWHITE,
+            marginBottom: 10,
+          }}
+        >
+          {t("looks.detail.progress")
+            .replace("{owned}", String(owned))
+            .replace("{total}", String(total))}
+        </div>
+        <SegmentedBar owned={owned} total={total} />
+      </section>
+
+      {/* ── Pieces list ──────────────────────────────────────────────── */}
+      <section style={{ padding: "20px 16px", display: "flex", flexDirection: "column", gap: 14 }}>
+        {matches.map((m, idx) => {
+          if (m.state === "own") {
+            const wItem = wardrobeItems.find((w) => w.id === m.wardrobeItemId);
+            const itemLabel = wItem?.name || `${prettify(wItem?.colour)} ${prettify(wItem?.category)}`.trim();
+            return (
+              <PieceCard
+                key={`own-${idx}`}
+                borderColor={CHARTREUSE}
+                pillBg={CHARTREUSE}
+                pillColor={BLACK}
+                pillLabel={`✓ ${t("looks.detail.pill.own")}`}
+                title={itemLabel}
+                body={m.reason}
+                action={{
+                  label: t("looks.detail.action.view"),
+                  onClick: () => onViewWardrobeItem(m.wardrobeItemId),
+                }}
+              />
+            );
+          }
+          if (m.state === "close") {
+            const wItem = wardrobeItems.find((w) => w.id === m.wardrobeItemId);
+            const itemLabel = wItem?.name || `${prettify(wItem?.colour)} ${prettify(wItem?.category)}`.trim();
+            return (
+              <PieceCard
+                key={`close-${idx}`}
+                borderColor={OLIVE}
+                pillBg={OLIVE}
+                pillColor={OFFWHITE}
+                pillLabel={`◑ ${t("looks.detail.pill.close")}`}
+                title={itemLabel}
+                body={m.reason}
+                action={{
+                  label: t("looks.detail.action.view"),
+                  onClick: () => onViewWardrobeItem(m.wardrobeItemId),
+                }}
+              />
+            );
+          }
+          // gap
+          const gapCategory = prettify(m.piece.category);
+          const seasonForCopy = prettify(look.primary_season);
+          const intro = t("looks.detail.gap.intro")
+            .replace("{category}", gapCategory)
+            .replace("{season}", seasonForCopy);
+          return (
+            <GapCard
+              key={`gap-${idx}`}
+              categoryLabel={gapCategory}
+              pillLabel={`+ ${t("looks.detail.pill.gap")}`}
+              intro={intro}
+              suggestions={m.suggestions}
+              shoppingListCount={shoppingListCount}
+              shoppingListSuggestionIds={shoppingListSuggestionIds}
+              addedLabel={t("looks.detail.added")}
+              addLabel={t("looks.detail.add")}
+              fullLabel={t("looks.detail.shoppingFull")}
+              imgMissingLabel={t("looks.imageMissing")}
+              onAdd={(item) =>
+                onAddInspirationItem(item, {
+                  lookId: look.id,
+                  season: look.primary_season,
+                  slot: m.piece.slot,
+                  category: m.piece.category,
+                })
+              }
+            />
+          );
+        })}
+
+        {matches.length === 0 && (
+          <p style={{ fontFamily: '"Space Grotesk", sans-serif', fontSize: 14, color: "#B5B5AE" }}>
+            {t("looks.detail.noPieces")}
+          </p>
+        )}
+      </section>
+    </div>
+  );
+}
+
+export default CompleteTheLook;
+
+// ─────────────────────────────────────────────────────────────────────
+// Subcomponents
+
+function BackButton({ onClick, label, floating }: { onClick: () => void; label: string; floating?: boolean }) {
+  return (
+    <button
+      onClick={onClick}
+      style={{
+        position: floating ? "absolute" : "static",
+        top: floating ? 16 : undefined,
+        left: floating ? 16 : undefined,
+        zIndex: 2,
+        background: floating ? "rgba(13,13,13,0.6)" : "transparent",
+        border: "none",
+        color: CHARTREUSE,
+        fontFamily: '"Space Mono", monospace',
+        fontSize: 11,
+        letterSpacing: "0.1em",
+        textTransform: "uppercase",
+        cursor: "pointer",
+        padding: floating ? "8px 12px" : "16px",
+        marginBottom: floating ? 0 : 8,
+      }}
+    >
+      ← {label}
+    </button>
+  );
+}
+
+function SegmentedBar({ owned, total }: { owned: number; total: number }) {
+  const segments = Math.max(total, 1);
+  return (
+    <div style={{ display: "flex", gap: 4, width: "100%" }}>
+      {Array.from({ length: segments }).map((_, i) => (
+        <div
+          key={i}
+          style={{
+            flex: 1,
+            height: 6,
+            background: i < owned ? CHARTREUSE : "#2A2A2A",
+            borderRadius: 0,
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
+function Pill({ bg, color, children }: { bg: string; color: string; children: React.ReactNode }) {
+  return (
+    <span
+      style={{
+        display: "inline-block",
+        background: bg,
+        color,
+        fontFamily: '"Space Mono", monospace',
+        fontSize: 10,
+        letterSpacing: "0.1em",
+        textTransform: "uppercase",
+        padding: "4px 9px",
+        borderRadius: 999,
+        fontWeight: 700,
+        lineHeight: 1,
+      }}
+    >
+      {children}
+    </span>
+  );
+}
+
+function PieceCard({
+  borderColor,
+  pillBg,
+  pillColor,
+  pillLabel,
+  title,
+  body,
+  action,
+}: {
+  borderColor: string;
+  pillBg: string;
+  pillColor: string;
+  pillLabel: string;
+  title: string;
+  body: string;
+  action: { label: string; onClick: () => void };
+}) {
+  return (
+    <article
+      style={{
+        background: OFFWHITE,
+        color: BLACK,
+        borderLeft: `5px solid ${borderColor}`,
+        padding: "14px 14px 14px 14px",
+        display: "flex",
+        flexDirection: "column",
+        gap: 8,
+      }}
+    >
+      <Pill bg={pillBg} color={pillColor}>{pillLabel}</Pill>
+      <div
+        style={{
+          fontFamily: '"Space Grotesk", sans-serif',
+          fontWeight: 600,
+          fontSize: 16,
+          color: BLACK,
+          lineHeight: 1.25,
+          textTransform: "lowercase",
+        }}
+      >
+        {title}
+      </div>
+      <div
+        style={{
+          fontFamily: '"Space Grotesk", sans-serif',
+          fontSize: 13,
+          color: "#3A3A3A",
+          lineHeight: 1.4,
+        }}
+      >
+        {body}
+      </div>
+      <button
+        onClick={action.onClick}
+        style={{
+          alignSelf: "flex-start",
+          background: "transparent",
+          border: "none",
+          color: BLACK,
+          fontFamily: '"Space Mono", monospace',
+          fontSize: 11,
+          letterSpacing: "0.12em",
+          textTransform: "uppercase",
+          cursor: "pointer",
+          padding: 0,
+          textDecoration: "underline",
+          textUnderlineOffset: 3,
+        }}
+      >
+        {action.label} →
+      </button>
+    </article>
+  );
+}
+
+function GapCard({
+  categoryLabel,
+  pillLabel,
+  intro,
+  suggestions,
+  shoppingListCount,
+  shoppingListSuggestionIds,
+  addedLabel,
+  addLabel,
+  fullLabel,
+  imgMissingLabel,
+  onAdd,
+}: {
+  categoryLabel: string;
+  pillLabel: string;
+  intro: string;
+  suggestions: InspirationLibraryEntry[];
+  shoppingListCount: number;
+  shoppingListSuggestionIds: Set<string>;
+  addedLabel: string;
+  addLabel: string;
+  fullLabel: string;
+  imgMissingLabel: string;
+  onAdd: (item: InspirationLibraryEntry) => void;
+}) {
+  const cap = shoppingListCount >= 10;
+  return (
+    <article
+      style={{
+        background: OFFWHITE,
+        color: BLACK,
+        borderLeft: `5px solid ${BLACK}`,
+        padding: 14,
+        display: "flex",
+        flexDirection: "column",
+        gap: 10,
+      }}
+    >
+      <Pill bg={BLACK} color={OFFWHITE}>{pillLabel}</Pill>
+      <div
+        style={{
+          fontFamily: '"Space Grotesk", sans-serif',
+          fontWeight: 600,
+          fontSize: 16,
+          color: BLACK,
+          lineHeight: 1.25,
+          textTransform: "lowercase",
+        }}
+      >
+        {categoryLabel}
+      </div>
+      <div
+        style={{
+          fontFamily: '"Space Grotesk", sans-serif',
+          fontSize: 13,
+          color: "#3A3A3A",
+          lineHeight: 1.4,
+        }}
+      >
+        {intro}
+      </div>
+
+      {suggestions.length === 0 ? (
+        <div
+          style={{
+            fontFamily: '"Space Mono", monospace',
+            fontSize: 11,
+            letterSpacing: "0.08em",
+            textTransform: "uppercase",
+            color: "#666",
+            padding: "12px 0",
+          }}
+        >
+          {imgMissingLabel}
+        </div>
+      ) : (
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginTop: 4 }}>
+          {suggestions.slice(0, 2).map((item) => {
+            const suggestionId = `look-item-${item.id}`;
+            const already = shoppingListSuggestionIds.has(suggestionId);
+            return (
+              <SuggestionTile
+                key={item.id}
+                item={item}
+                already={already}
+                disabled={cap && !already}
+                addLabel={cap && !already ? fullLabel : (already ? addedLabel : addLabel)}
+                imgMissingLabel={imgMissingLabel}
+                onAdd={() => {
+                  if (already || cap) return;
+                  onAdd(item);
+                }}
+              />
+            );
+          })}
+        </div>
+      )}
+    </article>
+  );
+}
+
+function SuggestionTile({
+  item,
+  already,
+  disabled,
+  addLabel,
+  imgMissingLabel,
+  onAdd,
+}: {
+  item: InspirationLibraryEntry;
+  already: boolean;
+  disabled: boolean;
+  addLabel: string;
+  imgMissingLabel: string;
+  onAdd: () => void;
+}) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+      <div
+        style={{
+          position: "relative",
+          width: "100%",
+          aspectRatio: "3 / 4",
+          background: "#E4E4DE",
+          overflow: "hidden",
+          border: `1px solid ${BLACK}`,
+        }}
+      >
+        {!failed ? (
+          <img
+            src={item.image_url}
+            alt=""
+            loading="lazy"
+            onError={() => setFailed(true)}
+            style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+          />
+        ) : (
+          <div
+            style={{
+              position: "absolute",
+              inset: 0,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              fontFamily: '"Space Mono", monospace',
+              fontSize: 10,
+              letterSpacing: "0.08em",
+              textTransform: "uppercase",
+              color: "#666",
+              textAlign: "center",
+              padding: 8,
+            }}
+          >
+            {imgMissingLabel}
+          </div>
+        )}
+        <button
+          onClick={onAdd}
+          disabled={disabled || already}
+          aria-label={addLabel}
+          style={{
+            position: "absolute",
+            right: 6,
+            bottom: 6,
+            width: 32,
+            height: 32,
+            background: already ? OFFWHITE : CHARTREUSE,
+            color: BLACK,
+            border: `1px solid ${BLACK}`,
+            borderRadius: 999,
+            cursor: disabled || already ? "default" : "pointer",
+            fontFamily: '"Space Grotesk", sans-serif',
+            fontWeight: 700,
+            fontSize: 18,
+            lineHeight: 1,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            opacity: disabled && !already ? 0.5 : 1,
+          }}
+        >
+          {already ? "✓" : "+"}
+        </button>
+      </div>
+      <div
+        style={{
+          fontFamily: '"Space Mono", monospace',
+          fontSize: 10,
+          letterSpacing: "0.08em",
+          textTransform: "uppercase",
+          color: BLACK,
+          lineHeight: 1.2,
+        }}
+      >
+        {prettify(item.dominant_color)} {prettify(item.primary_category)}
+      </div>
+      <div
+        style={{
+          fontFamily: '"Space Grotesk", sans-serif',
+          fontSize: 11,
+          color: "#3A3A3A",
+          lineHeight: 1.3,
+        }}
+      >
+        {addLabel}
+      </div>
+    </div>
+  );
+}
