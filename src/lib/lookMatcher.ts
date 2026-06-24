@@ -9,6 +9,10 @@ type WardrobeLike = {
   category: string;
   garmentType?: string;
   colour: string;
+  colourHex?: string;
+  name?: string;
+  thumb?: string;
+  sourceThumb?: string;
 };
 
 const SLOT_MAP: Record<string, Slot> = {

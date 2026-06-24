@@ -3,7 +3,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { getInspirationLooks, type InspirationLibraryEntry } from "@/lib/inspirationData";
 import { countOwnedPieces } from "@/lib/lookMatcher";
-import { useT } from "@/lib/i18n";
+import { useT, useI18n } from "@/lib/i18n";
+
+const PAGE_SIZE = 4;
 
 type WardrobeLike = {
   id: string;
@@ -247,32 +249,50 @@ export function LooksFeed({
   onOpenLook,
 }: LooksFeedProps) {
   const t = useT();
+  const { lang } = useI18n();
+  const isPt = lang === "pt-BR";
+
+  const [broadened, setBroadened] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [rows, setRows] = useState<RenderRow[] | null>(null);
 
-  const looks = useMemo(() => {
+  const seasonNorm = String(userSeason ?? "").trim().toLowerCase();
+  const kibbeNorm = String(userKibbeFamily ?? "").trim().toLowerCase();
+
+  // Reset pagination + broaden state when the user's profile changes.
+  useEffect(() => {
+    setBroadened(false);
+    setVisibleCount(PAGE_SIZE);
+  }, [seasonNorm, kibbeNorm]);
+
+  // Strict matches: Kibbe AND season must both match. No silent fallback.
+  const strictLooks = useMemo(() => {
+    if (!kibbeNorm || !seasonNorm) return [] as InspirationLibraryEntry[];
     const all = getInspirationLooks();
-    const seasonNorm = String(userSeason ?? "").trim().toLowerCase();
-    const kibbeNorm = String(userKibbeFamily ?? "").trim().toLowerCase();
-    if (!kibbeNorm) return [] as InspirationLibraryEntry[];
+    return all
+      .filter((l) =>
+        (l.kibbe_tags || []).some((k) => String(k).trim().toLowerCase() === kibbeNorm) &&
+        String(l.primary_season ?? "").trim().toLowerCase() === seasonNorm,
+      )
+      .sort((a, b) => (b.match_confidence ?? 0) - (a.match_confidence ?? 0));
+  }, [seasonNorm, kibbeNorm]);
 
-    const matchesKibbe = (look: InspirationLibraryEntry) =>
-      (look.kibbe_tags || []).some((k) => String(k).trim().toLowerCase() === kibbeNorm);
+  // Broadened matches: same season, any Kibbe. Only used if the user opts in.
+  const broadenedLooks = useMemo(() => {
+    if (!seasonNorm) return [] as InspirationLibraryEntry[];
+    const strictIds = new Set(strictLooks.map((l) => l.id));
+    const all = getInspirationLooks();
+    return all
+      .filter((l) =>
+        !strictIds.has(l.id) &&
+        String(l.primary_season ?? "").trim().toLowerCase() === seasonNorm,
+      )
+      .sort((a, b) => (b.match_confidence ?? 0) - (a.match_confidence ?? 0));
+  }, [seasonNorm, strictLooks]);
 
-    let filtered = all.filter(
-      (l) =>
-        matchesKibbe(l) &&
-        (!seasonNorm || String(l.primary_season ?? "").trim().toLowerCase() === seasonNorm),
-    );
-
-    // Broaden by dropping season if we don't have enough results.
-    if (filtered.length < 8) {
-      filtered = all.filter(matchesKibbe);
-    }
-
-    return filtered.sort(
-      (a, b) => (b.match_confidence ?? 0) - (a.match_confidence ?? 0),
-    );
-  }, [userSeason, userKibbeFamily]);
+  const looks = useMemo(() => {
+    return broadened ? [...strictLooks, ...broadenedLooks] : strictLooks;
+  }, [broadened, strictLooks, broadenedLooks]);
 
   // Compute ownership badges once per mount / when inputs change.
   useEffect(() => {
@@ -282,6 +302,30 @@ export function LooksFeed({
     });
     setRows(computed);
   }, [looks, wardrobeItems]);
+
+  const visibleRows = rows ? rows.slice(0, visibleCount) : null;
+  const hasMore = rows ? rows.length > visibleCount : false;
+
+  const strictCount = strictLooks.length;
+  const seasonLabel = String(userSeason ?? "").replace(/_/g, " ").trim() || (isPt ? "estação" : "season");
+  const kibbeLabel = String(userKibbeFamily ?? "").replace(/_/g, " ").trim() || "kibbe";
+
+  // Inline copy (kept in-file to honour the "only these three files" constraint).
+  const copy = isPt
+    ? {
+        thin: `Apenas ${strictCount} look${strictCount === 1 ? "" : "s"} combina${strictCount === 1 ? "" : "m"} com seu perfil ${seasonLabel} · ${kibbeLabel} agora. seu acervo ainda está crescendo.`,
+        zero: `seu edit ${seasonLabel} · ${kibbeLabel} ainda está sendo construído.`,
+        broaden: "mostrar looks da sua paleta em um estilo próximo",
+        showMore: "ver mais looks",
+        broadenedBanner: "agora mostrando looks na sua paleta com silhuetas próximas.",
+      }
+    : {
+        thin: `Only ${strictCount} look${strictCount === 1 ? "" : "s"} match your ${seasonLabel} · ${kibbeLabel} profile right now. Your edit is still growing.`,
+        zero: `Your ${seasonLabel} · ${kibbeLabel} edit is still being built.`,
+        broaden: "Show looks for your palette in a nearby style",
+        showMore: "show me more looks",
+        broadenedBanner: "now showing looks in your palette with nearby silhouettes.",
+      };
 
   return (
     <div
@@ -351,12 +395,12 @@ export function LooksFeed({
         </div>
       )}
 
-      {rows !== null && rows.length === 0 && (
+      {/* No profile yet — show the existing empty copy. */}
+      {rows !== null && (!kibbeNorm || !seasonNorm) && (
         <div
           style={{
             border: `1px solid ${OFFWHITE}`,
             padding: 20,
-            background: "transparent",
             color: OFFWHITE,
             fontFamily: '"Space Grotesk", sans-serif',
             fontSize: 14,
@@ -367,21 +411,131 @@ export function LooksFeed({
         </div>
       )}
 
-      {rows !== null && rows.length > 0 && (
-        <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-          {rows.map((row) => (
-            <LookCard
-              key={row.look.id}
-              row={row}
-              onOpen={() => onOpenLook(row.look.id)}
-              ctaLabel={t("looks.cta")}
-              ownPrefix={t("looks.youOwn")}
-              ownJoin={t("looks.of")}
-              imgErrorLabel={t("looks.imageMissing")}
-            />
-          ))}
-        </div>
+      {rows !== null && kibbeNorm && seasonNorm && (
+        <>
+          {visibleRows && visibleRows.length > 0 && (
+            <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+              {visibleRows.map((row) => (
+                <LookCard
+                  key={row.look.id}
+                  row={row}
+                  onOpen={() => onOpenLook(row.look.id)}
+                  ctaLabel={t("looks.cta")}
+                  ownPrefix={t("looks.youOwn")}
+                  ownJoin={t("looks.of")}
+                  imgErrorLabel={t("looks.imageMissing")}
+                />
+              ))}
+            </div>
+          )}
+
+          {/* Show-more pager (only inside the current scope: strict OR broadened). */}
+          {hasMore && (
+            <button
+              onClick={() => setVisibleCount((v) => v + PAGE_SIZE)}
+              style={{
+                marginTop: 24,
+                width: "100%",
+                background: "transparent",
+                color: CHARTREUSE,
+                fontFamily: '"Space Mono", monospace',
+                fontSize: 11,
+                letterSpacing: "0.12em",
+                textTransform: "uppercase",
+                padding: "14px 16px",
+                border: `1px solid ${CHARTREUSE}`,
+                borderRadius: 0,
+                cursor: "pointer",
+              }}
+            >
+              {copy.showMore} →
+            </button>
+          )}
+
+          {/* Honest thin / empty messaging — only after we've shown what we have. */}
+          {!broadened && strictCount > 0 && strictCount < 4 && visibleCount >= strictCount && (
+            <ThinStateBlock message={copy.thin} buttonLabel={copy.broaden} onBroaden={() => { setBroadened(true); setVisibleCount(PAGE_SIZE); }} />
+          )}
+
+          {!broadened && strictCount === 0 && (
+            <ThinStateBlock message={copy.zero} buttonLabel={copy.broaden} onBroaden={() => { setBroadened(true); setVisibleCount(PAGE_SIZE); }} />
+          )}
+
+          {broadened && (
+            <div
+              style={{
+                marginTop: 24,
+                padding: "12px 14px",
+                border: `1px dashed ${OLIVE_LIGHT}`,
+                color: "#B5B5AE",
+                fontFamily: '"Space Mono", monospace',
+                fontSize: 11,
+                letterSpacing: "0.08em",
+                textTransform: "uppercase",
+                lineHeight: 1.4,
+              }}
+            >
+              {copy.broadenedBanner}
+            </div>
+          )}
+        </>
       )}
+    </div>
+  );
+}
+
+const OLIVE_LIGHT = "#8B9A46";
+
+function ThinStateBlock({
+  message,
+  buttonLabel,
+  onBroaden,
+}: {
+  message: string;
+  buttonLabel: string;
+  onBroaden: () => void;
+}) {
+  return (
+    <div
+      style={{
+        marginTop: 28,
+        padding: 20,
+        border: `1px solid ${OFFWHITE}`,
+        display: "flex",
+        flexDirection: "column",
+        gap: 14,
+      }}
+    >
+      <p
+        style={{
+          margin: 0,
+          fontFamily: '"Space Grotesk", sans-serif',
+          fontSize: 14,
+          lineHeight: 1.5,
+          color: OFFWHITE,
+        }}
+      >
+        {message}
+      </p>
+      <button
+        onClick={onBroaden}
+        style={{
+          alignSelf: "flex-start",
+          background: CHARTREUSE,
+          color: BLACK,
+          fontFamily: '"Space Grotesk", sans-serif',
+          fontWeight: 600,
+          fontSize: 13,
+          letterSpacing: "0.04em",
+          textTransform: "lowercase",
+          padding: "10px 16px",
+          border: "none",
+          borderRadius: 0,
+          cursor: "pointer",
+        }}
+      >
+        {buttonLabel} →
+      </button>
     </div>
   );
 }
