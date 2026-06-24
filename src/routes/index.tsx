@@ -4,6 +4,8 @@ import { toast } from "sonner";
 import { useI18n, useT, aiLanguageInstruction, directionLabel, tStatic, localizeFeatureValue, translateAnalysisPhrase, type Lang } from "@/lib/i18n";
 import { InstallPromptSheet, hasSeenInstallPrompt } from "@/components/InstallPrompt";
 import { SaveProgressSheet } from "@/components/SaveProgressSheet";
+import { LooksFeed } from "@/components/LooksFeed";
+import { getLookById } from "@/lib/inspirationData";
 import { supabase } from "@/integrations/supabase/client";
 import {
   hydrateFromCloud,
