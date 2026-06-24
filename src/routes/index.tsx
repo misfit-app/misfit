@@ -4,6 +4,8 @@ import { toast } from "sonner";
 import { useI18n, useT, aiLanguageInstruction, directionLabel, tStatic, localizeFeatureValue, translateAnalysisPhrase, type Lang } from "@/lib/i18n";
 import { InstallPromptSheet, hasSeenInstallPrompt } from "@/components/InstallPrompt";
 import { SaveProgressSheet } from "@/components/SaveProgressSheet";
+import { LooksFeed } from "@/components/LooksFeed";
+import { getLookById } from "@/lib/inspirationData";
 import { supabase } from "@/integrations/supabase/client";
 import {
   hydrateFromCloud,
@@ -131,6 +133,8 @@ type Screen =
   | "05" | "06" | "06b" | "07" | "08" | "09" | "10"
   | "11" | "11b" | "12" | "12s" | "12p" | "13" | "14" | "15" | "16" | "17"
   | "outfits"
+  | "looks"
+  | "look"
   | "results"
   | "meaning";
 
@@ -856,7 +860,8 @@ function fileToBase64Original(file: File): Promise<{ data: string; mime: string;
 function App() {
   const hydrated = useHydrated();
   const [screen, setScreen] = useState<Screen>("01");
-  const [navTab, setNavTab] = useState<"wardrobe" | "outfits" | "results" | "profile">("wardrobe");
+  const [navTab, setNavTab] = useState<"wardrobe" | "outfits" | "looks" | "results" | "profile">("wardrobe");
+  const [selectedLookId, setSelectedLookId] = useState<number | null>(null);
   const [showOutfitsToast, setShowOutfitsToast] = useState(false);
   const [hasSeenOutfitsToast, setHasSeenOutfitsToast] = useState(false);
   useEffect(() => {
@@ -2325,11 +2330,47 @@ Return ONLY valid JSON — no markdown, no explanation:
         />
       );
       break;
+    case "looks": {
+      const userKibbeFamily = kibbe?.type ? getKibbeFamily(kibbe.type) : null;
+      const userSeason = (meaning?.finalSeason || colour?.season || null) as string | null;
+      content = (
+        <LooksFeed
+          wardrobeItems={wardrobe}
+          userSeason={userSeason}
+          userKibbeFamily={userKibbeFamily}
+          onOpenLook={(id) => { setSelectedLookId(id); goto("look"); }}
+        />
+      );
+      break;
+    }
+    case "look": {
+      const look = selectedLookId != null ? getLookById(selectedLookId) : null;
+      content = (
+        <div style={{ minHeight: "100vh", background: "#0D0D0D", color: "#F0F0EB", padding: "24px 16px 100px" }}>
+          <button
+            onClick={() => { setNavTab("looks"); goto("looks"); }}
+            style={{ background: "transparent", border: "none", color: "#C8E600", fontFamily: '"Space Mono", monospace', fontSize: 11, letterSpacing: "0.1em", textTransform: "uppercase", cursor: "pointer", padding: 0, marginBottom: 16 }}
+          >
+            ← {tStatic("looks.detail.back")}
+          </button>
+          <h1 style={{ fontFamily: '"DM Serif Display", serif', fontStyle: "italic", fontSize: 32, margin: "0 0 16px" }}>
+            {tStatic("looks.detail.title")}
+          </h1>
+          {look ? (
+            <img src={look.image_url} alt="" style={{ width: "100%", maxWidth: 420, display: "block", marginBottom: 16, border: "1px solid #F0F0EB" }} />
+          ) : null}
+          <p style={{ fontFamily: '"Space Grotesk", sans-serif', fontSize: 14, color: "#B5B5AE", maxWidth: 360 }}>
+            {tStatic("looks.detail.soon")}
+          </p>
+        </div>
+      );
+      break;
+    }
   }
 
-  const showNav = ["11", "16", "17", "results", "outfits"].includes(screen) || (screen === "11" && wardrobe.length === 0);
+  const showNav = ["11", "16", "17", "results", "outfits", "looks", "look"].includes(screen) || (screen === "11" && wardrobe.length === 0);
   // include nav padding on these screens
-  const hasNavClass = ["11", "16", "17", "results", "outfits"].includes(screen);
+  const hasNavClass = ["11", "16", "17", "results", "outfits", "looks", "look"].includes(screen);
   const isWardrobeFlowScreen = ["11", "12", "12s", "13", "14", "15", "16"].includes(screen);
   const wardrobeRecoveryTarget: Screen = "16";
 
@@ -2484,12 +2525,13 @@ Return ONLY valid JSON — no markdown, no explanation:
           tab={navTab}
           locked={!hasCompletedOnboarding}
           setTab={(t) => {
-            if (!hasCompletedOnboarding && (t === "outfits" || t === "results")) return;
+            if (!hasCompletedOnboarding && (t === "outfits" || t === "looks" || t === "results")) return;
             setNavTab(t);
             if (t === "wardrobe") goto(wardrobe.length === 0 ? "11" : "16");
             else if (t === "results") goto("results");
             else if (t === "profile") goto("17");
             else if (t === "outfits") goto("outfits");
+            else if (t === "looks") goto("looks");
           }}
         />
       )}
@@ -7421,13 +7463,14 @@ function BottomNav({
   tab, setTab, locked,
 }: {
   tab: string;
-  setTab: (t: "wardrobe" | "outfits" | "results" | "profile") => void;
+  setTab: (t: "wardrobe" | "outfits" | "looks" | "results" | "profile") => void;
   locked?: boolean;
 }) {
   const t = useT();
-  const tabs: { k: "wardrobe" | "outfits" | "results" | "profile"; i: string; l: string; lockable: boolean; soonBadge?: "soon" | "locked" }[] = [
+  const tabs: { k: "wardrobe" | "outfits" | "looks" | "results" | "profile"; i: string; l: string; lockable: boolean; soonBadge?: "soon" | "locked" }[] = [
     { k: "wardrobe", i: "ti-hanger", l: t("nav.wardrobe"), lockable: false },
     { k: "outfits", i: "ti-shirt-sport", l: t("nav.outfits"), lockable: true, soonBadge: "locked" },
+    { k: "looks", i: "ti-photo", l: t("nav.looks"), lockable: true, soonBadge: "locked" },
     { k: "results", i: "ti-sparkles", l: t("nav.results"), lockable: true, soonBadge: "locked" },
     { k: "profile", i: "ti-user", l: t("nav.profile"), lockable: false },
   ];
