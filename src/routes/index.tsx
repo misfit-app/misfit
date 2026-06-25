@@ -5600,7 +5600,7 @@ function ScreenShoppingList({ items, onBack, onRemove }: { items: ShoppingItem[]
               <li key={it.id} style={{ background: "#F0F0EB", color: "#0D0D0D", display: "flex", gap: 12, padding: 12, borderLeft: it.isIllustration ? "5px solid #C8E600" : "5px solid #0D0D0D" }}>
                 <div style={{ flexShrink: 0, width: 72, height: 90, background: "#E4E4DE", overflow: "hidden", border: "1px solid #0D0D0D" }}>
                   {img && (
-                    <img src={img} alt={it.name} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", filter: it.isIllustration ? "saturate(0.35) contrast(0.95)" : undefined, opacity: it.isIllustration ? 0.92 : 1 }} />
+                    <img src={img} alt={it.name} loading="lazy" referrerPolicy="no-referrer" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", filter: it.isIllustration ? "saturate(0.35) contrast(0.95)" : undefined, opacity: it.isIllustration ? 0.92 : 1 }} />
                   )}
                 </div>
                 <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 6, minWidth: 0 }}>
