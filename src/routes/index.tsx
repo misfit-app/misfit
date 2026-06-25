@@ -1990,15 +1990,18 @@ function App() {
           wardrobeItems={wardrobe}
           userSeason={userSeason}
           userKibbeFamily={userKibbeFamily}
-          onOpenLook={(id) => { setSelectedLookId(id); goto("look"); }}
+          anchorItem={looksAnchor}
+          anchorLabel={looksAnchorLabel}
+          onClearAnchor={() => { setLooksAnchor(null); setLooksAnchorLabel(null); }}
+          onOpenLook={(look) => { setSelectedLook(look); goto("look"); }}
         />
       );
       break;
     }
     case "look": {
-      content = selectedLookId != null ? (
+      content = selectedLook != null ? (
         <CompleteTheLook
-          lookId={selectedLookId}
+          look={selectedLook}
           wardrobeItems={wardrobe}
           shoppingListCount={shoppingList.length}
           shoppingListSuggestionIds={new Set(shoppingList.map((s) => s.suggestionId))}
@@ -2017,8 +2020,8 @@ function App() {
                 colour: item.dominant_color,
                 imageUrl: item.image_url,
                 pinterestUrl: item.source_url,
-                inspirationName: `look #${ctx.lookId}`,
-                anchorName: `look #${ctx.lookId}`,
+                inspirationName: `look ${ctx.lookId}`,
+                anchorName: `look ${ctx.lookId}`,
                 anchorItemId: `look-${ctx.lookId}`,
 
               }];
