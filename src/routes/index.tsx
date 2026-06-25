@@ -5458,7 +5458,7 @@ function ItemDetailSheet({ item, userKibbeType, onClose, onDelete, onStyleThis }
         <button onClick={onClose} aria-label={t("item.aria.close")} style={{ position: "absolute", top: 10, right: 12, width: 32, height: 32, fontSize: 22, color: "#555", background: "transparent" }}>×</button>
         <div style={{ background: item.colourHex || "#d8d8d4", aspectRatio: "3 / 4", maxHeight: 320, display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", marginTop: 8 }}>
           {item.thumb && !item.imageFailed ? (
-            <img src={item.thumb} alt={itemName} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+            <img src={item.thumb} alt={itemName} loading="lazy" referrerPolicy="no-referrer" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
           ) : (
             <i className={`ti ${(item.category || "").toLowerCase().includes("dress") ? "ti-dress" : "ti-shirt"}`} style={{ fontSize: 64, color: "#fff", opacity: 0.95 }} />
           )}
