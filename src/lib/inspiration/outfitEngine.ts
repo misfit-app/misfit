@@ -91,7 +91,7 @@ export async function getLooksFeed(args: {
   const out: ResolvedLook[] = [];
   for (const look of looks) {
     const used = new Set<string>();
-    const slots = [];
+    const slots: import("./types").ResolvedSuggestion[] = [];
     for (const piece of look.pieces) {
       const wardrobeMatch = findWardrobeMatch(piece.slot, piece.colour, wardrobe, used);
       if (wardrobeMatch) used.add(wardrobeMatch.id);
