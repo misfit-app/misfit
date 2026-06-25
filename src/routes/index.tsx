@@ -6087,6 +6087,8 @@ function ItemCard({ item, onRemove, userKibbeType, onCategoryChange, onRefresh, 
           <img
             src={item.thumb}
             alt={itemName}
+            loading="lazy"
+            referrerPolicy="no-referrer"
             onError={() => setImgFailed(true)}
             style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
           />
