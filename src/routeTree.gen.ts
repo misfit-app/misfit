@@ -14,6 +14,7 @@ import { Route as ApiStyleRecipeRouteImport } from './routes/api/style-recipe'
 import { Route as ApiSaveEmailRouteImport } from './routes/api/save-email'
 import { Route as ApiIllustratePieceRouteImport } from './routes/api/illustrate-piece'
 import { Route as ApiGenerateProductImageRouteImport } from './routes/api/generate-product-image'
+import { Route as ApiGenerateInspirationItemRouteImport } from './routes/api/generate-inspiration-item'
 import { Route as ApiClaudeRouteImport } from './routes/api/claude'
 
 const IndexRoute = IndexRouteImport.update({
@@ -41,6 +42,12 @@ const ApiGenerateProductImageRoute = ApiGenerateProductImageRouteImport.update({
   path: '/api/generate-product-image',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiGenerateInspirationItemRoute =
+  ApiGenerateInspirationItemRouteImport.update({
+    id: '/api/generate-inspiration-item',
+    path: '/api/generate-inspiration-item',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiClaudeRoute = ApiClaudeRouteImport.update({
   id: '/api/claude',
   path: '/api/claude',
@@ -50,6 +57,7 @@ const ApiClaudeRoute = ApiClaudeRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/api/claude': typeof ApiClaudeRoute
+  '/api/generate-inspiration-item': typeof ApiGenerateInspirationItemRoute
   '/api/generate-product-image': typeof ApiGenerateProductImageRoute
   '/api/illustrate-piece': typeof ApiIllustratePieceRoute
   '/api/save-email': typeof ApiSaveEmailRoute
@@ -58,6 +66,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/api/claude': typeof ApiClaudeRoute
+  '/api/generate-inspiration-item': typeof ApiGenerateInspirationItemRoute
   '/api/generate-product-image': typeof ApiGenerateProductImageRoute
   '/api/illustrate-piece': typeof ApiIllustratePieceRoute
   '/api/save-email': typeof ApiSaveEmailRoute
@@ -67,6 +76,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/api/claude': typeof ApiClaudeRoute
+  '/api/generate-inspiration-item': typeof ApiGenerateInspirationItemRoute
   '/api/generate-product-image': typeof ApiGenerateProductImageRoute
   '/api/illustrate-piece': typeof ApiIllustratePieceRoute
   '/api/save-email': typeof ApiSaveEmailRoute
@@ -77,6 +87,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/api/claude'
+    | '/api/generate-inspiration-item'
     | '/api/generate-product-image'
     | '/api/illustrate-piece'
     | '/api/save-email'
@@ -85,6 +96,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/api/claude'
+    | '/api/generate-inspiration-item'
     | '/api/generate-product-image'
     | '/api/illustrate-piece'
     | '/api/save-email'
@@ -93,6 +105,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/api/claude'
+    | '/api/generate-inspiration-item'
     | '/api/generate-product-image'
     | '/api/illustrate-piece'
     | '/api/save-email'
@@ -102,6 +115,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ApiClaudeRoute: typeof ApiClaudeRoute
+  ApiGenerateInspirationItemRoute: typeof ApiGenerateInspirationItemRoute
   ApiGenerateProductImageRoute: typeof ApiGenerateProductImageRoute
   ApiIllustratePieceRoute: typeof ApiIllustratePieceRoute
   ApiSaveEmailRoute: typeof ApiSaveEmailRoute
@@ -145,6 +159,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiGenerateProductImageRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/generate-inspiration-item': {
+      id: '/api/generate-inspiration-item'
+      path: '/api/generate-inspiration-item'
+      fullPath: '/api/generate-inspiration-item'
+      preLoaderRoute: typeof ApiGenerateInspirationItemRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/claude': {
       id: '/api/claude'
       path: '/api/claude'
@@ -158,6 +179,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ApiClaudeRoute: ApiClaudeRoute,
+  ApiGenerateInspirationItemRoute: ApiGenerateInspirationItemRoute,
   ApiGenerateProductImageRoute: ApiGenerateProductImageRoute,
   ApiIllustratePieceRoute: ApiIllustratePieceRoute,
   ApiSaveEmailRoute: ApiSaveEmailRoute,
