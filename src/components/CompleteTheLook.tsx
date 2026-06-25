@@ -1,9 +1,15 @@
 // CompleteTheLook — detail view shown when a user taps a look in LooksFeed.
 // Classifies each component piece against the wardrobe (own / gap) and
 // renders gap suggestions with an add-to-shopping-list action.
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { getLookById, type InspirationLibraryEntry } from "@/lib/inspirationData";
-import { matchLookToWardrobe, countOwnedPieces } from "@/lib/lookMatcher";
+import {
+  matchLookToWardrobe,
+  countOwnedPieces,
+  enrichGapsWithIllustrations,
+  type LookMatch,
+  type PieceIllustration,
+} from "@/lib/lookMatcher";
 import { dbEntryToStyledLook } from "@/lib/stylingEngine";
 import { useT } from "@/lib/i18n";
 
