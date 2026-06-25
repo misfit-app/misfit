@@ -431,6 +431,8 @@ function GapCard({
   pillLabel,
   intro,
   suggestions,
+  illustration,
+  illustrationLabel,
   shoppingListCount,
   shoppingListSuggestionIds,
   addedLabel,
@@ -443,6 +445,8 @@ function GapCard({
   pillLabel: string;
   intro: string;
   suggestions: InspirationLibraryEntry[];
+  illustration?: PieceIllustration;
+  illustrationLabel: string;
   shoppingListCount: number;
   shoppingListSuggestionIds: Set<string>;
   addedLabel: string;
