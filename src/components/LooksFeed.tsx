@@ -1,58 +1,67 @@
-// LooksFeed — a Kibbe + season filtered feed of inspiration looks, with a
-// per-look ownership badge powered by lookMatcher.
-import { useEffect, useMemo, useState } from "react";
-import { getInspirationLooks, type InspirationLibraryEntry } from "@/lib/inspirationData";
-import { countOwnedPieces } from "@/lib/lookMatcher";
-import { dbEntryToStyledLook } from "@/lib/stylingEngine";
+// LooksFeed — primary "looks made for you" surface, plus the "style this"
+// anchor flow. Calls getStyledLooks (Tier 1 database + Tier 2 AI fallback)
+// and renders 4 at a time with "show me more" pagination.
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  getStyledLooks,
+  type AnchorItem,
+  type StyledLook,
+} from "@/lib/stylingEngine";
+import {
+  countOwnedPieces,
+  matchLookToWardrobe,
+} from "@/lib/lookMatcher";
 import { useT, useI18n } from "@/lib/i18n";
 
 const PAGE_SIZE = 4;
+
+const CHARTREUSE = "#C8E600";
+const BLACK = "#0D0D0D";
+const OFFWHITE = "#F0F0EB";
 
 type WardrobeLike = {
   id: string;
   category: string;
   garmentType?: string;
   colour: string;
+  colourHex?: string;
+  thumb?: string;
+  sourceThumb?: string;
+  name?: string;
 };
 
 type LooksFeedProps = {
   wardrobeItems: WardrobeLike[];
   userSeason: string | null | undefined;
   userKibbeFamily: string | null | undefined;
-  onOpenLook: (lookId: number) => void;
+  anchorItem?: AnchorItem | null;
+  anchorLabel?: string | null;
+  onClearAnchor?: () => void;
+  onOpenLook: (look: StyledLook) => void;
 };
-
-const CHARTREUSE = "#C8E600";
-const BLACK = "#0D0D0D";
-const OFFWHITE = "#F0F0EB";
 
 function prettify(s: string): string {
   return String(s ?? "").replace(/_/g, " ").trim();
 }
 
-function vibeNameFromTags(tags: string[]): string {
-  if (!tags || tags.length === 0) return "a quiet look";
-  // Prefer descriptive tags over generic structural ones.
-  const preferred = tags.find((t) => /luxury|romantic|coastal|editorial|minimal|gamine|dramatic|softness|elevated|effortless|bohemian|streetwear|preppy|coquette|grunge|cottagecore/i.test(t));
-  return prettify(preferred ?? tags[0]);
-}
-
-function pieceSummary(look: InspirationLibraryEntry): string {
-  const primary = `${prettify(look.dominant_color)} ${prettify(look.primary_category)}`.trim();
-  const secColour = (look.secondary_colors && look.secondary_colors[0]) || "";
-  const secCat = look.secondary_category || "";
-  if (secCat && String(secCat).trim().length > 0) {
-    const secondary = `${prettify(secColour)} ${prettify(secCat)}`.trim();
-    return `${primary} + ${secondary}`;
-  }
-  return primary;
-}
-
 type RenderRow = {
-  look: InspirationLibraryEntry;
+  look: StyledLook;
   owned: number;
   total: number;
+  composedThumbs: string[]; // for AI looks: matched wardrobe / suggestion thumbnails
 };
+
+function vibeName(look: StyledLook): string {
+  const v = (look.vibe ?? "").trim();
+  return prettify(v) || "a quiet look";
+}
+
+function pieceSummary(look: StyledLook): string {
+  const parts = look.pieces.slice(0, 2).map(
+    (p) => `${prettify(p.colour)} ${prettify(p.category)}`.trim(),
+  );
+  return parts.filter(Boolean).join(" + ");
+}
 
 function LookCard({
   row,
@@ -61,6 +70,7 @@ function LookCard({
   ownPrefix,
   ownJoin,
   imgErrorLabel,
+  styledForYouLabel,
 }: {
   row: RenderRow;
   onOpen: () => void;
@@ -68,10 +78,12 @@ function LookCard({
   ownPrefix: string;
   ownJoin: string;
   imgErrorLabel: string;
+  styledForYouLabel: string;
 }) {
   const [imgLoaded, setImgLoaded] = useState(false);
   const [imgFailed, setImgFailed] = useState(false);
-  const { look, owned, total } = row;
+  const { look, owned, total, composedThumbs } = row;
+  const isAi = look.source === "ai";
 
   return (
     <article
@@ -94,10 +106,10 @@ function LookCard({
           overflow: "hidden",
         }}
       >
-        {!imgFailed ? (
+        {!isAi && look.heroImageUrl && !imgFailed ? (
           <img
-            src={look.image_url}
-            alt={vibeNameFromTags(look.style_tags)}
+            src={look.heroImageUrl}
+            alt={vibeName(look)}
             loading="lazy"
             onLoad={() => setImgLoaded(true)}
             onError={() => setImgFailed(true)}
@@ -110,6 +122,8 @@ function LookCard({
               transition: "opacity 220ms ease-out",
             }}
           />
+        ) : isAi ? (
+          <ComposedPreview thumbs={composedThumbs} />
         ) : (
           <div
             style={{
@@ -130,7 +144,7 @@ function LookCard({
           </div>
         )}
 
-        {!imgFailed && !imgLoaded && (
+        {!isAi && look.heroImageUrl && !imgFailed && !imgLoaded && (
           <div
             style={{
               position: "absolute",
@@ -163,12 +177,33 @@ function LookCard({
         >
           {ownPrefix} {owned} {ownJoin} {total}
         </div>
+
+        {isAi && (
+          <div
+            style={{
+              position: "absolute",
+              top: 12,
+              right: 12,
+              background: BLACK,
+              color: OFFWHITE,
+              fontFamily: '"Space Mono", monospace',
+              fontSize: 10,
+              letterSpacing: "0.1em",
+              textTransform: "uppercase",
+              padding: "4px 8px",
+              borderRadius: 0,
+              border: `1px solid ${CHARTREUSE}`,
+              lineHeight: 1,
+            }}
+          >
+            {styledForYouLabel}
+          </div>
+        )}
       </div>
 
       <div style={{ padding: 16, display: "flex", flexDirection: "column", gap: 10 }}>
-        {/* Kibbe chip(s) */}
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-          {(look.kibbe_tags || []).slice(0, 3).map((k) => (
+          {(look.kibbe || []).slice(0, 3).map((k) => (
             <span
               key={k}
               style={{
@@ -189,7 +224,6 @@ function LookCard({
           ))}
         </div>
 
-        {/* vibe name */}
         <div
           style={{
             fontFamily: '"DM Serif Display", serif',
@@ -199,10 +233,9 @@ function LookCard({
             color: BLACK,
           }}
         >
-          {vibeNameFromTags(look.style_tags)}
+          {vibeName(look)}
         </div>
 
-        {/* piece summary */}
         <div
           style={{
             fontFamily: '"Space Grotesk", sans-serif',
@@ -214,7 +247,6 @@ function LookCard({
           {pieceSummary(look)}
         </div>
 
-        {/* CTA */}
         <button
           onClick={onOpen}
           style={{
@@ -243,90 +275,164 @@ function LookCard({
   );
 }
 
+function ComposedPreview({ thumbs }: { thumbs: string[] }) {
+  const tiles = thumbs.slice(0, 4);
+  while (tiles.length < 4) tiles.push("");
+  return (
+    <div
+      style={{
+        position: "absolute",
+        inset: 0,
+        display: "grid",
+        gridTemplateColumns: "1fr 1fr",
+        gridTemplateRows: "1fr 1fr",
+        background: BLACK,
+        gap: 2,
+        padding: 2,
+      }}
+    >
+      {tiles.map((src, i) => (
+        <div
+          key={i}
+          style={{
+            background: "#1f1f1f",
+            overflow: "hidden",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          {src ? (
+            <img
+              src={src}
+              alt=""
+              loading="lazy"
+              style={{ width: "100%", height: "100%", objectFit: "cover" }}
+            />
+          ) : (
+            <span
+              style={{
+                fontFamily: '"Space Mono", monospace',
+                fontSize: 9,
+                color: "#666",
+                letterSpacing: "0.1em",
+                textTransform: "uppercase",
+              }}
+            >
+              ·
+            </span>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function LooksFeed({
   wardrobeItems,
   userSeason,
   userKibbeFamily,
+  anchorItem,
+  anchorLabel,
+  onClearAnchor,
   onOpenLook,
 }: LooksFeedProps) {
   const t = useT();
   const { lang } = useI18n();
   const isPt = lang === "pt-BR";
 
-  const [broadened, setBroadened] = useState(false);
-  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const [requestedLimit, setRequestedLimit] = useState(PAGE_SIZE);
   const [rows, setRows] = useState<RenderRow[] | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [tier1Count, setTier1Count] = useState(0);
+  const reqIdRef = useRef(0);
 
   const seasonNorm = String(userSeason ?? "").trim().toLowerCase();
   const kibbeNorm = String(userKibbeFamily ?? "").trim().toLowerCase();
+  const anchorKey = anchorItem ? `${anchorItem.id ?? ""}|${anchorItem.category}|${anchorItem.colour ?? ""}` : "";
 
-  // Reset pagination + broaden state when the user's profile changes.
+  // Reset paging when profile / anchor changes
   useEffect(() => {
-    setBroadened(false);
-    setVisibleCount(PAGE_SIZE);
-  }, [seasonNorm, kibbeNorm]);
+    setRequestedLimit(PAGE_SIZE);
+    setRows(null);
+    setTier1Count(0);
+  }, [seasonNorm, kibbeNorm, anchorKey]);
 
-  // Strict matches: Kibbe AND season must both match. No silent fallback.
-  const strictLooks = useMemo(() => {
-    if (!kibbeNorm || !seasonNorm) return [] as InspirationLibraryEntry[];
-    const all = getInspirationLooks();
-    return all
-      .filter((l) =>
-        (l.kibbe_tags || []).some((k) => String(k).trim().toLowerCase() === kibbeNorm) &&
-        String(l.primary_season ?? "").trim().toLowerCase() === seasonNorm,
-      )
-      .sort((a, b) => (b.match_confidence ?? 0) - (a.match_confidence ?? 0));
-  }, [seasonNorm, kibbeNorm]);
+  const computeComposedThumbs = useCallback(
+    (look: StyledLook): string[] => {
+      if (look.source !== "ai") return [];
+      const matches = matchLookToWardrobe(look, wardrobeItems);
+      const out: string[] = [];
+      for (const m of matches) {
+        if (m.state === "own") {
+          const w = wardrobeItems.find((it) => it.id === m.wardrobeItemId);
+          const thumb = w?.thumb || w?.sourceThumb;
+          if (thumb) out.push(thumb);
+        } else if (m.suggestions.length > 0) {
+          const s0 = m.suggestions[0];
+          if (s0?.image_url) out.push(s0.image_url);
+        }
+        if (out.length >= 4) break;
+      }
+      return out;
+    },
+    [wardrobeItems],
+  );
 
-  // Broadened matches: same season, any Kibbe. Only used if the user opts in.
-  const broadenedLooks = useMemo(() => {
-    if (!seasonNorm) return [] as InspirationLibraryEntry[];
-    const strictIds = new Set(strictLooks.map((l) => l.id));
-    const all = getInspirationLooks();
-    return all
-      .filter((l) =>
-        !strictIds.has(l.id) &&
-        String(l.primary_season ?? "").trim().toLowerCase() === seasonNorm,
-      )
-      .sort((a, b) => (b.match_confidence ?? 0) - (a.match_confidence ?? 0));
-  }, [seasonNorm, strictLooks]);
-
-  const looks = useMemo(() => {
-    return broadened ? [...strictLooks, ...broadenedLooks] : strictLooks;
-  }, [broadened, strictLooks, broadenedLooks]);
-
-  // Compute ownership badges once per mount / when inputs change.
+  // Fetch when profile or limit changes
   useEffect(() => {
-    const computed: RenderRow[] = looks.map((look) => {
-      const { owned, total } = countOwnedPieces(dbEntryToStyledLook(look), wardrobeItems);
-      return { look, owned, total };
-    });
-    setRows(computed);
-  }, [looks, wardrobeItems]);
+    if (!kibbeNorm || !seasonNorm) {
+      setRows([]);
+      return;
+    }
+    const reqId = ++reqIdRef.current;
+    setLoading(true);
+    (async () => {
+      try {
+        const result = await getStyledLooks({
+          anchorItem: anchorItem ?? null,
+          season: userSeason ?? "",
+          kibbe: userKibbeFamily ?? "",
+          limit: requestedLimit,
+        });
+        if (reqId !== reqIdRef.current) return;
+        setTier1Count(result.tier1Count);
+        const computed: RenderRow[] = result.looks.map((look) => {
+          const { owned, total } = countOwnedPieces(look, wardrobeItems);
+          const composedThumbs = computeComposedThumbs(look);
+          return { look, owned, total, composedThumbs };
+        });
+        setRows(computed);
+      } catch (e) {
+        console.warn("[LooksFeed] getStyledLooks failed", e);
+        if (reqId === reqIdRef.current) setRows([]);
+      } finally {
+        if (reqId === reqIdRef.current) setLoading(false);
+      }
+    })();
+  }, [seasonNorm, kibbeNorm, anchorKey, requestedLimit, anchorItem, userSeason, userKibbeFamily, wardrobeItems, computeComposedThumbs]);
 
-  const visibleRows = rows ? rows.slice(0, visibleCount) : null;
-  const hasMore = rows ? rows.length > visibleCount : false;
+  const visibleRows = rows ?? null;
+  const hasMore = (rows?.length ?? 0) >= requestedLimit && tier1Count > requestedLimit;
 
-  const strictCount = strictLooks.length;
   const seasonLabel = String(userSeason ?? "").replace(/_/g, " ").trim() || (isPt ? "estação" : "season");
   const kibbeLabel = String(userKibbeFamily ?? "").replace(/_/g, " ").trim() || "kibbe";
 
-  // Inline copy (kept in-file to honour the "only these three files" constraint).
   const copy = isPt
     ? {
-        thin: `Apenas ${strictCount} look${strictCount === 1 ? "" : "s"} combina${strictCount === 1 ? "" : "m"} com seu perfil ${seasonLabel} · ${kibbeLabel} agora. seu acervo ainda está crescendo.`,
-        zero: `seu edit ${seasonLabel} · ${kibbeLabel} ainda está sendo construído.`,
-        broaden: "mostrar looks da sua paleta em um estilo próximo",
-        showMore: "ver mais looks",
-        broadenedBanner: "agora mostrando looks na sua paleta com silhuetas próximas.",
+        zero: `seu edit ${seasonLabel} · ${kibbeLabel} ainda está crescendo.`,
+        broaden: "ampliar para silhuetas próximas",
+        showMore: t("looks.showMore"),
       }
     : {
-        thin: `Only ${strictCount} look${strictCount === 1 ? "" : "s"} match your ${seasonLabel} · ${kibbeLabel} profile right now. Your edit is still growing.`,
-        zero: `Your ${seasonLabel} · ${kibbeLabel} edit is still being built.`,
-        broaden: "Show looks for your palette in a nearby style",
-        showMore: "show me more looks",
-        broadenedBanner: "now showing looks in your palette with nearby silhouettes.",
+        zero: `your ${seasonLabel} · ${kibbeLabel} edit is still growing.`,
+        broaden: "broaden to nearby silhouettes",
+        showMore: t("looks.showMore"),
       };
+
+  const headerTitle = anchorLabel
+    ? t("looks.headerAnchor").replace("{item}", anchorLabel)
+    : t("looks.title");
 
   return (
     <div
@@ -367,7 +473,7 @@ export function LooksFeed({
             margin: 0,
           }}
         >
-          {t("looks.title")}
+          {headerTitle}
         </h1>
         <p
           style={{
@@ -380,9 +486,29 @@ export function LooksFeed({
         >
           {t("looks.subtitle")}
         </p>
+        {anchorItem && onClearAnchor && (
+          <button
+            onClick={onClearAnchor}
+            style={{
+              marginTop: 12,
+              background: "transparent",
+              color: CHARTREUSE,
+              fontFamily: '"Space Mono", monospace',
+              fontSize: 11,
+              letterSpacing: "0.12em",
+              textTransform: "uppercase",
+              padding: "8px 12px",
+              border: `1px solid ${CHARTREUSE}`,
+              borderRadius: 0,
+              cursor: "pointer",
+            }}
+          >
+            × {t("looks.clearAnchor")}
+          </button>
+        )}
       </header>
 
-      {rows === null && (
+      {(rows === null || loading) && (
         <div
           style={{
             fontFamily: '"Space Mono", monospace',
@@ -396,8 +522,7 @@ export function LooksFeed({
         </div>
       )}
 
-      {/* No profile yet — show the existing empty copy. */}
-      {rows !== null && (!kibbeNorm || !seasonNorm) && (
+      {rows !== null && !loading && (!kibbeNorm || !seasonNorm) && (
         <div
           style={{
             border: `1px solid ${OFFWHITE}`,
@@ -412,7 +537,7 @@ export function LooksFeed({
         </div>
       )}
 
-      {rows !== null && kibbeNorm && seasonNorm && (
+      {rows !== null && !loading && kibbeNorm && seasonNorm && (
         <>
           {visibleRows && visibleRows.length > 0 && (
             <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
@@ -420,20 +545,20 @@ export function LooksFeed({
                 <LookCard
                   key={row.look.id}
                   row={row}
-                  onOpen={() => onOpenLook(row.look.id)}
+                  onOpen={() => onOpenLook(row.look)}
                   ctaLabel={t("looks.cta")}
                   ownPrefix={t("looks.youOwn")}
                   ownJoin={t("looks.of")}
                   imgErrorLabel={t("looks.imageMissing")}
+                  styledForYouLabel={t("looks.styledForYou")}
                 />
               ))}
             </div>
           )}
 
-          {/* Show-more pager (only inside the current scope: strict OR broadened). */}
           {hasMore && (
             <button
-              onClick={() => setVisibleCount((v) => v + PAGE_SIZE)}
+              onClick={() => setRequestedLimit((v) => v + PAGE_SIZE)}
               style={{
                 marginTop: 24,
                 width: "100%",
@@ -453,90 +578,23 @@ export function LooksFeed({
             </button>
           )}
 
-          {/* Honest thin / empty messaging — only after we've shown what we have. */}
-          {!broadened && strictCount > 0 && strictCount < 4 && visibleCount >= strictCount && (
-            <ThinStateBlock message={copy.thin} buttonLabel={copy.broaden} onBroaden={() => { setBroadened(true); setVisibleCount(PAGE_SIZE); }} />
-          )}
-
-          {!broadened && strictCount === 0 && (
-            <ThinStateBlock message={copy.zero} buttonLabel={copy.broaden} onBroaden={() => { setBroadened(true); setVisibleCount(PAGE_SIZE); }} />
-          )}
-
-          {broadened && (
+          {visibleRows && visibleRows.length === 0 && (
             <div
               style={{
-                marginTop: 24,
-                padding: "12px 14px",
-                border: `1px dashed ${OLIVE_LIGHT}`,
-                color: "#B5B5AE",
-                fontFamily: '"Space Mono", monospace',
-                fontSize: 11,
-                letterSpacing: "0.08em",
-                textTransform: "uppercase",
-                lineHeight: 1.4,
+                marginTop: 28,
+                padding: 20,
+                border: `1px solid ${OFFWHITE}`,
+                fontFamily: '"Space Grotesk", sans-serif',
+                fontSize: 14,
+                lineHeight: 1.5,
+                color: OFFWHITE,
               }}
             >
-              {copy.broadenedBanner}
+              {copy.zero}
             </div>
           )}
         </>
       )}
-    </div>
-  );
-}
-
-const OLIVE_LIGHT = "#8B9A46";
-
-function ThinStateBlock({
-  message,
-  buttonLabel,
-  onBroaden,
-}: {
-  message: string;
-  buttonLabel: string;
-  onBroaden: () => void;
-}) {
-  return (
-    <div
-      style={{
-        marginTop: 28,
-        padding: 20,
-        border: `1px solid ${OFFWHITE}`,
-        display: "flex",
-        flexDirection: "column",
-        gap: 14,
-      }}
-    >
-      <p
-        style={{
-          margin: 0,
-          fontFamily: '"Space Grotesk", sans-serif',
-          fontSize: 14,
-          lineHeight: 1.5,
-          color: OFFWHITE,
-        }}
-      >
-        {message}
-      </p>
-      <button
-        onClick={onBroaden}
-        style={{
-          alignSelf: "flex-start",
-          background: CHARTREUSE,
-          color: BLACK,
-          fontFamily: '"Space Grotesk", sans-serif',
-          fontWeight: 600,
-          fontSize: 13,
-          letterSpacing: "0.04em",
-          textTransform: "lowercase",
-          padding: "10px 16px",
-          border: "none",
-          borderRadius: 0,
-          cursor: "pointer",
-        }}
-      >
-        {buttonLabel} →
-      </button>
     </div>
   );
 }
