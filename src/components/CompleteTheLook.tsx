@@ -1,9 +1,15 @@
 // CompleteTheLook — detail view shown when a user taps a look in LooksFeed.
 // Classifies each component piece against the wardrobe (own / gap) and
 // renders gap suggestions with an add-to-shopping-list action.
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { getLookById, type InspirationLibraryEntry } from "@/lib/inspirationData";
-import { matchLookToWardrobe, countOwnedPieces } from "@/lib/lookMatcher";
+import {
+  matchLookToWardrobe,
+  countOwnedPieces,
+  enrichGapsWithIllustrations,
+  type LookMatch,
+  type PieceIllustration,
+} from "@/lib/lookMatcher";
 import { dbEntryToStyledLook } from "@/lib/stylingEngine";
 import { useT } from "@/lib/i18n";
 
@@ -71,6 +77,23 @@ export function CompleteTheLook(props: CompleteTheLookProps) {
     () => (styledLook ? matchLookToWardrobe(styledLook, wardrobeItems) : []),
     [styledLook, wardrobeItems]
   );
+  const [enrichedMatches, setEnrichedMatches] = useState<LookMatch[]>(matches);
+  useEffect(() => {
+    setEnrichedMatches(matches);
+    if (!styledLook || matches.length === 0) return;
+    const needsIllustration = matches.some(
+      (m) => m.state === "gap" && m.suggestions.length === 0
+    );
+    if (!needsIllustration) return;
+    let cancelled = false;
+    (async () => {
+      const enriched = await enrichGapsWithIllustrations(matches, styledLook.season);
+      if (!cancelled) setEnrichedMatches(enriched);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [matches, styledLook]);
   const { owned, total } = useMemo(
     () => (styledLook ? countOwnedPieces(styledLook, wardrobeItems) : { owned: 0, total: 0 }),
     [styledLook, wardrobeItems]
@@ -163,7 +186,7 @@ export function CompleteTheLook(props: CompleteTheLookProps) {
 
       {/* ── Pieces list ──────────────────────────────────────────────── */}
       <section style={{ padding: "20px 16px", display: "flex", flexDirection: "column", gap: 14 }}>
-        {matches.map((m, idx) => {
+        {enrichedMatches.map((m, idx) => {
           if (m.state === "own") {
             const wItem = wardrobeItems.find((w) => w.id === m.wardrobeItemId);
             const itemLabel = wItem?.name || `${prettify(wItem?.colour)} ${prettify(wItem?.category)}`.trim();
@@ -198,6 +221,8 @@ export function CompleteTheLook(props: CompleteTheLookProps) {
               pillLabel={`+ ${t("looks.detail.pill.gap")}`}
               intro={intro}
               suggestions={m.suggestions}
+              illustration={m.illustration}
+              illustrationLabel={t("looks.detail.illustration")}
               shoppingListCount={shoppingListCount}
               shoppingListSuggestionIds={shoppingListSuggestionIds}
               addedLabel={t("looks.detail.added")}
@@ -406,6 +431,8 @@ function GapCard({
   pillLabel,
   intro,
   suggestions,
+  illustration,
+  illustrationLabel,
   shoppingListCount,
   shoppingListSuggestionIds,
   addedLabel,
@@ -418,6 +445,8 @@ function GapCard({
   pillLabel: string;
   intro: string;
   suggestions: InspirationLibraryEntry[];
+  illustration?: PieceIllustration;
+  illustrationLabel: string;
   shoppingListCount: number;
   shoppingListSuggestionIds: Set<string>;
   addedLabel: string;
@@ -464,18 +493,56 @@ function GapCard({
       </div>
 
       {suggestions.length === 0 ? (
-        <div
-          style={{
-            fontFamily: '"Space Mono", monospace',
-            fontSize: 11,
-            letterSpacing: "0.08em",
-            textTransform: "uppercase",
-            color: "#666",
-            padding: "12px 0",
-          }}
-        >
-          {imgMissingLabel}
-        </div>
+        illustration ? (
+          <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 4 }}>
+            <div
+              style={{
+                width: "100%",
+                aspectRatio: "1 / 1",
+                background: "#E4E4DE",
+                overflow: "hidden",
+                border: `1px solid ${FAINT}`,
+              }}
+            >
+              <img
+                src={illustration.imageUrl}
+                alt={illustrationLabel}
+                style={{
+                  width: "100%",
+                  height: "100%",
+                  objectFit: "cover",
+                  display: "block",
+                  filter: "saturate(0.35) contrast(0.95)",
+                  opacity: 0.92,
+                }}
+              />
+            </div>
+            <div
+              style={{
+                fontFamily: '"Space Mono", monospace',
+                fontSize: 10,
+                letterSpacing: "0.1em",
+                textTransform: "uppercase",
+                color: "#666",
+              }}
+            >
+              {illustrationLabel}
+            </div>
+          </div>
+        ) : (
+          <div
+            style={{
+              fontFamily: '"Space Mono", monospace',
+              fontSize: 11,
+              letterSpacing: "0.08em",
+              textTransform: "uppercase",
+              color: "#666",
+              padding: "12px 0",
+            }}
+          >
+            {imgMissingLabel}
+          </div>
+        )
       ) : (
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginTop: 4 }}>
           {suggestions.slice(0, 2).map((item) => {

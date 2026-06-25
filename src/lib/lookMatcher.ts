@@ -124,10 +124,15 @@ export type LookMatchOwn = {
   wardrobeItemThumb?: string;
   reason: string;
 };
+export type PieceIllustration = {
+  imageUrl: string;
+  isIllustration: true;
+};
 export type LookMatchGap = {
   state: "gap";
   piece: LookPiece;
   suggestions: InspirationLibraryEntry[];
+  illustration?: PieceIllustration;
 };
 export type LookMatch = LookMatchOwn | LookMatchGap;
 
@@ -197,4 +202,70 @@ export function countOwnedPieces(
   const matches = matchLookToWardrobe(look, wardrobeItems);
   const owned = matches.filter((m) => m.state === "own").length;
   return { owned, total: matches.length };
+}
+
+// ─────────────────────────────────────────────────────────────────────
+// Tier 3: illustration fallback for gap pieces with no real image.
+// Only fires when getInspirationItems() returned zero real suggestions for
+// the gap's category + season. Real product images always win — we never
+// illustrate when suggestions exist.
+// ─────────────────────────────────────────────────────────────────────
+
+const illustrationCache = new Map<string, Promise<PieceIllustration | null>>();
+
+function illustrationCacheKey(category: string, colour: string, season: string): string {
+  return `${normCategory(category)}|${normaliseColour(colour)}|${String(season ?? "").trim().toLowerCase()}`;
+}
+
+export async function fetchIllustrationForPiece(
+  category: string,
+  colour: string,
+  season: string,
+): Promise<PieceIllustration | null> {
+  const key = illustrationCacheKey(category, colour, season);
+  const cached = illustrationCache.get(key);
+  if (cached) return cached;
+
+  const p = (async (): Promise<PieceIllustration | null> => {
+    try {
+      const res = await fetch("/api/illustrate-piece", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ category, colour, season }),
+      });
+      if (!res.ok) return null;
+      const json = (await res.json()) as { imageUrl?: string };
+      if (!json.imageUrl) return null;
+      return { imageUrl: json.imageUrl, isIllustration: true };
+    } catch {
+      return null;
+    }
+  })();
+
+  illustrationCache.set(key, p);
+  return p;
+}
+
+// Walks matches and, for every gap with zero real suggestions, fetches an
+// illustration. Returns a new array preserving order. Safe to call repeatedly
+// — results are cached by (category, colour, season).
+export async function enrichGapsWithIllustrations(
+  matches: LookMatch[],
+  season: string,
+): Promise<LookMatch[]> {
+  const out = await Promise.all(
+    matches.map(async (m) => {
+      if (m.state !== "gap") return m;
+      if (m.suggestions.length > 0) return m; // real always wins
+      if (m.illustration) return m;
+      const illustration = await fetchIllustrationForPiece(
+        m.piece.category,
+        m.piece.colour,
+        season,
+      );
+      if (!illustration) return m;
+      return { ...m, illustration } as LookMatchGap;
+    }),
+  );
+  return out;
 }
