@@ -103,6 +103,26 @@ export function CompleteTheLook(props: CompleteTheLookProps) {
   const everyday = t("looks.detail.everyday");
   const isAi = look.source === "ai";
 
+  // Composed-preview thumbs for AI looks: wardrobe thumb for owned pieces,
+  // first real suggestion image for gaps, illustration only as last resort.
+  const composedThumbs = useMemo(() => {
+    if (!isAi) return [];
+    const out: string[] = [];
+    for (const m of enrichedMatches) {
+      if (m.state === "own") {
+        const w = wardrobeItems.find((it) => it.id === m.wardrobeItemId);
+        const thumb = w?.thumb || w?.sourceThumb;
+        if (thumb) out.push(thumb);
+      } else {
+        const s0 = m.suggestions[0];
+        if (s0?.image_url) out.push(s0.image_url);
+        else if (m.illustration?.imageUrl) out.push(m.illustration.imageUrl);
+      }
+      if (out.length >= 4) break;
+    }
+    return out;
+  }, [isAi, enrichedMatches, wardrobeItems]);
+
   return (
     <div style={{ minHeight: "100vh", background: BLACK, color: OFFWHITE, paddingBottom: 120 }}>
       <style>{`@keyframes misfit-skel { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }`}</style>
@@ -128,10 +148,21 @@ export function CompleteTheLook(props: CompleteTheLookProps) {
             <HeaderTitle vibe={vibe} chips={[seasonLabel, kibbeChip, everyday]} />
           </div>
         ) : (
-          <div style={{ position: "relative", width: "100%", padding: "56px 16px 24px", background: BLACK, borderBottom: `1px solid ${FAINT}` }}>
+          <div style={{ position: "relative", width: "100%", aspectRatio: "4 / 5", overflow: "hidden", background: BLACK }}>
+            <ComposedPreview thumbs={composedThumbs} />
             <div
               style={{
-                display: "inline-block",
+                position: "absolute",
+                inset: 0,
+                background: "linear-gradient(180deg, rgba(13,13,13,0.25) 0%, rgba(13,13,13,0) 35%, rgba(13,13,13,0) 55%, rgba(13,13,13,0.95) 100%)",
+                pointerEvents: "none",
+              }}
+            />
+            <div
+              style={{
+                position: "absolute",
+                top: 16,
+                right: 16,
                 background: CHARTREUSE,
                 color: BLACK,
                 fontFamily: '"Space Mono", monospace',
@@ -141,15 +172,16 @@ export function CompleteTheLook(props: CompleteTheLookProps) {
                 padding: "5px 10px",
                 borderRadius: 999,
                 fontWeight: 700,
-                marginBottom: 14,
+                lineHeight: 1,
               }}
             >
               {t("looks.styledForYou")}
             </div>
-            <HeaderTitle vibe={vibe} chips={[seasonLabel, kibbeChip, everyday]} inline />
+            <HeaderTitle vibe={vibe} chips={[seasonLabel, kibbeChip, everyday]} />
           </div>
         )}
       </header>
+
 
       {/* ── Progress strip ─────────────────── */}
       <section style={{ background: BLACK, padding: "20px 16px", borderBottom: `1px solid ${FAINT}` }}>
