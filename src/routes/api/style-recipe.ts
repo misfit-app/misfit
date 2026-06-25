@@ -1,9 +1,9 @@
 // POST /api/style-recipe — Tier 2 fallback for the styling engine.
 // Asks the LLM to describe ONE complete outfit as structured pieces.
-// No image generation at this tier.
+// No image generation at this tier. Uses Lovable AI Gateway.
 import { createFileRoute } from "@tanstack/react-router";
 
-const MODEL = "claude-sonnet-4-5";
+const MODEL = "google/gemini-2.5-flash";
 
 type AnchorItem = {
   category?: string;
