@@ -117,6 +117,7 @@ function LookCard({
             src={look.heroImageUrl}
             alt={vibeName(look)}
             loading="lazy"
+            referrerPolicy="no-referrer"
             onLoad={() => setImgLoaded(true)}
             onError={() => setImgFailed(true)}
             style={{
@@ -367,6 +368,7 @@ function ComposedPreview({ thumbs }: { thumbs: string[] }) {
               src={src}
               alt=""
               loading="lazy"
+              referrerPolicy="no-referrer"
               style={{ width: "100%", height: "100%", objectFit: "cover" }}
             />
           ) : (

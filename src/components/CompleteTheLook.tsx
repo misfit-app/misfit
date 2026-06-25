@@ -114,6 +114,8 @@ export function CompleteTheLook(props: CompleteTheLookProps) {
             <img
               src={look.heroImageUrl}
               alt={vibe}
+              loading="lazy"
+              referrerPolicy="no-referrer"
               style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
             />
             <div
@@ -409,6 +411,8 @@ function PieceCard({
           <img
             src={thumb}
             alt={title}
+            loading="lazy"
+            referrerPolicy="no-referrer"
             style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
           />
         ) : null}
@@ -558,6 +562,8 @@ function GapCard({
               <img
                 src={illustration.imageUrl}
                 alt={illustrationLabel}
+                loading="lazy"
+                referrerPolicy="no-referrer"
                 style={{
                   width: "100%",
                   height: "100%",
@@ -721,6 +727,7 @@ function SuggestionTile({
             src={item.image_url}
             alt=""
             loading="lazy"
+            referrerPolicy="no-referrer"
             onError={() => setFailed(true)}
             style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
           />
