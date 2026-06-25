@@ -3144,7 +3144,7 @@ function ItemReviewScreen({
                 )}
                 <div style={{ background: it.colourHex || "#444", width: "100%", height: 120, display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", position: "relative" }}>
                   {it.thumb && !it.imageFailed ? (
-                    <img src={it.thumb} alt={formatItemName(it)} style={{ width: "100%", height: 120, objectFit: "cover", objectPosition: "center top", display: "block" }} />
+                    <img src={it.thumb} alt={formatItemName(it)} loading="lazy" referrerPolicy="no-referrer" style={{ width: "100%", height: 120, objectFit: "cover", objectPosition: "center top", display: "block" }} />
                   ) : (
                     <i className={`ti ${(it.category || "").toLowerCase().includes("dress") ? "ti-dress" : "ti-shirt"}${it.rendering ? " animate-pulse" : ""}`} style={{ fontSize: 36, color: "#fff", opacity: 0.95 }} />
                   )}
