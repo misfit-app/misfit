@@ -5922,6 +5922,8 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, onSty
                   onRemove={onDelete ? () => onDelete(it.id) : undefined}
                   onLongPressStart={startLongPress}
                   onLongPressCancel={cancelLongPress}
+                  onStyleThis={onStyleThis && !editMode ? () => onStyleThis(it) : undefined}
+                  styleThisLabel={tr("looks.styleThis")}
                 />
               ))}
             </div>
