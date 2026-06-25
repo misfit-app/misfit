@@ -124,10 +124,15 @@ export type LookMatchOwn = {
   wardrobeItemThumb?: string;
   reason: string;
 };
+export type PieceIllustration = {
+  imageUrl: string;
+  isIllustration: true;
+};
 export type LookMatchGap = {
   state: "gap";
   piece: LookPiece;
   suggestions: InspirationLibraryEntry[];
+  illustration?: PieceIllustration;
 };
 export type LookMatch = LookMatchOwn | LookMatchGap;
 
