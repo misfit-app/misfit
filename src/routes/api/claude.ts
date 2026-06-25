@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-const MODEL = "claude-sonnet-4-5";
+const MODEL = "google/gemini-2.5-flash";
 
 type Body = {
   system: string;
@@ -86,11 +86,11 @@ export const Route = createFileRoute("/api/claude")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const apiKey = process.env.ANTHROPIC_API_KEY;
+        const apiKey = process.env.LOVABLE_API_KEY;
         if (!apiKey) {
-          console.error("[claude] ANTHROPIC_API_KEY is not set");
+          console.error("[claude] LOVABLE_API_KEY is not set");
           return new Response(
-            JSON.stringify({ error: "Server is missing ANTHROPIC_API_KEY" }),
+            JSON.stringify({ error: "Server is missing LOVABLE_API_KEY" }),
             { status: 500, headers: { "content-type": "application/json" } },
           );
         }
@@ -104,98 +104,61 @@ export const Route = createFileRoute("/api/claude")({
           });
         }
 
-        const content: Array<Record<string, unknown>> = [];
+        const userContent: Array<Record<string, unknown>> = [];
         if (body.imageBase64) {
-          content.push({
-            type: "image",
-            source: {
-              type: "base64",
-              media_type: body.imageMediaType || "image/jpeg",
-              data: body.imageBase64,
-            },
+          const mediaType = body.imageMediaType || "image/jpeg";
+          userContent.push({
+            type: "image_url",
+            image_url: { url: `data:${mediaType};base64,${body.imageBase64}` },
           });
         }
-        content.push({ type: "text", text: body.user });
+        userContent.push({ type: "text", text: body.user });
 
         let res: Response;
         try {
-          res = await fetch("https://api.anthropic.com/v1/messages", {
+          res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
             method: "POST",
             headers: {
               "content-type": "application/json",
-              "x-api-key": apiKey,
-              "anthropic-version": "2023-06-01",
+              authorization: `Bearer ${apiKey}`,
             },
             body: JSON.stringify({
               model: MODEL,
-              max_tokens: 1200,
               temperature: 0,
-              stream: true,
-              system: body.system,
-              messages: [{ role: "user", content }],
+              messages: [
+                { role: "system", content: body.system },
+                { role: "user", content: userContent },
+              ],
             }),
           });
         } catch (e) {
           console.error("[claude] fetch threw", e);
           return new Response(
-            JSON.stringify({ error: `Network error contacting Anthropic: ${(e as Error).message}` }),
+            JSON.stringify({ error: `Network error contacting AI gateway: ${(e as Error).message}` }),
             { status: 502, headers: { "content-type": "application/json" } },
           );
         }
 
-        if (!res.ok || !res.body) {
-          const text = res.body ? await res.text() : "";
-          console.error("[claude] Anthropic error", res.status, res.statusText, text);
-          let detail = text;
+        if (!res.ok) {
+          const errText = await res.text().catch(() => "");
+          console.error("[claude] gateway error", res.status, res.statusText, errText);
+          let detail = errText;
           try {
-            const parsed = JSON.parse(text);
+            const parsed = JSON.parse(errText);
             detail = parsed?.error?.message || JSON.stringify(parsed);
           } catch {
             /* keep raw */
           }
           return new Response(
-            JSON.stringify({ error: `Anthropic ${res.status}: ${detail || res.statusText}` }),
+            JSON.stringify({ error: `Gateway ${res.status}: ${detail || res.statusText}` }),
             { status: 502, headers: { "content-type": "application/json" } },
           );
         }
 
-        // Consume the SSE stream and accumulate text deltas.
-        let text = "";
-        try {
-          const reader = res.body.getReader();
-          const decoder = new TextDecoder();
-          let buffer = "";
-          while (true) {
-            const { done, value } = await reader.read();
-            if (done) break;
-            buffer += decoder.decode(value, { stream: true });
-            const lines = buffer.split("\n");
-            buffer = lines.pop() || "";
-            for (const line of lines) {
-              if (!line.startsWith("data:")) continue;
-              const payload = line.slice(5).trim();
-              if (!payload || payload === "[DONE]") continue;
-              try {
-                const evt = JSON.parse(payload) as {
-                  type?: string;
-                  delta?: { type?: string; text?: string };
-                };
-                if (evt.type === "content_block_delta" && evt.delta?.type === "text_delta" && evt.delta.text) {
-                  text += evt.delta.text;
-                }
-              } catch {
-                /* ignore non-JSON keepalive lines */
-              }
-            }
-          }
-        } catch (e) {
-          console.error("[claude] stream read failed", e);
-          return new Response(
-            JSON.stringify({ error: `Stream error: ${(e as Error).message}` }),
-            { status: 502, headers: { "content-type": "application/json" } },
-          );
-        }
-
+        const data = (await res.json()) as {
+          choices?: Array<{ message?: { content?: string } }>;
+        };
+        const text = data.choices?.[0]?.message?.content ?? "";
 
         let json: unknown = null;
         try {
