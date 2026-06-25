@@ -186,7 +186,7 @@ export function CompleteTheLook(props: CompleteTheLookProps) {
 
       {/* ── Pieces list ──────────────────────────────────────────────── */}
       <section style={{ padding: "20px 16px", display: "flex", flexDirection: "column", gap: 14 }}>
-        {matches.map((m, idx) => {
+        {enrichedMatches.map((m, idx) => {
           if (m.state === "own") {
             const wItem = wardrobeItems.find((w) => w.id === m.wardrobeItemId);
             const itemLabel = wItem?.name || `${prettify(wItem?.colour)} ${prettify(wItem?.category)}`.trim();
@@ -221,6 +221,8 @@ export function CompleteTheLook(props: CompleteTheLookProps) {
               pillLabel={`+ ${t("looks.detail.pill.gap")}`}
               intro={intro}
               suggestions={m.suggestions}
+              illustration={m.illustration}
+              illustrationLabel={t("looks.detail.illustration")}
               shoppingListCount={shoppingListCount}
               shoppingListSuggestionIds={shoppingListSuggestionIds}
               addedLabel={t("looks.detail.added")}
