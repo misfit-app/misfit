@@ -293,6 +293,64 @@ export function CompleteTheLook(props: CompleteTheLookProps) {
 export default CompleteTheLook;
 
 // ─────────────────────────────────────────────────────────────────────
+// ComposedPreview — 2x2 grid of piece thumbnails (wardrobe / inspiration /
+// illustration). Used as the visual for AI-generated looks that have no
+// heroImageUrl.
+function ComposedPreview({ thumbs }: { thumbs: string[] }) {
+  const tiles = [...thumbs.slice(0, 4)];
+  while (tiles.length < 4) tiles.push("");
+  return (
+    <div
+      style={{
+        position: "absolute",
+        inset: 0,
+        display: "grid",
+        gridTemplateColumns: "1fr 1fr",
+        gridTemplateRows: "1fr 1fr",
+        background: BLACK,
+        gap: 2,
+        padding: 2,
+      }}
+    >
+      {tiles.map((src, i) => (
+        <div
+          key={i}
+          style={{
+            background: "#1f1f1f",
+            overflow: "hidden",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          {src ? (
+            <img
+              src={src}
+              alt=""
+              loading="lazy"
+              referrerPolicy="no-referrer"
+              style={{ width: "100%", height: "100%", objectFit: "cover" }}
+            />
+          ) : (
+            <span
+              style={{
+                fontFamily: '"Space Mono", monospace',
+                fontSize: 9,
+                color: "#666",
+                letterSpacing: "0.1em",
+                textTransform: "uppercase",
+              }}
+            >
+              ·
+            </span>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────
 // Subcomponents
 
 function HeaderTitle({ vibe, chips, inline }: { vibe: string; chips: string[]; inline?: boolean }) {
