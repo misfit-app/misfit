@@ -5434,6 +5434,29 @@ function ItemDetailSheet({ item, userKibbeType, onClose, onDelete, onStyleThis }
         {gtLabel && (
           <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "#888", textTransform: "lowercase", marginTop: 2 }}>{gtLabel}</div>
         )}
+        {onStyleThis && (
+          <button
+            onClick={() => { onStyleThis(item); onClose(); }}
+            aria-label={t("looks.styleThisAria")}
+            style={{
+              marginTop: 14,
+              width: "100%",
+              background: "#0D0D0D",
+              color: "#C8E600",
+              border: "1px solid #0D0D0D",
+              borderRadius: 0,
+              padding: "12px 16px",
+              fontFamily: '"Space Mono", monospace',
+              fontSize: 11,
+              letterSpacing: "0.12em",
+              textTransform: "uppercase",
+              cursor: "pointer",
+              fontWeight: 700,
+            }}
+          >
+            {t("looks.styleThis")}
+          </button>
+        )}
         {(() => {
           const pending = itemIsScoring(item);
           const cTier: ScoreTier = pending ? "pending" : scoreTier(item.paletteScore);
