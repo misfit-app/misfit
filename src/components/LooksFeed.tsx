@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { getInspirationLooks, type InspirationLibraryEntry } from "@/lib/inspirationData";
 import { countOwnedPieces } from "@/lib/lookMatcher";
+import { dbEntryToStyledLook } from "@/lib/stylingEngine";
 import { useT, useI18n } from "@/lib/i18n";
 
 const PAGE_SIZE = 4;
