@@ -297,7 +297,7 @@ export function LooksFeed({
   // Compute ownership badges once per mount / when inputs change.
   useEffect(() => {
     const computed: RenderRow[] = looks.map((look) => {
-      const { owned, total } = countOwnedPieces(look, wardrobeItems);
+      const { owned, total } = countOwnedPieces(dbEntryToStyledLook(look), wardrobeItems);
       return { look, owned, total };
     });
     setRows(computed);
