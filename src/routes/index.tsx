@@ -5406,7 +5406,7 @@ function shapeLabelFor(tier: ScoreTier, t?: (k: string, f?: string) => string): 
   return t ? t(key, fallback) : fallback;
 }
 
-function ItemDetailSheet({ item, userKibbeType, onClose, onDelete }: { item: WardrobeItem; userKibbeType?: string; onClose: () => void; onDelete?: () => void }) {
+function ItemDetailSheet({ item, userKibbeType, onClose, onDelete, onStyleThis }: { item: WardrobeItem; userKibbeType?: string; onClose: () => void; onDelete?: () => void; onStyleThis?: (item: WardrobeItem) => void }) {
   const t = useT();
   const [confirming, setConfirming] = useState(false);
   const tone = kibbeMatchTone(userKibbeType, item.kibbeMatch);
