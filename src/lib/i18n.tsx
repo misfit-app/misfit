@@ -607,6 +607,12 @@ const pt: Dict = {
   "looks.detail.added": "adicionado à lista",
   "looks.detail.shoppingFull": "lista de compras cheia (10)",
   "looks.detail.illustration": "ilustração · não é um produto real",
+  "looks.styleThis": "estilizar isto →",
+  "looks.styleThisAria": "estilizar em torno deste item",
+  "looks.styledForYou": "feito para você",
+  "looks.headerAnchor": "estilizando seu {item}",
+  "looks.clearAnchor": "limpar âncora",
+  "looks.showMore": "ver mais looks",
 
   "profile.title": "Perfil",
   "profile.colourSeason": "Estação cromática",
