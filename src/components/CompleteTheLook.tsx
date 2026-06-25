@@ -77,6 +77,23 @@ export function CompleteTheLook(props: CompleteTheLookProps) {
     () => (styledLook ? matchLookToWardrobe(styledLook, wardrobeItems) : []),
     [styledLook, wardrobeItems]
   );
+  const [enrichedMatches, setEnrichedMatches] = useState<LookMatch[]>(matches);
+  useEffect(() => {
+    setEnrichedMatches(matches);
+    if (!styledLook || matches.length === 0) return;
+    const needsIllustration = matches.some(
+      (m) => m.state === "gap" && m.suggestions.length === 0
+    );
+    if (!needsIllustration) return;
+    let cancelled = false;
+    (async () => {
+      const enriched = await enrichGapsWithIllustrations(matches, styledLook.season);
+      if (!cancelled) setEnrichedMatches(enriched);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [matches, styledLook]);
   const { owned, total } = useMemo(
     () => (styledLook ? countOwnedPieces(styledLook, wardrobeItems) : { owned: 0, total: 0 }),
     [styledLook, wardrobeItems]
