@@ -4,7 +4,22 @@ import {
   getInspirationLooks,
   type InspirationLibraryEntry,
 } from "./inspirationData";
-import { categoriesMatch } from "./lookMatcher";
+import { categoriesMatch, categoryToSlot, type Slot } from "./lookMatcher";
+
+// Broad-slot match: a midi_dress anchor matches any look containing a dress;
+// wide_leg_trousers matches any look with a bottom; etc. Returns true if the
+// inspiration entry's primary OR secondary category resolves to the same slot
+// as the anchor.
+function anchorBroadMatch(
+  entry: { primary_category?: string | null; secondary_category?: string | null },
+  anchorCategory: string,
+): boolean {
+  const anchorSlot: Slot | null = categoryToSlot(anchorCategory);
+  if (!anchorSlot) return false;
+  const ps = categoryToSlot(entry.primary_category ?? "");
+  const ss = categoryToSlot(entry.secondary_category ?? "");
+  return ps === anchorSlot || ss === anchorSlot;
+}
 
 export type StyledLookPiece = {
   category: string;
