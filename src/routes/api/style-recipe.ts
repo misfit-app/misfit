@@ -107,11 +107,11 @@ export const Route = createFileRoute("/api/style-recipe")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const apiKey = process.env.ANTHROPIC_API_KEY;
+        const apiKey = process.env.LOVABLE_API_KEY;
         if (!apiKey) {
-          console.error("[style-recipe] ANTHROPIC_API_KEY is not set");
+          console.error("[style-recipe] LOVABLE_API_KEY is not set");
           return new Response(
-            JSON.stringify({ error: "Server is missing ANTHROPIC_API_KEY" }),
+            JSON.stringify({ error: "Server is missing LOVABLE_API_KEY" }),
             { status: 500, headers: { "content-type": "application/json" } },
           );
         }
@@ -135,52 +135,47 @@ export const Route = createFileRoute("/api/style-recipe")({
 
         let res: Response;
         try {
-          res = await fetch("https://api.anthropic.com/v1/messages", {
+          res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
             method: "POST",
             headers: {
               "content-type": "application/json",
-              "x-api-key": apiKey,
-              "anthropic-version": "2023-06-01",
+              authorization: `Bearer ${apiKey}`,
             },
             body: JSON.stringify({
               model: MODEL,
-              max_tokens: 800,
               temperature: 0.4,
-              system: SYSTEM_PROMPT,
               messages: [
-                { role: "user", content: [{ type: "text", text: buildUserPrompt(body) }] },
+                { role: "system", content: SYSTEM_PROMPT },
+                { role: "user", content: buildUserPrompt(body) },
               ],
             }),
           });
         } catch (e) {
           console.error("[style-recipe] fetch threw", e);
           return new Response(
-            JSON.stringify({ error: `Network error contacting Anthropic: ${(e as Error).message}` }),
+            JSON.stringify({ error: `Network error contacting AI gateway: ${(e as Error).message}` }),
             { status: 502, headers: { "content-type": "application/json" } },
           );
         }
 
         if (!res.ok) {
           const text = await res.text().catch(() => "");
-          console.error("[style-recipe] Anthropic error", res.status, text);
+          console.error("[style-recipe] gateway error", res.status, text);
           let detail = text;
           try {
             const parsed = JSON.parse(text);
             detail = parsed?.error?.message || JSON.stringify(parsed);
           } catch { /* keep raw */ }
           return new Response(
-            JSON.stringify({ error: `Anthropic ${res.status}: ${detail || res.statusText}` }),
+            JSON.stringify({ error: `Gateway ${res.status}: ${detail || res.statusText}` }),
             { status: 502, headers: { "content-type": "application/json" } },
           );
         }
 
         const data = (await res.json()) as {
-          content?: Array<{ type?: string; text?: string }>;
+          choices?: Array<{ message?: { content?: string } }>;
         };
-        const text = (data.content ?? [])
-          .filter((b) => b.type === "text")
-          .map((b) => b.text ?? "")
-          .join("");
+        const text = data.choices?.[0]?.message?.content ?? "";
 
         let parsed: unknown;
         try {
