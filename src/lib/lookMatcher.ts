@@ -1,10 +1,11 @@
-// Compares an inspiration look's component pieces against the user's wardrobe.
-// Strict two-state matching: each piece is either "own" (exact category + colour
-// match against a wardrobe item) or "gap" (suggest inspiration items to buy).
+// Compares a normalized StyledLook's pieces against the user's wardrobe.
+// Strict two-state matching: each piece is either "own" (exact category +
+// tight-colour-cluster match against a wardrobe item) or "gap" (suggest
+// inspiration items to buy).
 import { getInspirationItems, type InspirationLibraryEntry } from "./inspirationData";
+import type { StyledLook } from "./stylingEngine";
 
 // Slot is retained only as a coarse hint for the caller's analytics payload.
-// Matching itself does NOT use slots — it uses strict category equivalence.
 export type Slot = "top" | "bottom" | "shoe" | "bag" | "outer" | "dress" | "other";
 
 type WardrobeLike = {
@@ -33,37 +34,29 @@ function categorySynonyms(cat: string | undefined | null): string[] {
   const k = normCategory(cat);
   if (!k) return [];
 
-  // trousers cluster
   if (k === "trousers" || k === "wide_leg_trousers" || k === "barrel_trousers" || k === "pants" || k === "pant") {
     return ["trousers", "wide_leg_trousers", "barrel_trousers"];
   }
-  // shirt / blouse
   if (k === "blouse" || k === "shirt") return ["blouse", "shirt"];
-  // basic top / t-shirt
   if (k === "top" || k === "t_shirt" || k === "tshirt" || k === "tee") return ["top", "t_shirt"];
 
-  // skirt: bare "skirt" (no length) merges with midi_skirt only
   if (k === "skirt") return ["skirt", "midi_skirt"];
   if (k === "midi_skirt") return ["skirt", "midi_skirt"];
-  // mini_skirt, maxi_skirt stay distinct
 
-  // dress: bare "dress" (no length) merges with midi_dress & maxi_dress
   if (k === "dress") return ["dress", "midi_dress", "maxi_dress"];
   if (k === "midi_dress") return ["dress", "midi_dress"];
   if (k === "maxi_dress") return ["dress", "maxi_dress"];
-  // mini_dress stays distinct
 
   return [k];
 }
 
-function categoriesMatch(a: string | undefined | null, b: string | undefined | null): boolean {
+export function categoriesMatch(a: string | undefined | null, b: string | undefined | null): boolean {
   const sa = categorySynonyms(a);
   const sb = categorySynonyms(b);
   if (sa.length === 0 || sb.length === 0) return false;
   return sa.some((x) => sb.includes(x));
 }
 
-// Coarse slot hint used only for the caller's analytics ctx.
 export function categoryToSlot(category: string | undefined | null): Slot | null {
   const k = normCategory(category);
   if (!k) return null;
@@ -99,7 +92,7 @@ export function colourFamily(colour: string | undefined | null): string | null {
   for (const cluster of COLOUR_CLUSTERS) {
     if (cluster.includes(c)) return cluster[0];
   }
-  return c; // every other colour matches only itself
+  return c;
 }
 
 export function coloursMatch(a: string | undefined | null, b: string | undefined | null): boolean {
@@ -127,6 +120,8 @@ export type LookMatchOwn = {
   state: "own";
   piece: LookPiece;
   wardrobeItemId: string;
+  wardrobeItemName?: string;
+  wardrobeItemThumb?: string;
   reason: string;
 };
 export type LookMatchGap = {
@@ -135,26 +130,6 @@ export type LookMatchGap = {
   suggestions: InspirationLibraryEntry[];
 };
 export type LookMatch = LookMatchOwn | LookMatchGap;
-
-function extractPieces(look: InspirationLibraryEntry): LookPiece[] {
-  const pieces: LookPiece[] = [];
-  if (look.primary_category) {
-    pieces.push({
-      category: look.primary_category,
-      colour: look.dominant_color,
-      slot: categoryToSlot(look.primary_category) ?? "other",
-    });
-  }
-  if (look.secondary_category && String(look.secondary_category).trim().length > 0) {
-    const secColour = (look.secondary_colors && look.secondary_colors[0]) || look.dominant_color;
-    pieces.push({
-      category: look.secondary_category,
-      colour: secColour,
-      slot: categoryToSlot(look.secondary_category) ?? "other",
-    });
-  }
-  return pieces;
-}
 
 function findSuggestionsForGap(category: string, season: string): InspirationLibraryEntry[] {
   const items = getInspirationItems();
@@ -170,14 +145,18 @@ function findSuggestionsForGap(category: string, season: string): InspirationLib
 }
 
 export function matchLookToWardrobe(
-  look: InspirationLibraryEntry,
+  look: StyledLook,
   wardrobeItems: WardrobeLike[],
 ): LookMatch[] {
-  const pieces = extractPieces(look);
   const usedWardrobeIds = new Set<string>();
 
-  return pieces.map((piece) => {
-    // Strict: BOTH category and colour must match a single wardrobe item.
+  return look.pieces.map((p) => {
+    const piece: LookPiece = {
+      category: p.category,
+      colour: p.colour,
+      slot: categoryToSlot(p.category) ?? "other",
+    };
+
     const own = wardrobeItems.find((w) => {
       if (usedWardrobeIds.has(w.id)) return false;
       const catOk =
@@ -193,6 +172,8 @@ export function matchLookToWardrobe(
         state: "own",
         piece,
         wardrobeItemId: own.id,
+        wardrobeItemName: own.name,
+        wardrobeItemThumb: own.thumb ?? own.sourceThumb,
         reason: `your ${prettify(own.colour)} ${prettify(own.category)} matches this piece.`,
       } as LookMatchOwn;
     }
@@ -200,7 +181,7 @@ export function matchLookToWardrobe(
     return {
       state: "gap",
       piece,
-      suggestions: findSuggestionsForGap(piece.category, look.primary_season),
+      suggestions: findSuggestionsForGap(piece.category, look.season),
     } as LookMatchGap;
   });
 }
@@ -210,7 +191,7 @@ function prettify(s: string | undefined | null): string {
 }
 
 export function countOwnedPieces(
-  look: InspirationLibraryEntry,
+  look: StyledLook,
   wardrobeItems: WardrobeLike[],
 ): { owned: number; total: number } {
   const matches = matchLookToWardrobe(look, wardrobeItems);
