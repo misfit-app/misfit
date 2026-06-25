@@ -101,10 +101,24 @@ export async function getStyledLooks(
 
   const needsTier2 = tier1.length < 2;
 
-  // ── TIER 2 HOOK ──────────────────────────────────────────────────
-  // TODO (Prompt B): if `needsTier2`, generate additional StyledLooks via AI
-  // (source: 'ai') and append them here. For now, return an empty Tier 2.
+  // ── Tier 2: AI-built recipe when the database is thin ────────────
   const tier2: StyledLook[] = [];
+  if (needsTier2) {
+    const recipe = await fetchStyleRecipe({ anchorItem: anchorItem ?? null, season, kibbe });
+    if (recipe && recipe.pieces.length > 0) {
+      tier2.push({
+        id: `ai-${Date.now()}`,
+        source: "ai",
+        vibe: recipe.vibe || "",
+        season,
+        kibbe: [kibbe],
+        pieces: recipe.pieces.map((p) => ({
+          category: String(p.category ?? "").trim(),
+          colour: String(p.colour ?? "").trim(),
+        })).filter((p) => p.category.length > 0),
+      });
+    }
+  }
 
   return {
     looks: [...tier1, ...tier2],
@@ -112,3 +126,32 @@ export async function getStyledLooks(
     needsTier2,
   };
 }
+
+type StyleRecipe = { vibe: string; pieces: { category: string; colour: string }[] };
+
+async function fetchStyleRecipe(payload: {
+  anchorItem: AnchorItem | null;
+  season: string;
+  kibbe: string;
+}): Promise<StyleRecipe | null> {
+  try {
+    const res = await fetch("/api/style-recipe", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      console.warn("[stylingEngine] tier 2 recipe failed", res.status);
+      return null;
+    }
+    const data = (await res.json()) as StyleRecipe | { error?: string };
+    if (data && Array.isArray((data as StyleRecipe).pieces)) {
+      return data as StyleRecipe;
+    }
+    return null;
+  } catch (e) {
+    console.warn("[stylingEngine] tier 2 recipe threw", e);
+    return null;
+  }
+}
+
