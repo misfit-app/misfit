@@ -6009,7 +6009,7 @@ function normaliseCategory(raw?: string): string {
   return "Accessories";
 }
 
-function ItemCard({ item, onRemove, userKibbeType, onCategoryChange, onRefresh, onOpen, editMode, onLongPressStart, onLongPressCancel }: { item: WardrobeItem; onRemove?: () => void; userKibbeType?: string; onCategoryChange?: (category: string) => void; onRefresh?: () => void; onOpen?: () => void; editMode?: boolean; onLongPressStart?: () => void; onLongPressCancel?: () => void }) {
+function ItemCard({ item, onRemove, userKibbeType, onCategoryChange, onRefresh, onOpen, editMode, onLongPressStart, onLongPressCancel, onStyleThis, styleThisLabel }: { item: WardrobeItem; onRemove?: () => void; userKibbeType?: string; onCategoryChange?: (category: string) => void; onRefresh?: () => void; onOpen?: () => void; editMode?: boolean; onLongPressStart?: () => void; onLongPressCancel?: () => void; onStyleThis?: () => void; styleThisLabel?: string }) {
   const t = useT();
   const [imgFailed, setImgFailed] = useState(false);
   const [removing, setRemoving] = useState(false);
