@@ -18,11 +18,6 @@ import {
   savePersistedProfile,
   claimGuestDataNow,
 } from "@/lib/persistence";
-import {
-  getEligibleInspirationItems,
-  getInspirationItemById,
-  getColourSwatch,
-} from "@/lib/inspirationMatcher";
 
 export const Route = createFileRoute("/")({
   component: App,
@@ -822,8 +817,8 @@ function App() {
   const hydrated = useHydrated();
   const [screen, setScreen] = useState<Screen>("01");
   const [navTab, setNavTab] = useState<"wardrobe" | "looks" | "results" | "profile">("wardrobe");
-  const [selectedLook, setSelectedLook] = useState<import("@/lib/stylingEngine").StyledLook | null>(null);
-  const [looksAnchor, setLooksAnchor] = useState<import("@/lib/stylingEngine").AnchorItem | null>(null);
+  const [selectedLook, setSelectedLook] = useState<import("@/lib/inspiration/types").ResolvedLook | null>(null);
+  const [looksAnchor, setLooksAnchor] = useState<import("@/lib/inspiration/types").WardrobeLike | null>(null);
   const [looksAnchorLabel, setLooksAnchorLabel] = useState<string | null>(null);
   const [hasCompletedOnboarding, setHasCompletedOnboarding] = useState(false);
   const [userGender, setUserGender] = useState<UserGender | null>(null);
@@ -1914,7 +1909,7 @@ function App() {
           />
         );
       } else {
-        content = <ScreenWardrobe items={wardrobe} onAdd={() => goto("12")} userKibbeType={kibbe?.type} onUpdate={patchItemById} onDelete={(id) => setWardrobe((arr) => arr.filter((it) => it.id !== id))} onStyleThis={(it) => { setLooksAnchor({ id: it.id, category: (it as any).garmentType || it.category, colour: it.colour }); setLooksAnchorLabel((it as any).name || it.category); setNavTab("looks"); goto("looks"); }} hasCompletedOnboarding={hasCompletedOnboarding} skipMode={skipMode} onStartAnalysis={() => goto("01b")} onSkipOnboarding={() => { setSkipMode(true); }} completionStripText={showAnalysisCompleteStrip && colour && kibbe ? `${colour.season} · ${kibbe.type} — analysis complete` : null} hasSeenBadgeLegend={hasSeenBadgeLegend} onDismissBadgeLegend={() => setHasSeenBadgeLegend(true)} hasSeenFabPulse={hasSeenFabPulse} onSeenFabPulse={() => setHasSeenFabPulse(true)} showOnboardingPopup={showOnboardingPopup} analysisCompleted={analysisCompleted} onDismissOnboardingPopup={() => { setShowOnboardingPopup(false); setSkipMode(true); }} />;
+        content = <ScreenWardrobe items={wardrobe} onAdd={() => goto("12")} userKibbeType={kibbe?.type} onUpdate={patchItemById} onDelete={(id) => setWardrobe((arr) => arr.filter((it) => it.id !== id))} onStyleThis={(it) => { setLooksAnchor({ id: it.id, category: (it as any).garmentType || it.category, garmentType: (it as any).garmentType, colour: it.colour, colourHex: it.colourHex, thumb: it.thumb, sourceThumb: (it as any).sourceThumb, name: (it as any).name }); setLooksAnchorLabel((it as any).name || it.category); setNavTab("looks"); goto("looks"); }} hasCompletedOnboarding={hasCompletedOnboarding} skipMode={skipMode} onStartAnalysis={() => goto("01b")} onSkipOnboarding={() => { setSkipMode(true); }} completionStripText={showAnalysisCompleteStrip && colour && kibbe ? `${colour.season} · ${kibbe.type} — analysis complete` : null} hasSeenBadgeLegend={hasSeenBadgeLegend} onDismissBadgeLegend={() => setHasSeenBadgeLegend(true)} hasSeenFabPulse={hasSeenFabPulse} onSeenFabPulse={() => setHasSeenFabPulse(true)} showOnboardingPopup={showOnboardingPopup} analysisCompleted={analysisCompleted} onDismissOnboardingPopup={() => { setShowOnboardingPopup(false); setSkipMode(true); }} />;
       }
       break;
     }
@@ -2006,50 +2001,29 @@ function App() {
       content = selectedLook != null ? (
         <CompleteTheLook
           look={selectedLook}
-          wardrobeItems={wardrobe}
           shoppingListCount={shoppingList.length}
           shoppingListSuggestionIds={new Set(shoppingList.map((s) => s.suggestionId))}
           onBack={() => { setNavTab("looks"); goto("looks"); }}
           onViewWardrobeItem={() => { setNavTab("wardrobe"); goto(wardrobe.length === 0 ? "11" : "16"); }}
-          onAddInspirationItem={(item, ctx) => {
+          onAddSuggestion={(suggestion, ctx) => {
             setShoppingList((prev) => {
               if (prev.length >= 10) return prev;
-              const suggestionId = `look-item-${item.id}`;
+              const suggestionId = `look-item-${suggestion.itemId}`;
               if (prev.find((it) => it.suggestionId === suggestionId)) return prev;
+              const isGenerated = suggestion.source === "generated";
               return [...prev, {
-                id: `shop-${Date.now()}-${item.id}`,
+                id: `shop-${Date.now()}-${suggestion.itemId}`,
                 suggestionId,
-                name: `${String(item.dominant_color || "").replace(/_/g, " ")} ${String(item.primary_category || "").replace(/_/g, " ")}`.trim(),
-                category: item.primary_category,
-                colour: item.dominant_color,
-                imageUrl: item.image_url,
-                pinterestUrl: item.source_url,
+                name: suggestion.name,
+                category: suggestion.slot.toLowerCase(),
+                colour: suggestion.colour,
+                imageUrl: suggestion.imageUrl,
+                imageDataUrl: isGenerated ? suggestion.imageUrl : undefined,
+                pinterestUrl: suggestion.pinterestUrl,
                 inspirationName: `look ${ctx.lookId}`,
                 anchorName: `look ${ctx.lookId}`,
                 anchorItemId: `look-${ctx.lookId}`,
-
-              }];
-            });
-          }}
-          onAddIllustrationPiece={(illustration, ctx) => {
-            setShoppingList((prev) => {
-              if (prev.length >= 10) return prev;
-              const suggestionId = `look-illus-${ctx.lookId}-${ctx.slot}-${ctx.category}-${ctx.colour}`;
-              if (prev.find((it) => it.suggestionId === suggestionId)) return prev;
-              const cleanColour = String(ctx.colour || "").replace(/_/g, " ").trim();
-              const cleanCategory = String(ctx.category || "").replace(/_/g, " ").trim();
-              return [...prev, {
-                id: `shop-illus-${Date.now()}-${ctx.slot}`,
-                suggestionId,
-                name: `${cleanColour} ${cleanCategory}`.trim() || cleanCategory || "piece",
-                category: ctx.category,
-                colour: ctx.colour,
-                imageUrl: illustration.imageUrl,
-                imageDataUrl: illustration.imageUrl,
-                inspirationName: `look ${ctx.lookId}`,
-                anchorName: `look ${ctx.lookId}`,
-                anchorItemId: `look-${ctx.lookId}`,
-                isIllustration: true,
+                isIllustration: isGenerated,
               }];
             });
           }}
