@@ -50,9 +50,9 @@ export async function buildAnchorOutfit(args: {
   const otherSlots = OUTFIT_STRUCTURES[anchorSlot];
 
   const used = new Set<string>([anchor.id]);
-  const slots = [
+  const slots: import("./types").ResolvedSuggestion[] = [
     {
-      source: "wardrobe" as const,
+      source: "wardrobe",
       slot: anchorSlot,
       itemId: anchor.id,
       name: anchor.name || `${anchor.colour} ${anchor.category}`,
