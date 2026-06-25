@@ -600,6 +600,7 @@ const pt: Dict = {
   "looks.detail.add": "adicionar à lista de compras",
   "looks.detail.added": "adicionado à lista",
   "looks.detail.shoppingFull": "lista de compras cheia (10)",
+  "looks.detail.illustration": "ilustração · não é um produto real",
 
   "profile.title": "Perfil",
   "profile.colourSeason": "Estação cromática",
