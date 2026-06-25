@@ -5747,6 +5747,9 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, onSty
         </div>
       )}
 
+      <StyleThisHint enabled={!editMode && Boolean(onStyleThis) && items.length > 0} label={tr("wardrobe.styleHint")} />
+
+
       {searchEnabled && searchOpen && !editMode && (
         <div style={{ marginTop: 12, display: "flex", alignItems: "center", background: "#F5F5F0", border: "1px solid #E0E0DA", borderRadius: 0, padding: "10px 14px", gap: 8 }}>
           <input
