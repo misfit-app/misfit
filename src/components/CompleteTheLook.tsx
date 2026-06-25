@@ -493,18 +493,56 @@ function GapCard({
       </div>
 
       {suggestions.length === 0 ? (
-        <div
-          style={{
-            fontFamily: '"Space Mono", monospace',
-            fontSize: 11,
-            letterSpacing: "0.08em",
-            textTransform: "uppercase",
-            color: "#666",
-            padding: "12px 0",
-          }}
-        >
-          {imgMissingLabel}
-        </div>
+        illustration ? (
+          <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 4 }}>
+            <div
+              style={{
+                width: "100%",
+                aspectRatio: "1 / 1",
+                background: "#E4E4DE",
+                overflow: "hidden",
+                border: `1px solid ${FAINT}`,
+              }}
+            >
+              <img
+                src={illustration.imageUrl}
+                alt={illustrationLabel}
+                style={{
+                  width: "100%",
+                  height: "100%",
+                  objectFit: "cover",
+                  display: "block",
+                  filter: "saturate(0.35) contrast(0.95)",
+                  opacity: 0.92,
+                }}
+              />
+            </div>
+            <div
+              style={{
+                fontFamily: '"Space Mono", monospace',
+                fontSize: 10,
+                letterSpacing: "0.1em",
+                textTransform: "uppercase",
+                color: "#666",
+              }}
+            >
+              {illustrationLabel}
+            </div>
+          </div>
+        ) : (
+          <div
+            style={{
+              fontFamily: '"Space Mono", monospace',
+              fontSize: 11,
+              letterSpacing: "0.08em",
+              textTransform: "uppercase",
+              color: "#666",
+              padding: "12px 0",
+            }}
+          >
+            {imgMissingLabel}
+          </div>
+        )
       ) : (
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginTop: 4 }}>
           {suggestions.slice(0, 2).map((item) => {
