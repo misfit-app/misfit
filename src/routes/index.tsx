@@ -5849,6 +5849,7 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, onSty
           userKibbeType={userKibbeType}
           onClose={() => setOpenItem(null)}
           onDelete={onDelete ? () => onDelete(openItemLive.id) : undefined}
+          onStyleThis={onStyleThis}
         />
       )}
 
