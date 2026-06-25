@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-const MODEL = "claude-sonnet-4-5";
+const MODEL = "google/gemini-2.5-flash";
 
 type Body = {
   system: string;
