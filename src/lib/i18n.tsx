@@ -64,6 +64,7 @@ const en: Dict = {
   "looks.detail.add": "add to shopping list",
   "looks.detail.added": "added to shopping list",
   "looks.detail.shoppingFull": "shopping list full (10)",
+  "looks.detail.illustration": "illustration · not a real product",
 
   // profile
   "profile.title": "Profile",
