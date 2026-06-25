@@ -40,6 +40,10 @@ export type CompleteTheLookProps = {
     item: InspirationLibraryEntry,
     ctx: { lookId: string; season: string; slot: string; category: string }
   ) => void;
+  onAddIllustrationPiece?: (
+    illustration: PieceIllustration,
+    ctx: { lookId: string; season: string; slot: string; category: string; colour: string }
+  ) => void;
 };
 
 function prettify(s: string | null | undefined): string {
@@ -62,6 +66,7 @@ export function CompleteTheLook(props: CompleteTheLookProps) {
     onBack,
     onViewWardrobeItem,
     onAddInspirationItem,
+    onAddIllustrationPiece,
   } = props;
 
   const matches = useMemo(
@@ -69,17 +74,19 @@ export function CompleteTheLook(props: CompleteTheLookProps) {
     [look, wardrobeItems]
   );
   const [enrichedMatches, setEnrichedMatches] = useState<LookMatch[]>(matches);
+  const [enriching, setEnriching] = useState(false);
   useEffect(() => {
     setEnrichedMatches(matches);
-    if (matches.length === 0) return;
+    if (matches.length === 0) { setEnriching(false); return; }
     const needsIllustration = matches.some(
       (m) => m.state === "gap" && m.suggestions.length === 0
     );
-    if (!needsIllustration) return;
+    if (!needsIllustration) { setEnriching(false); return; }
     let cancelled = false;
+    setEnriching(true);
     (async () => {
       const enriched = await enrichGapsWithIllustrations(matches, look.season);
-      if (!cancelled) setEnrichedMatches(enriched);
+      if (!cancelled) { setEnrichedMatches(enriched); setEnriching(false); }
     })();
     return () => {
       cancelled = true;
@@ -98,6 +105,7 @@ export function CompleteTheLook(props: CompleteTheLookProps) {
 
   return (
     <div style={{ minHeight: "100vh", background: BLACK, color: OFFWHITE, paddingBottom: 120 }}>
+      <style>{`@keyframes misfit-skel { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }`}</style>
       {/* ── Header ─────────────────────────── */}
       <header style={{ position: "relative", width: "100%" }}>
         <BackButton onClick={onBack} label={t("looks.detail.back")} floating />
@@ -189,15 +197,25 @@ export function CompleteTheLook(props: CompleteTheLookProps) {
           const intro = t("looks.detail.gap.intro")
             .replace("{category}", gapCategory)
             .replace("{season}", seasonForCopy);
+          const illustrationSuggestionId = m.illustration
+            ? `look-illus-${look.id}-${m.piece.slot}-${m.piece.category}-${m.piece.colour}`
+            : "";
+          const illustrationAlreadyAdded = illustrationSuggestionId
+            ? shoppingListSuggestionIds.has(illustrationSuggestionId)
+            : false;
           return (
             <GapCard
               key={`gap-${idx}`}
               categoryLabel={gapCategory}
+              pieceColour={prettify(m.piece.colour)}
               pillLabel={`+ ${t("looks.detail.pill.gap")}`}
               intro={intro}
               suggestions={m.suggestions}
               illustration={m.illustration}
               illustrationLabel={t("looks.detail.illustration")}
+              illustrationLoading={enriching && !m.illustration}
+              creatingIllustrationLabel={t("looks.creatingIllustration")}
+              illustrationAlreadyAdded={illustrationAlreadyAdded}
               shoppingListCount={shoppingListCount}
               shoppingListSuggestionIds={shoppingListSuggestionIds}
               addedLabel={t("looks.detail.added")}
@@ -211,6 +229,18 @@ export function CompleteTheLook(props: CompleteTheLookProps) {
                   slot: m.piece.slot,
                   category: m.piece.category,
                 })
+              }
+              onAddIllustration={
+                onAddIllustrationPiece && m.illustration
+                  ? () =>
+                      onAddIllustrationPiece(m.illustration!, {
+                        lookId: look.id,
+                        season: look.season,
+                        slot: m.piece.slot,
+                        category: m.piece.category,
+                        colour: m.piece.colour,
+                      })
+                  : undefined
               }
             />
           );
@@ -433,11 +463,15 @@ function PieceCard({
 
 function GapCard({
   categoryLabel,
+  pieceColour,
   pillLabel,
   intro,
   suggestions,
   illustration,
   illustrationLabel,
+  illustrationLoading,
+  creatingIllustrationLabel,
+  illustrationAlreadyAdded,
   shoppingListCount,
   shoppingListSuggestionIds,
   addedLabel,
@@ -445,13 +479,18 @@ function GapCard({
   fullLabel,
   imgMissingLabel,
   onAdd,
+  onAddIllustration,
 }: {
   categoryLabel: string;
+  pieceColour?: string;
   pillLabel: string;
   intro: string;
   suggestions: InspirationLibraryEntry[];
   illustration?: PieceIllustration;
   illustrationLabel: string;
+  illustrationLoading?: boolean;
+  creatingIllustrationLabel?: string;
+  illustrationAlreadyAdded?: boolean;
   shoppingListCount: number;
   shoppingListSuggestionIds: Set<string>;
   addedLabel: string;
@@ -459,8 +498,14 @@ function GapCard({
   fullLabel: string;
   imgMissingLabel: string;
   onAdd: (item: InspirationLibraryEntry) => void;
+  onAddIllustration?: () => void;
 }) {
   const cap = shoppingListCount >= 10;
+  void pieceColour;
+  const illusAddDisabled = cap && !illustrationAlreadyAdded;
+  const illusAddLabel = cap && !illustrationAlreadyAdded
+    ? fullLabel
+    : (illustrationAlreadyAdded ? addedLabel : addLabel);
   return (
     <article
       style={{
@@ -502,6 +547,7 @@ function GapCard({
           <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 4 }}>
             <div
               style={{
+                position: "relative",
                 width: "100%",
                 aspectRatio: "1 / 1",
                 background: "#E4E4DE",
@@ -521,6 +567,35 @@ function GapCard({
                   opacity: 0.92,
                 }}
               />
+              {onAddIllustration && (
+                <button
+                  onClick={onAddIllustration}
+                  disabled={illusAddDisabled || illustrationAlreadyAdded}
+                  aria-label={illusAddLabel}
+                  style={{
+                    position: "absolute",
+                    right: 8,
+                    bottom: 8,
+                    width: 36,
+                    height: 36,
+                    background: illustrationAlreadyAdded ? OFFWHITE : CHARTREUSE,
+                    color: BLACK,
+                    border: `1px solid ${BLACK}`,
+                    borderRadius: 999,
+                    cursor: (illusAddDisabled || illustrationAlreadyAdded) ? "default" : "pointer",
+                    fontFamily: '"Space Grotesk", sans-serif',
+                    fontWeight: 700,
+                    fontSize: 20,
+                    lineHeight: 1,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    opacity: illusAddDisabled && !illustrationAlreadyAdded ? 0.5 : 1,
+                  }}
+                >
+                  {illustrationAlreadyAdded ? "✓" : "+"}
+                </button>
+              )}
             </div>
             <div
               style={{
@@ -532,6 +607,45 @@ function GapCard({
               }}
             >
               {illustrationLabel}
+            </div>
+            {onAddIllustration && (
+              <div
+                style={{
+                  fontFamily: '"Space Grotesk", sans-serif',
+                  fontSize: 11,
+                  color: "#3A3A3A",
+                  lineHeight: 1.3,
+                }}
+              >
+                {illusAddLabel}
+              </div>
+            )}
+          </div>
+        ) : illustrationLoading ? (
+          <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 4 }}>
+            <div
+              style={{
+                position: "relative",
+                width: "100%",
+                aspectRatio: "1 / 1",
+                background:
+                  "linear-gradient(110deg, #E4E4DE 30%, #ECECE5 50%, #E4E4DE 70%)",
+                backgroundSize: "200% 100%",
+                animation: "misfit-skel 1.2s linear infinite",
+                border: `1px solid ${FAINT}`,
+                overflow: "hidden",
+              }}
+            />
+            <div
+              style={{
+                fontFamily: '"Space Mono", monospace',
+                fontSize: 10,
+                letterSpacing: "0.1em",
+                textTransform: "uppercase",
+                color: "#666",
+              }}
+            >
+              {creatingIllustrationLabel || "creating illustration…"}
             </div>
           </div>
         ) : (

@@ -38,6 +38,8 @@ type LooksFeedProps = {
   anchorLabel?: string | null;
   onClearAnchor?: () => void;
   onOpenLook: (look: StyledLook) => void;
+  shoppingListCount?: number;
+  onOpenShoppingList?: () => void;
 };
 
 function prettify(s: string): string {
@@ -70,6 +72,7 @@ function LookCard({
   ownPrefix,
   ownJoin,
   imgErrorLabel,
+  imgLoadingLabel,
   styledForYouLabel,
 }: {
   row: RenderRow;
@@ -78,12 +81,15 @@ function LookCard({
   ownPrefix: string;
   ownJoin: string;
   imgErrorLabel: string;
+  imgLoadingLabel: string;
   styledForYouLabel: string;
 }) {
   const [imgLoaded, setImgLoaded] = useState(false);
   const [imgFailed, setImgFailed] = useState(false);
   const { look, owned, total, composedThumbs } = row;
   const isAi = look.source === "ai";
+  const hasHero = !isAi && Boolean(look.heroImageUrl);
+  const summary = pieceSummary(look);
 
   return (
     <article
@@ -106,7 +112,7 @@ function LookCard({
           overflow: "hidden",
         }}
       >
-        {!isAi && look.heroImageUrl && !imgFailed ? (
+        {hasHero && !imgFailed && (
           <img
             src={look.heroImageUrl}
             alt={vibeName(look)}
@@ -122,39 +128,92 @@ function LookCard({
               transition: "opacity 220ms ease-out",
             }}
           />
-        ) : isAi ? (
-          <ComposedPreview thumbs={composedThumbs} />
-        ) : (
+        )}
+
+        {isAi && <ComposedPreview thumbs={composedThumbs} />}
+
+        {/* loading skeleton + label for DB image */}
+        {hasHero && !imgFailed && !imgLoaded && (
+          <>
+            <div
+              style={{
+                position: "absolute",
+                inset: 0,
+                background:
+                  "linear-gradient(110deg, #E4E4DE 30%, #ECECE5 50%, #E4E4DE 70%)",
+                backgroundSize: "200% 100%",
+                animation: "misfit-skel 1.2s linear infinite",
+              }}
+            />
+            <div
+              style={{
+                position: "absolute",
+                left: 12,
+                bottom: 12,
+                fontFamily: '"Space Mono", monospace',
+                fontSize: 10,
+                letterSpacing: "0.1em",
+                textTransform: "uppercase",
+                color: "#666",
+              }}
+            >
+              {imgLoadingLabel}
+            </div>
+          </>
+        )}
+
+        {/* failed / no-hero fallback */}
+        {!isAi && (!hasHero || imgFailed) && (
           <div
             style={{
               position: "absolute",
               inset: 0,
               display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              fontFamily: '"Space Mono", monospace',
-              fontSize: 11,
-              letterSpacing: "0.08em",
-              textTransform: "uppercase",
-              color: "#666",
-              background: "#E4E4DE",
+              flexDirection: "column",
+              alignItems: "flex-start",
+              justifyContent: "flex-end",
+              padding: 16,
+              gap: 6,
+              background:
+                "linear-gradient(180deg, #ECECE5 0%, #DEDED7 100%)",
+              color: BLACK,
             }}
           >
-            {imgErrorLabel}
+            <div
+              style={{
+                fontFamily: '"DM Serif Display", serif',
+                fontStyle: "italic",
+                fontSize: 22,
+                lineHeight: 1.1,
+              }}
+            >
+              {vibeName(look)}
+            </div>
+            {summary && (
+              <div
+                style={{
+                  fontFamily: '"Space Grotesk", sans-serif',
+                  fontSize: 12,
+                  color: "#3A3A3A",
+                  lineHeight: 1.3,
+                }}
+              >
+                {summary}
+              </div>
+            )}
+            <div
+              style={{
+                marginTop: 4,
+                fontFamily: '"Space Mono", monospace',
+                fontSize: 10,
+                letterSpacing: "0.1em",
+                textTransform: "uppercase",
+                color: "#666",
+              }}
+            >
+              {imgErrorLabel}
+            </div>
           </div>
-        )}
-
-        {!isAi && look.heroImageUrl && !imgFailed && !imgLoaded && (
-          <div
-            style={{
-              position: "absolute",
-              inset: 0,
-              background:
-                "linear-gradient(110deg, #E4E4DE 30%, #ECECE5 50%, #E4E4DE 70%)",
-              backgroundSize: "200% 100%",
-              animation: "misfit-skel 1.2s linear infinite",
-            }}
-          />
         )}
 
         {/* chartreuse pill badge */}
@@ -200,6 +259,7 @@ function LookCard({
           </div>
         )}
       </div>
+
 
       <div style={{ padding: 16, display: "flex", flexDirection: "column", gap: 10 }}>
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
@@ -336,6 +396,8 @@ export function LooksFeed({
   anchorLabel,
   onClearAnchor,
   onOpenLook,
+  shoppingListCount = 0,
+  onOpenShoppingList,
 }: LooksFeedProps) {
   const t = useT();
   const { lang } = useI18n();
@@ -451,17 +513,39 @@ export function LooksFeed({
       `}</style>
 
       <header style={{ marginBottom: 20 }}>
-        <div
-          style={{
-            fontFamily: '"Space Mono", monospace',
-            fontSize: 11,
-            letterSpacing: "0.12em",
-            textTransform: "uppercase",
-            color: CHARTREUSE,
-            marginBottom: 6,
-          }}
-        >
-          {t("looks.eyebrow")}
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 6 }}>
+          <div
+            style={{
+              fontFamily: '"Space Mono", monospace',
+              fontSize: 11,
+              letterSpacing: "0.12em",
+              textTransform: "uppercase",
+              color: CHARTREUSE,
+            }}
+          >
+            {t("looks.eyebrow")}
+          </div>
+          {onOpenShoppingList && (
+            <button
+              onClick={onOpenShoppingList}
+              aria-label={t("looks.shoppingList")}
+              style={{
+                background: "transparent",
+                border: `1px solid ${CHARTREUSE}`,
+                color: CHARTREUSE,
+                fontFamily: '"Space Mono", monospace',
+                fontSize: 10,
+                letterSpacing: "0.12em",
+                textTransform: "uppercase",
+                padding: "5px 10px",
+                borderRadius: 0,
+                cursor: "pointer",
+                lineHeight: 1,
+              }}
+            >
+              {t("looks.shoppingList")} ({shoppingListCount})
+            </button>
+          )}
         </div>
         <h1
           style={{
@@ -550,6 +634,7 @@ export function LooksFeed({
                   ownPrefix={t("looks.youOwn")}
                   ownJoin={t("looks.of")}
                   imgErrorLabel={t("looks.imageMissing")}
+                  imgLoadingLabel={t("looks.imageLoading")}
                   styledForYouLabel={t("looks.styledForYou")}
                 />
               ))}
