@@ -820,7 +820,9 @@ function App() {
   const hydrated = useHydrated();
   const [screen, setScreen] = useState<Screen>("01");
   const [navTab, setNavTab] = useState<"wardrobe" | "looks" | "results" | "profile">("wardrobe");
-  const [selectedLookId, setSelectedLookId] = useState<number | null>(null);
+  const [selectedLook, setSelectedLook] = useState<import("@/lib/stylingEngine").StyledLook | null>(null);
+  const [looksAnchor, setLooksAnchor] = useState<import("@/lib/stylingEngine").AnchorItem | null>(null);
+  const [looksAnchorLabel, setLooksAnchorLabel] = useState<string | null>(null);
   const [hasCompletedOnboarding, setHasCompletedOnboarding] = useState(false);
   const [userGender, setUserGender] = useState<UserGender | null>(null);
 
@@ -1910,7 +1912,7 @@ function App() {
           />
         );
       } else {
-        content = <ScreenWardrobe items={wardrobe} onAdd={() => goto("12")} userKibbeType={kibbe?.type} onUpdate={patchItemById} onDelete={(id) => setWardrobe((arr) => arr.filter((it) => it.id !== id))} hasCompletedOnboarding={hasCompletedOnboarding} skipMode={skipMode} onStartAnalysis={() => goto("01b")} onSkipOnboarding={() => { setSkipMode(true); }} completionStripText={showAnalysisCompleteStrip && colour && kibbe ? `${colour.season} · ${kibbe.type} — analysis complete` : null} hasSeenBadgeLegend={hasSeenBadgeLegend} onDismissBadgeLegend={() => setHasSeenBadgeLegend(true)} hasSeenFabPulse={hasSeenFabPulse} onSeenFabPulse={() => setHasSeenFabPulse(true)} showOnboardingPopup={showOnboardingPopup} analysisCompleted={analysisCompleted} onDismissOnboardingPopup={() => { setShowOnboardingPopup(false); setSkipMode(true); }} />;
+        content = <ScreenWardrobe items={wardrobe} onAdd={() => goto("12")} userKibbeType={kibbe?.type} onUpdate={patchItemById} onDelete={(id) => setWardrobe((arr) => arr.filter((it) => it.id !== id))} onStyleThis={(it) => { setLooksAnchor({ id: it.id, category: (it as any).garmentType || it.category, colour: it.colour }); setLooksAnchorLabel((it as any).name || it.category); setNavTab("looks"); goto("looks"); }} hasCompletedOnboarding={hasCompletedOnboarding} skipMode={skipMode} onStartAnalysis={() => goto("01b")} onSkipOnboarding={() => { setSkipMode(true); }} completionStripText={showAnalysisCompleteStrip && colour && kibbe ? `${colour.season} · ${kibbe.type} — analysis complete` : null} hasSeenBadgeLegend={hasSeenBadgeLegend} onDismissBadgeLegend={() => setHasSeenBadgeLegend(true)} hasSeenFabPulse={hasSeenFabPulse} onSeenFabPulse={() => setHasSeenFabPulse(true)} showOnboardingPopup={showOnboardingPopup} analysisCompleted={analysisCompleted} onDismissOnboardingPopup={() => { setShowOnboardingPopup(false); setSkipMode(true); }} />;
       }
       break;
     }
@@ -1988,15 +1990,18 @@ function App() {
           wardrobeItems={wardrobe}
           userSeason={userSeason}
           userKibbeFamily={userKibbeFamily}
-          onOpenLook={(id) => { setSelectedLookId(id); goto("look"); }}
+          anchorItem={looksAnchor}
+          anchorLabel={looksAnchorLabel}
+          onClearAnchor={() => { setLooksAnchor(null); setLooksAnchorLabel(null); }}
+          onOpenLook={(look) => { setSelectedLook(look); goto("look"); }}
         />
       );
       break;
     }
     case "look": {
-      content = selectedLookId != null ? (
+      content = selectedLook != null ? (
         <CompleteTheLook
-          lookId={selectedLookId}
+          look={selectedLook}
           wardrobeItems={wardrobe}
           shoppingListCount={shoppingList.length}
           shoppingListSuggestionIds={new Set(shoppingList.map((s) => s.suggestionId))}
@@ -2015,8 +2020,8 @@ function App() {
                 colour: item.dominant_color,
                 imageUrl: item.image_url,
                 pinterestUrl: item.source_url,
-                inspirationName: `look #${ctx.lookId}`,
-                anchorName: `look #${ctx.lookId}`,
+                inspirationName: `look ${ctx.lookId}`,
+                anchorName: `look ${ctx.lookId}`,
                 anchorItemId: `look-${ctx.lookId}`,
 
               }];
@@ -5401,7 +5406,7 @@ function shapeLabelFor(tier: ScoreTier, t?: (k: string, f?: string) => string): 
   return t ? t(key, fallback) : fallback;
 }
 
-function ItemDetailSheet({ item, userKibbeType, onClose, onDelete }: { item: WardrobeItem; userKibbeType?: string; onClose: () => void; onDelete?: () => void }) {
+function ItemDetailSheet({ item, userKibbeType, onClose, onDelete, onStyleThis }: { item: WardrobeItem; userKibbeType?: string; onClose: () => void; onDelete?: () => void; onStyleThis?: (item: WardrobeItem) => void }) {
   const t = useT();
   const [confirming, setConfirming] = useState(false);
   const tone = kibbeMatchTone(userKibbeType, item.kibbeMatch);
@@ -5428,6 +5433,29 @@ function ItemDetailSheet({ item, userKibbeType, onClose, onDelete }: { item: War
         </div>
         {gtLabel && (
           <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "#888", textTransform: "lowercase", marginTop: 2 }}>{gtLabel}</div>
+        )}
+        {onStyleThis && (
+          <button
+            onClick={() => { onStyleThis(item); onClose(); }}
+            aria-label={t("looks.styleThisAria")}
+            style={{
+              marginTop: 14,
+              width: "100%",
+              background: "#0D0D0D",
+              color: "#C8E600",
+              border: "1px solid #0D0D0D",
+              borderRadius: 0,
+              padding: "12px 16px",
+              fontFamily: '"Space Mono", monospace',
+              fontSize: 11,
+              letterSpacing: "0.12em",
+              textTransform: "uppercase",
+              cursor: "pointer",
+              fontWeight: 700,
+            }}
+          >
+            {t("looks.styleThis")}
+          </button>
         )}
         {(() => {
           const pending = itemIsScoring(item);
@@ -5491,7 +5519,7 @@ function ItemDetailSheet({ item, userKibbeType, onClose, onDelete }: { item: War
   );
 }
 
-function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCompletedOnboarding, skipMode, onStartAnalysis, onSkipOnboarding, completionStripText, hasSeenBadgeLegend, onDismissBadgeLegend, hasSeenFabPulse, onSeenFabPulse, showOnboardingPopup, analysisCompleted, onDismissOnboardingPopup }: { items: WardrobeItem[]; onAdd: () => void; userKibbeType?: string; onUpdate?: (id: string, patch: Partial<WardrobeItem>) => void; onDelete?: (id: string) => void; hasCompletedOnboarding?: boolean; skipMode?: boolean; onStartAnalysis?: () => void; onSkipOnboarding?: () => void; completionStripText?: string | null; hasSeenBadgeLegend?: boolean; onDismissBadgeLegend?: () => void; hasSeenFabPulse?: boolean; onSeenFabPulse?: () => void; showOnboardingPopup?: boolean; analysisCompleted?: boolean; onDismissOnboardingPopup?: () => void }) {
+function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, onStyleThis, hasCompletedOnboarding, skipMode, onStartAnalysis, onSkipOnboarding, completionStripText, hasSeenBadgeLegend, onDismissBadgeLegend, hasSeenFabPulse, onSeenFabPulse, showOnboardingPopup, analysisCompleted, onDismissOnboardingPopup }: { items: WardrobeItem[]; onAdd: () => void; userKibbeType?: string; onUpdate?: (id: string, patch: Partial<WardrobeItem>) => void; onDelete?: (id: string) => void; onStyleThis?: (item: WardrobeItem) => void; hasCompletedOnboarding?: boolean; skipMode?: boolean; onStartAnalysis?: () => void; onSkipOnboarding?: () => void; completionStripText?: string | null; hasSeenBadgeLegend?: boolean; onDismissBadgeLegend?: () => void; hasSeenFabPulse?: boolean; onSeenFabPulse?: () => void; showOnboardingPopup?: boolean; analysisCompleted?: boolean; onDismissOnboardingPopup?: () => void }) {
   const tr = useT();
   const [openItem, setOpenItem] = useState<WardrobeItem | null>(null);
   const openItemLive = openItem ? items.find((i) => i.id === openItem.id) || null : null;
@@ -5821,6 +5849,7 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, hasCo
           userKibbeType={userKibbeType}
           onClose={() => setOpenItem(null)}
           onDelete={onDelete ? () => onDelete(openItemLive.id) : undefined}
+          onStyleThis={onStyleThis}
         />
       )}
 

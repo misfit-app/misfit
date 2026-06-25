@@ -65,6 +65,12 @@ const en: Dict = {
   "looks.detail.added": "added to shopping list",
   "looks.detail.shoppingFull": "shopping list full (10)",
   "looks.detail.illustration": "illustration · not a real product",
+  "looks.styleThis": "style this →",
+  "looks.styleThisAria": "style around this item",
+  "looks.styledForYou": "styled for you",
+  "looks.headerAnchor": "styling your {item}",
+  "looks.clearAnchor": "clear anchor",
+  "looks.showMore": "show me more looks",
 
   // profile
   "profile.title": "Profile",
@@ -601,6 +607,12 @@ const pt: Dict = {
   "looks.detail.added": "adicionado à lista",
   "looks.detail.shoppingFull": "lista de compras cheia (10)",
   "looks.detail.illustration": "ilustração · não é um produto real",
+  "looks.styleThis": "estilizar isto →",
+  "looks.styleThisAria": "estilizar em torno deste item",
+  "looks.styledForYou": "feito para você",
+  "looks.headerAnchor": "estilizando seu {item}",
+  "looks.clearAnchor": "limpar âncora",
+  "looks.showMore": "ver mais looks",
 
   "profile.title": "Perfil",
   "profile.colourSeason": "Estação cromática",

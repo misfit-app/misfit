@@ -1,8 +1,8 @@
 // CompleteTheLook — detail view shown when a user taps a look in LooksFeed.
-// Classifies each component piece against the wardrobe (own / gap) and
-// renders gap suggestions with an add-to-shopping-list action.
+// Accepts any StyledLook (database OR AI-generated), runs matchLookToWardrobe,
+// renders own / gap pieces with shopping-list integration.
 import { useEffect, useMemo, useState } from "react";
-import { getLookById, type InspirationLibraryEntry } from "@/lib/inspirationData";
+import { type InspirationLibraryEntry } from "@/lib/inspirationData";
 import {
   matchLookToWardrobe,
   countOwnedPieces,
@@ -10,7 +10,7 @@ import {
   type LookMatch,
   type PieceIllustration,
 } from "@/lib/lookMatcher";
-import { dbEntryToStyledLook } from "@/lib/stylingEngine";
+import type { StyledLook } from "@/lib/stylingEngine";
 import { useT } from "@/lib/i18n";
 
 const CHARTREUSE = "#C8E600";
@@ -30,7 +30,7 @@ type WardrobeLike = {
 };
 
 export type CompleteTheLookProps = {
-  lookId: number;
+  look: StyledLook;
   wardrobeItems: WardrobeLike[];
   shoppingListCount: number;
   shoppingListSuggestionIds: Set<string>;
@@ -38,7 +38,7 @@ export type CompleteTheLookProps = {
   onViewWardrobeItem: (wardrobeItemId: string) => void;
   onAddInspirationItem: (
     item: InspirationLibraryEntry,
-    ctx: { lookId: number; season: string; slot: string; category: string }
+    ctx: { lookId: string; season: string; slot: string; category: string }
   ) => void;
 };
 
@@ -46,22 +46,16 @@ function prettify(s: string | null | undefined): string {
   return String(s ?? "").replace(/_/g, " ").trim();
 }
 
-function vibeNameFromTags(tags: string[]): string {
-  if (!tags || tags.length === 0) return "a quiet look";
-  const preferred = tags.find((t) =>
-    /luxury|romantic|coastal|editorial|minimal|gamine|dramatic|softness|elevated|effortless|bohemian|streetwear|preppy|coquette|grunge|cottagecore/i.test(t)
-  );
-  return prettify(preferred ?? tags[0]);
-}
-
-function getKibbeChip(look: InspirationLibraryEntry): string {
-  return prettify((look.kibbe_tags && look.kibbe_tags[0]) || "");
+function vibeName(look: StyledLook): string {
+  const v = (look.vibe ?? "").trim();
+  if (v) return prettify(v);
+  return "a quiet look";
 }
 
 export function CompleteTheLook(props: CompleteTheLookProps) {
   const t = useT();
   const {
-    lookId,
+    look,
     wardrobeItems,
     shoppingListCount,
     shoppingListSuggestionIds,
@@ -70,102 +64,84 @@ export function CompleteTheLook(props: CompleteTheLookProps) {
     onAddInspirationItem,
   } = props;
 
-  const look = useMemo(() => getLookById(lookId), [lookId]);
-  const styledLook = useMemo(() => (look ? dbEntryToStyledLook(look) : null), [look]);
-
   const matches = useMemo(
-    () => (styledLook ? matchLookToWardrobe(styledLook, wardrobeItems) : []),
-    [styledLook, wardrobeItems]
+    () => matchLookToWardrobe(look, wardrobeItems),
+    [look, wardrobeItems]
   );
   const [enrichedMatches, setEnrichedMatches] = useState<LookMatch[]>(matches);
   useEffect(() => {
     setEnrichedMatches(matches);
-    if (!styledLook || matches.length === 0) return;
+    if (matches.length === 0) return;
     const needsIllustration = matches.some(
       (m) => m.state === "gap" && m.suggestions.length === 0
     );
     if (!needsIllustration) return;
     let cancelled = false;
     (async () => {
-      const enriched = await enrichGapsWithIllustrations(matches, styledLook.season);
+      const enriched = await enrichGapsWithIllustrations(matches, look.season);
       if (!cancelled) setEnrichedMatches(enriched);
     })();
     return () => {
       cancelled = true;
     };
-  }, [matches, styledLook]);
+  }, [matches, look.season]);
   const { owned, total } = useMemo(
-    () => (styledLook ? countOwnedPieces(styledLook, wardrobeItems) : { owned: 0, total: 0 }),
-    [styledLook, wardrobeItems]
+    () => countOwnedPieces(look, wardrobeItems),
+    [look, wardrobeItems]
   );
 
-  if (!look) {
-    return (
-      <div style={{ minHeight: "100vh", background: BLACK, color: OFFWHITE, padding: "24px 16px 120px" }}>
-        <BackButton onClick={onBack} label={t("looks.detail.back")} />
-        <p style={{ fontFamily: '"Space Grotesk", sans-serif', marginTop: 24 }}>
-          {t("looks.detail.notFound")}
-        </p>
-      </div>
-    );
-  }
-
-  const vibe = vibeNameFromTags(look.style_tags);
-  const kibbeChip = getKibbeChip(look);
-  const seasonLabel = prettify(look.primary_season);
+  const vibe = vibeName(look);
+  const kibbeChip = prettify((look.kibbe && look.kibbe[0]) || "");
+  const seasonLabel = prettify(look.season);
   const everyday = t("looks.detail.everyday");
+  const isAi = look.source === "ai";
 
   return (
     <div style={{ minHeight: "100vh", background: BLACK, color: OFFWHITE, paddingBottom: 120 }}>
-      {/* ── Header with image + gradient fade ─────────────────────────── */}
+      {/* ── Header ─────────────────────────── */}
       <header style={{ position: "relative", width: "100%" }}>
-        <BackButton
-          onClick={onBack}
-          label={t("looks.detail.back")}
-          floating
-        />
-        <div style={{ position: "relative", width: "100%", aspectRatio: "4 / 5", overflow: "hidden", background: "#1a1a1a" }}>
-          <img
-            src={look.image_url}
-            alt={vibe}
-            style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
-          />
-          <div
-            style={{
-              position: "absolute",
-              inset: 0,
-              background: "linear-gradient(180deg, rgba(13,13,13,0.35) 0%, rgba(13,13,13,0) 35%, rgba(13,13,13,0) 55%, rgba(13,13,13,0.95) 100%)",
-            }}
-          />
-          <div style={{ position: "absolute", left: 16, right: 16, bottom: 16 }}>
+        <BackButton onClick={onBack} label={t("looks.detail.back")} floating />
+        {look.heroImageUrl && !isAi ? (
+          <div style={{ position: "relative", width: "100%", aspectRatio: "4 / 5", overflow: "hidden", background: "#1a1a1a" }}>
+            <img
+              src={look.heroImageUrl}
+              alt={vibe}
+              style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+            />
             <div
               style={{
-                fontFamily: '"DM Serif Display", serif',
-                fontStyle: "italic",
-                fontSize: 36,
-                lineHeight: 1.05,
-                color: OFFWHITE,
-                marginBottom: 6,
+                position: "absolute",
+                inset: 0,
+                background: "linear-gradient(180deg, rgba(13,13,13,0.35) 0%, rgba(13,13,13,0) 35%, rgba(13,13,13,0) 55%, rgba(13,13,13,0.95) 100%)",
               }}
-            >
-              {vibe}
-            </div>
-            <div
-              style={{
-                fontFamily: '"Space Mono", monospace',
-                fontSize: 11,
-                letterSpacing: "0.1em",
-                textTransform: "uppercase",
-                color: CHARTREUSE,
-              }}
-            >
-              {[seasonLabel, kibbeChip, everyday].filter(Boolean).join(" · ")}
-            </div>
+            />
+            <HeaderTitle vibe={vibe} chips={[seasonLabel, kibbeChip, everyday]} />
           </div>
-        </div>
+        ) : (
+          <div style={{ position: "relative", width: "100%", padding: "56px 16px 24px", background: BLACK, borderBottom: `1px solid ${FAINT}` }}>
+            <div
+              style={{
+                display: "inline-block",
+                background: CHARTREUSE,
+                color: BLACK,
+                fontFamily: '"Space Mono", monospace',
+                fontSize: 10,
+                letterSpacing: "0.12em",
+                textTransform: "uppercase",
+                padding: "5px 10px",
+                borderRadius: 999,
+                fontWeight: 700,
+                marginBottom: 14,
+              }}
+            >
+              {t("looks.styledForYou")}
+            </div>
+            <HeaderTitle vibe={vibe} chips={[seasonLabel, kibbeChip, everyday]} inline />
+          </div>
+        )}
       </header>
 
-      {/* ── Progress strip ───────────────────────────────────────────── */}
+      {/* ── Progress strip ─────────────────── */}
       <section style={{ background: BLACK, padding: "20px 16px", borderBottom: `1px solid ${FAINT}` }}>
         <div
           style={{
@@ -184,7 +160,7 @@ export function CompleteTheLook(props: CompleteTheLookProps) {
         <SegmentedBar owned={owned} total={total} />
       </section>
 
-      {/* ── Pieces list ──────────────────────────────────────────────── */}
+      {/* ── Pieces list ────────────────────── */}
       <section style={{ padding: "20px 16px", display: "flex", flexDirection: "column", gap: 14 }}>
         {enrichedMatches.map((m, idx) => {
           if (m.state === "own") {
@@ -208,9 +184,8 @@ export function CompleteTheLook(props: CompleteTheLookProps) {
               />
             );
           }
-          // gap
           const gapCategory = prettify(m.piece.category);
-          const seasonForCopy = prettify(look.primary_season);
+          const seasonForCopy = prettify(look.season);
           const intro = t("looks.detail.gap.intro")
             .replace("{category}", gapCategory)
             .replace("{season}", seasonForCopy);
@@ -232,7 +207,7 @@ export function CompleteTheLook(props: CompleteTheLookProps) {
               onAdd={(item) =>
                 onAddInspirationItem(item, {
                   lookId: look.id,
-                  season: look.primary_season,
+                  season: look.season,
                   slot: m.piece.slot,
                   category: m.piece.category,
                 })
@@ -255,6 +230,36 @@ export default CompleteTheLook;
 
 // ─────────────────────────────────────────────────────────────────────
 // Subcomponents
+
+function HeaderTitle({ vibe, chips, inline }: { vibe: string; chips: string[]; inline?: boolean }) {
+  return (
+    <div style={inline ? {} : { position: "absolute", left: 16, right: 16, bottom: 16 }}>
+      <div
+        style={{
+          fontFamily: '"DM Serif Display", serif',
+          fontStyle: "italic",
+          fontSize: 36,
+          lineHeight: 1.05,
+          color: OFFWHITE,
+          marginBottom: 6,
+        }}
+      >
+        {vibe}
+      </div>
+      <div
+        style={{
+          fontFamily: '"Space Mono", monospace',
+          fontSize: 11,
+          letterSpacing: "0.1em",
+          textTransform: "uppercase",
+          color: CHARTREUSE,
+        }}
+      >
+        {chips.filter(Boolean).join(" · ")}
+      </div>
+    </div>
+  );
+}
 
 function BackButton({ onClick, label, floating }: { onClick: () => void; label: string; floating?: boolean }) {
   return (
