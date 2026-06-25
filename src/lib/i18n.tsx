@@ -65,6 +65,12 @@ const en: Dict = {
   "looks.detail.added": "added to shopping list",
   "looks.detail.shoppingFull": "shopping list full (10)",
   "looks.detail.illustration": "illustration · not a real product",
+  "looks.styleThis": "style this →",
+  "looks.styleThisAria": "style around this item",
+  "looks.styledForYou": "styled for you",
+  "looks.headerAnchor": "styling your {item}",
+  "looks.clearAnchor": "clear anchor",
+  "looks.showMore": "show me more looks",
 
   // profile
   "profile.title": "Profile",
