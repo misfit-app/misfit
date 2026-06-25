@@ -93,20 +93,50 @@ export async function getStyledLooks(
   const seasonN = norm(season);
   const kibbeN = norm(kibbe);
 
-  // ── Tier 1: strict database matches ──────────────────────────────
-  const tier1Raw = getInspirationLooks().filter((entry) => {
+  // ── Tier 1: tiered anchor matching ───────────────────────────────
+  // Pass 1 — season + Kibbe + broad-slot anchor match (anchor optional).
+  const pool = getInspirationLooks();
+  const baseSeasonKibbe = pool.filter((entry) => {
     if (norm(entry.primary_season) !== seasonN) return false;
     const tags = (entry.kibbe_tags ?? []).map(norm);
-    if (!tags.includes(kibbeN)) return false;
-
-    if (anchorItem && anchorItem.category) {
-      const matchesAnchor =
-        categoriesMatch(entry.primary_category, anchorItem.category) ||
-        categoriesMatch(entry.secondary_category, anchorItem.category);
-      if (!matchesAnchor) return false;
-    }
-    return true;
+    return tags.includes(kibbeN);
   });
+
+  let tier1Raw = baseSeasonKibbe.filter((entry) => {
+    if (!anchorItem || !anchorItem.category) return true;
+    return (
+      anchorBroadMatch(entry, anchorItem.category) ||
+      categoriesMatch(entry.primary_category, anchorItem.category) ||
+      categoriesMatch(entry.secondary_category, anchorItem.category)
+    );
+  });
+  console.log("[styling] tier1 count (pass1: season+kibbe+broad anchor)", tier1Raw.length, {
+    anchor: anchorItem?.category, season: seasonN, kibbe: kibbeN,
+  });
+
+  // Pass 2 — relax Kibbe, keep season + broad-slot anchor (only when anchored).
+  if (anchorItem && anchorItem.category && tier1Raw.length < 4) {
+    const seasonOnly = pool.filter(
+      (entry) => norm(entry.primary_season) === seasonN,
+    );
+    const relaxed = seasonOnly.filter(
+      (entry) =>
+        anchorBroadMatch(entry, anchorItem.category) ||
+        categoriesMatch(entry.primary_category, anchorItem.category) ||
+        categoriesMatch(entry.secondary_category, anchorItem.category),
+    );
+    // Merge, preserving pass-1 results first; de-dup by id.
+    const seen = new Set(tier1Raw.map((e) => e.id));
+    for (const r of relaxed) {
+      if (!seen.has(r.id)) {
+        tier1Raw.push(r);
+        seen.add(r.id);
+      }
+    }
+    console.log("[styling] tier1 count (pass2: season+broad anchor, kibbe relaxed)", tier1Raw.length, {
+      anchor: anchorItem?.category, season: seasonN, kibbe: kibbeN,
+    });
+  }
 
   const tier1Sorted = [...tier1Raw].sort(
     (a, b) => (b.match_confidence ?? 0) - (a.match_confidence ?? 0),
