@@ -133,6 +133,7 @@ type Screen =
   | "11" | "11b" | "12" | "12s" | "12p" | "13" | "14" | "15" | "16" | "17"
   | "looks"
   | "look"
+  | "shopping"
   | "results"
   | "meaning";
 
@@ -148,6 +149,7 @@ type ShoppingItem = {
   inspirationName?: string;
   anchorName?: string;
   anchorItemId?: string;
+  isIllustration?: boolean;
 };
 
 
@@ -1883,7 +1885,7 @@ function App() {
         }
       }} /> : <ScreenMeaningLoading hasMeaning={!!meaning} loading={meaningLoading} error={meaningError} onRetry={retryMeaning} onSkip={() => goto(hasCompletedOnboarding ? "results" : "08")} onContinue={() => goto(hasCompletedOnboarding ? "results" : "08")} />;
       break;
-    case "10": content = <Screen10 onContinue={() => { setHasCompletedOnboarding(true); setAnalysisCompleted(true); setShowOnboardingPopup(false); setSkipMode(false); setShowAnalysisCompleteStrip(true); setNavTab("looks"); goto("looks"); }} />; break;
+    case "10": content = <Screen10 onContinue={() => { setHasCompletedOnboarding(true); setAnalysisCompleted(true); setShowOnboardingPopup(false); setSkipMode(false); setShowAnalysisCompleteStrip(true); setNavTab("wardrobe"); goto(wardrobe.length === 0 ? "11" : "16"); }} />; break;
     case "11":
     case "16": {
       const shouldShowInterstitial =
@@ -1994,6 +1996,8 @@ function App() {
           anchorLabel={looksAnchorLabel}
           onClearAnchor={() => { setLooksAnchor(null); setLooksAnchorLabel(null); }}
           onOpenLook={(look) => { setSelectedLook(look); goto("look"); }}
+          shoppingListCount={shoppingList.length}
+          onOpenShoppingList={() => { goto("shopping"); }}
         />
       );
       break;
@@ -2027,6 +2031,28 @@ function App() {
               }];
             });
           }}
+          onAddIllustrationPiece={(illustration, ctx) => {
+            setShoppingList((prev) => {
+              if (prev.length >= 10) return prev;
+              const suggestionId = `look-illus-${ctx.lookId}-${ctx.slot}-${ctx.category}-${ctx.colour}`;
+              if (prev.find((it) => it.suggestionId === suggestionId)) return prev;
+              const cleanColour = String(ctx.colour || "").replace(/_/g, " ").trim();
+              const cleanCategory = String(ctx.category || "").replace(/_/g, " ").trim();
+              return [...prev, {
+                id: `shop-illus-${Date.now()}-${ctx.slot}`,
+                suggestionId,
+                name: `${cleanColour} ${cleanCategory}`.trim() || cleanCategory || "piece",
+                category: ctx.category,
+                colour: ctx.colour,
+                imageUrl: illustration.imageUrl,
+                imageDataUrl: illustration.imageUrl,
+                inspirationName: `look ${ctx.lookId}`,
+                anchorName: `look ${ctx.lookId}`,
+                anchorItemId: `look-${ctx.lookId}`,
+                isIllustration: true,
+              }];
+            });
+          }}
         />
       ) : (
         <div style={{ minHeight: "100vh", background: "#0D0D0D", color: "#F0F0EB", padding: 24 }}>
@@ -2037,11 +2063,21 @@ function App() {
       );
       break;
     }
+    case "shopping": {
+      content = (
+        <ScreenShoppingList
+          items={shoppingList}
+          onBack={() => { setNavTab("looks"); goto("looks"); }}
+          onRemove={(id: string) => setShoppingList((prev) => prev.filter((it) => it.id !== id))}
+        />
+      );
+      break;
+    }
   }
 
-  const showNav = ["11", "16", "17", "results", "looks", "look"].includes(screen) || (screen === "11" && wardrobe.length === 0);
+  const showNav = ["11", "16", "17", "results", "looks", "look", "shopping"].includes(screen) || (screen === "11" && wardrobe.length === 0);
   // include nav padding on these screens
-  const hasNavClass = ["11", "16", "17", "results", "looks", "look"].includes(screen);
+  const hasNavClass = ["11", "16", "17", "results", "looks", "look", "shopping"].includes(screen);
 
   const isWardrobeFlowScreen = ["11", "12", "12s", "13", "14", "15", "16"].includes(screen);
   const wardrobeRecoveryTarget: Screen = "16";
@@ -5515,6 +5551,56 @@ function ItemDetailSheet({ item, userKibbeType, onClose, onDelete, onStyleThis }
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+function ScreenShoppingList({ items, onBack, onRemove }: { items: ShoppingItem[]; onBack: () => void; onRemove: (id: string) => void }) {
+  const tr = useT();
+  return (
+    <div className="screen has-nav" style={{ background: "#0D0D0D", color: "#F0F0EB", minHeight: "100vh", padding: "16px 16px 100px" }}>
+      <button onClick={onBack} style={{ background: "transparent", border: "none", color: "#C8E600", fontFamily: '"Space Mono", monospace', fontSize: 11, letterSpacing: "0.1em", textTransform: "uppercase", cursor: "pointer", padding: 0, marginBottom: 12 }}>
+        ← {tr("looks.detail.back")}
+      </button>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 16 }}>
+        <h1 style={{ fontFamily: '"DM Serif Display", serif', fontStyle: "italic", fontSize: 32, margin: 0, color: "#F0F0EB" }}>
+          {tr("shopping.title")}
+        </h1>
+        <span style={{ fontFamily: '"Space Mono", monospace', fontSize: 11, letterSpacing: "0.1em", textTransform: "uppercase", color: "#C8E600" }}>
+          {tr("shopping.count").replace("{count}", String(items.length))}
+        </span>
+      </div>
+      {items.length === 0 ? (
+        <div style={{ border: "1px solid #2A2A2A", padding: 20, fontFamily: '"Space Grotesk", sans-serif', fontSize: 14, color: "#B5B5AE", lineHeight: 1.5 }}>
+          {tr("shopping.empty")}
+        </div>
+      ) : (
+        <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 12 }}>
+          {items.map((it) => {
+            const img = it.imageDataUrl || it.imageUrl;
+            return (
+              <li key={it.id} style={{ background: "#F0F0EB", color: "#0D0D0D", display: "flex", gap: 12, padding: 12, borderLeft: it.isIllustration ? "5px solid #C8E600" : "5px solid #0D0D0D" }}>
+                <div style={{ flexShrink: 0, width: 72, height: 90, background: "#E4E4DE", overflow: "hidden", border: "1px solid #0D0D0D" }}>
+                  {img && (
+                    <img src={img} alt={it.name} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", filter: it.isIllustration ? "saturate(0.35) contrast(0.95)" : undefined, opacity: it.isIllustration ? 0.92 : 1 }} />
+                  )}
+                </div>
+                <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 6, minWidth: 0 }}>
+                  <div style={{ fontFamily: '"Space Grotesk", sans-serif', fontWeight: 600, fontSize: 14, textTransform: "lowercase", color: "#0D0D0D" }}>{it.name}</div>
+                  {it.isIllustration && (
+                    <span style={{ alignSelf: "flex-start", fontFamily: '"Space Mono", monospace', fontSize: 9, letterSpacing: "0.1em", textTransform: "uppercase", color: "#0D0D0D", background: "#C8E600", padding: "2px 6px" }}>
+                      {tr("shopping.illustration")}
+                    </span>
+                  )}
+                  <button onClick={() => onRemove(it.id)} style={{ alignSelf: "flex-start", background: "transparent", border: "none", color: "#0D0D0D", fontFamily: '"Space Mono", monospace', fontSize: 11, letterSpacing: "0.12em", textTransform: "uppercase", cursor: "pointer", padding: 0, textDecoration: "underline", textUnderlineOffset: 3 }}>
+                    {tr("shopping.remove")}
+                  </button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </div>
   );
 }
