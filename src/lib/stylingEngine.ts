@@ -44,7 +44,7 @@ function norm(s: string | undefined | null): string {
   return String(s ?? "").trim().toLowerCase();
 }
 
-function dbEntryToStyledLook(entry: InspirationLibraryEntry): StyledLook {
+export function dbEntryToStyledLook(entry: InspirationLibraryEntry): StyledLook {
   const pieces: StyledLookPiece[] = [];
   if (entry.primary_category) {
     pieces.push({

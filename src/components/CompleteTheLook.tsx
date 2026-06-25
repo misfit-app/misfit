@@ -4,6 +4,7 @@
 import { useMemo, useState } from "react";
 import { getLookById, type InspirationLibraryEntry } from "@/lib/inspirationData";
 import { matchLookToWardrobe, countOwnedPieces } from "@/lib/lookMatcher";
+import { dbEntryToStyledLook } from "@/lib/stylingEngine";
 import { useT } from "@/lib/i18n";
 
 const CHARTREUSE = "#C8E600";
@@ -64,14 +65,15 @@ export function CompleteTheLook(props: CompleteTheLookProps) {
   } = props;
 
   const look = useMemo(() => getLookById(lookId), [lookId]);
+  const styledLook = useMemo(() => (look ? dbEntryToStyledLook(look) : null), [look]);
 
   const matches = useMemo(
-    () => (look ? matchLookToWardrobe(look, wardrobeItems) : []),
-    [look, wardrobeItems]
+    () => (styledLook ? matchLookToWardrobe(styledLook, wardrobeItems) : []),
+    [styledLook, wardrobeItems]
   );
   const { owned, total } = useMemo(
-    () => (look ? countOwnedPieces(look, wardrobeItems) : { owned: 0, total: 0 }),
-    [look, wardrobeItems]
+    () => (styledLook ? countOwnedPieces(styledLook, wardrobeItems) : { owned: 0, total: 0 }),
+    [styledLook, wardrobeItems]
   );
 
   if (!look) {
