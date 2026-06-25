@@ -3144,7 +3144,7 @@ function ItemReviewScreen({
                 )}
                 <div style={{ background: it.colourHex || "#444", width: "100%", height: 120, display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", position: "relative" }}>
                   {it.thumb && !it.imageFailed ? (
-                    <img src={it.thumb} alt={formatItemName(it)} style={{ width: "100%", height: 120, objectFit: "cover", objectPosition: "center top", display: "block" }} />
+                    <img src={it.thumb} alt={formatItemName(it)} loading="lazy" referrerPolicy="no-referrer" style={{ width: "100%", height: 120, objectFit: "cover", objectPosition: "center top", display: "block" }} />
                   ) : (
                     <i className={`ti ${(it.category || "").toLowerCase().includes("dress") ? "ti-dress" : "ti-shirt"}${it.rendering ? " animate-pulse" : ""}`} style={{ fontSize: 36, color: "#fff", opacity: 0.95 }} />
                   )}
@@ -5458,7 +5458,7 @@ function ItemDetailSheet({ item, userKibbeType, onClose, onDelete, onStyleThis }
         <button onClick={onClose} aria-label={t("item.aria.close")} style={{ position: "absolute", top: 10, right: 12, width: 32, height: 32, fontSize: 22, color: "#555", background: "transparent" }}>×</button>
         <div style={{ background: item.colourHex || "#d8d8d4", aspectRatio: "3 / 4", maxHeight: 320, display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", marginTop: 8 }}>
           {item.thumb && !item.imageFailed ? (
-            <img src={item.thumb} alt={itemName} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+            <img src={item.thumb} alt={itemName} loading="lazy" referrerPolicy="no-referrer" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
           ) : (
             <i className={`ti ${(item.category || "").toLowerCase().includes("dress") ? "ti-dress" : "ti-shirt"}`} style={{ fontSize: 64, color: "#fff", opacity: 0.95 }} />
           )}
@@ -5600,7 +5600,7 @@ function ScreenShoppingList({ items, onBack, onRemove }: { items: ShoppingItem[]
               <li key={it.id} style={{ background: "#F0F0EB", color: "#0D0D0D", display: "flex", gap: 12, padding: 12, borderLeft: it.isIllustration ? "5px solid #C8E600" : "5px solid #0D0D0D" }}>
                 <div style={{ flexShrink: 0, width: 72, height: 90, background: "#E4E4DE", overflow: "hidden", border: "1px solid #0D0D0D" }}>
                   {img && (
-                    <img src={img} alt={it.name} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", filter: it.isIllustration ? "saturate(0.35) contrast(0.95)" : undefined, opacity: it.isIllustration ? 0.92 : 1 }} />
+                    <img src={img} alt={it.name} loading="lazy" referrerPolicy="no-referrer" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", filter: it.isIllustration ? "saturate(0.35) contrast(0.95)" : undefined, opacity: it.isIllustration ? 0.92 : 1 }} />
                   )}
                 </div>
                 <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 6, minWidth: 0 }}>
@@ -6087,6 +6087,8 @@ function ItemCard({ item, onRemove, userKibbeType, onCategoryChange, onRefresh, 
           <img
             src={item.thumb}
             alt={itemName}
+            loading="lazy"
+            referrerPolicy="no-referrer"
             onError={() => setImgFailed(true)}
             style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
           />
