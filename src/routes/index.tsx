@@ -247,6 +247,9 @@ class ScreenErrorBoundary extends Component<{
   }
 }
 
+// Maximum number of wardrobe items a user can store.
+const MAX_WARDROBE_ITEMS = 30;
+
 // Constant lists
 const SEASONS_BY_GROUP: Record<string, string[]> = {
   Spring: ["Light Spring", "Bright Spring", "Warm Spring", "True Spring"],
