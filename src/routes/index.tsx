@@ -4,9 +4,7 @@ import { toast } from "sonner";
 import { useI18n, useT, aiLanguageInstruction, tStatic, localizeFeatureValue, translateAnalysisPhrase, type Lang } from "@/lib/i18n";
 import { InstallPromptSheet, hasSeenInstallPrompt } from "@/components/InstallPrompt";
 import { SaveProgressSheet } from "@/components/SaveProgressSheet";
-import { LooksFeed } from "@/components/LooksFeed";
-import { CompleteTheLook } from "@/components/CompleteTheLook";
-// getLookById is consumed inside CompleteTheLook directly.
+// Looks/outfit generation is temporarily deactivated — see ComingSoonScreen.
 import { supabase } from "@/integrations/supabase/client";
 import {
   hydrateFromCloud,
