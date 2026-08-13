@@ -2207,16 +2207,16 @@ function App() {
         <BottomNav
           tab={navTab}
           locked={!hasCompletedOnboarding}
-          setTab={(t) => {
-            if (!hasCompletedOnboarding && (t === "looks" || t === "results")) return;
-            if (t === "looks") {
+          setTab={(tab) => {
+            if (!hasCompletedOnboarding && (tab === "looks" || tab === "results")) return;
+            if (tab === "looks") {
               toast(t("looks.comingSoon"), { description: t("looks.comingSoonBody") });
               return;
             }
-            setNavTab(t);
-            if (t === "wardrobe") goto(wardrobe.length === 0 ? "11" : "16");
-            else if (t === "results") goto("results");
-            else if (t === "profile") goto("17");
+            setNavTab(tab);
+            if (tab === "wardrobe") goto(wardrobe.length === 0 ? "11" : "16");
+            else if (tab === "results") goto("results");
+            else if (tab === "profile") goto("17");
           }}
 
         />
