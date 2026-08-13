@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as SitemapXmlRouteImport } from './routes/sitemap.xml'
 import { Route as ApiSaveEmailRouteImport } from './routes/api/save-email'
 import { Route as ApiGenerateProductImageRouteImport } from './routes/api/generate-product-image'
 import { Route as ApiGenerateInspirationItemRouteImport } from './routes/api/generate-inspiration-item'
@@ -18,6 +19,11 @@ import { Route as ApiClaudeRouteImport } from './routes/api/claude'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapXmlRoute = SitemapXmlRouteImport.update({
+  id: '/sitemap/xml',
+  path: '/sitemap/xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiSaveEmailRoute = ApiSaveEmailRouteImport.update({
@@ -48,6 +54,7 @@ export interface FileRoutesByFullPath {
   '/api/generate-inspiration-item': typeof ApiGenerateInspirationItemRoute
   '/api/generate-product-image': typeof ApiGenerateProductImageRoute
   '/api/save-email': typeof ApiSaveEmailRoute
+  '/sitemap/xml': typeof SitemapXmlRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -55,6 +62,7 @@ export interface FileRoutesByTo {
   '/api/generate-inspiration-item': typeof ApiGenerateInspirationItemRoute
   '/api/generate-product-image': typeof ApiGenerateProductImageRoute
   '/api/save-email': typeof ApiSaveEmailRoute
+  '/sitemap/xml': typeof SitemapXmlRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -63,6 +71,7 @@ export interface FileRoutesById {
   '/api/generate-inspiration-item': typeof ApiGenerateInspirationItemRoute
   '/api/generate-product-image': typeof ApiGenerateProductImageRoute
   '/api/save-email': typeof ApiSaveEmailRoute
+  '/sitemap/xml': typeof SitemapXmlRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -72,6 +81,7 @@ export interface FileRouteTypes {
     | '/api/generate-inspiration-item'
     | '/api/generate-product-image'
     | '/api/save-email'
+    | '/sitemap/xml'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -79,6 +89,7 @@ export interface FileRouteTypes {
     | '/api/generate-inspiration-item'
     | '/api/generate-product-image'
     | '/api/save-email'
+    | '/sitemap/xml'
   id:
     | '__root__'
     | '/'
@@ -86,6 +97,7 @@ export interface FileRouteTypes {
     | '/api/generate-inspiration-item'
     | '/api/generate-product-image'
     | '/api/save-email'
+    | '/sitemap/xml'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -94,6 +106,7 @@ export interface RootRouteChildren {
   ApiGenerateInspirationItemRoute: typeof ApiGenerateInspirationItemRoute
   ApiGenerateProductImageRoute: typeof ApiGenerateProductImageRoute
   ApiSaveEmailRoute: typeof ApiSaveEmailRoute
+  SitemapXmlRoute: typeof SitemapXmlRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -103,6 +116,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap/xml': {
+      id: '/sitemap/xml'
+      path: '/sitemap/xml'
+      fullPath: '/sitemap/xml'
+      preLoaderRoute: typeof SitemapXmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/save-email': {
@@ -142,6 +162,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiGenerateInspirationItemRoute: ApiGenerateInspirationItemRoute,
   ApiGenerateProductImageRoute: ApiGenerateProductImageRoute,
   ApiSaveEmailRoute: ApiSaveEmailRoute,
+  SitemapXmlRoute: SitemapXmlRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
