@@ -4,9 +4,7 @@ import { toast } from "sonner";
 import { useI18n, useT, aiLanguageInstruction, tStatic, localizeFeatureValue, translateAnalysisPhrase, type Lang } from "@/lib/i18n";
 import { InstallPromptSheet, hasSeenInstallPrompt } from "@/components/InstallPrompt";
 import { SaveProgressSheet } from "@/components/SaveProgressSheet";
-import { LooksFeed } from "@/components/LooksFeed";
-import { CompleteTheLook } from "@/components/CompleteTheLook";
-// getLookById is consumed inside CompleteTheLook directly.
+// Looks/outfit generation is temporarily deactivated — see ComingSoonScreen.
 import { supabase } from "@/integrations/supabase/client";
 import {
   hydrateFromCloud,
@@ -814,12 +812,10 @@ function fileToBase64Original(file: File): Promise<{ data: string; mime: string;
 
 // ──────────────────────────────────────────────────────────────────────────
 function App() {
+  const t = useT();
   const hydrated = useHydrated();
   const [screen, setScreen] = useState<Screen>("01");
   const [navTab, setNavTab] = useState<"wardrobe" | "looks" | "results" | "profile">("wardrobe");
-  const [selectedLook, setSelectedLook] = useState<import("@/lib/inspiration/types").ResolvedLook | null>(null);
-  const [looksAnchor, setLooksAnchor] = useState<import("@/lib/inspiration/types").WardrobeLike | null>(null);
-  const [looksAnchorLabel, setLooksAnchorLabel] = useState<string | null>(null);
   const [hasCompletedOnboarding, setHasCompletedOnboarding] = useState(false);
   const [userGender, setUserGender] = useState<UserGender | null>(null);
 
@@ -1909,7 +1905,7 @@ function App() {
           />
         );
       } else {
-        content = <ScreenWardrobe items={wardrobe} onAdd={() => goto("12")} userKibbeType={kibbe?.type} onUpdate={patchItemById} onDelete={(id) => setWardrobe((arr) => arr.filter((it) => it.id !== id))} onStyleThis={(it) => { setLooksAnchor({ id: it.id, category: (it as any).garmentType || it.category, garmentType: (it as any).garmentType, colour: it.colour, colourHex: it.colourHex, thumb: it.thumb, sourceThumb: (it as any).sourceThumb, name: (it as any).name }); setLooksAnchorLabel((it as any).name || it.category); setNavTab("looks"); goto("looks"); }} hasCompletedOnboarding={hasCompletedOnboarding} skipMode={skipMode} onStartAnalysis={() => goto("01b")} onSkipOnboarding={() => { setSkipMode(true); }} completionStripText={showAnalysisCompleteStrip && colour && kibbe ? `${colour.season} · ${kibbe.type} — analysis complete` : null} hasSeenBadgeLegend={hasSeenBadgeLegend} onDismissBadgeLegend={() => setHasSeenBadgeLegend(true)} hasSeenFabPulse={hasSeenFabPulse} onSeenFabPulse={() => setHasSeenFabPulse(true)} showOnboardingPopup={showOnboardingPopup} analysisCompleted={analysisCompleted} onDismissOnboardingPopup={() => { setShowOnboardingPopup(false); setSkipMode(true); }} />;
+        content = <ScreenWardrobe items={wardrobe} onAdd={() => goto("12")} userKibbeType={kibbe?.type} onUpdate={patchItemById} onDelete={(id) => setWardrobe((arr) => arr.filter((it) => it.id !== id))} onStyleThis={() => { toast(t("looks.comingSoon"), { description: t("looks.comingSoonBody") }); }} hasCompletedOnboarding={hasCompletedOnboarding} skipMode={skipMode} onStartAnalysis={() => goto("01b")} onSkipOnboarding={() => { setSkipMode(true); }} completionStripText={showAnalysisCompleteStrip && colour && kibbe ? `${colour.season} · ${kibbe.type} — analysis complete` : null} hasSeenBadgeLegend={hasSeenBadgeLegend} onDismissBadgeLegend={() => setHasSeenBadgeLegend(true)} hasSeenFabPulse={hasSeenFabPulse} onSeenFabPulse={() => setHasSeenFabPulse(true)} showOnboardingPopup={showOnboardingPopup} analysisCompleted={analysisCompleted} onDismissOnboardingPopup={() => { setShowOnboardingPopup(false); setSkipMode(true); }} />;
       }
       break;
     }
@@ -1979,69 +1975,16 @@ function App() {
       break;
 
 
-    case "looks": {
-      const userKibbeFamily = kibbe?.type ? getKibbeFamily(kibbe.type) : null;
-      const userSeason = (meaning?.finalSeason || colour?.season || null) as string | null;
-      content = (
-        <LooksFeed
-          wardrobeItems={wardrobe}
-          userSeason={userSeason}
-          userKibbeFamily={userKibbeFamily}
-          anchorItem={looksAnchor}
-          anchorLabel={looksAnchorLabel}
-          onClearAnchor={() => { setLooksAnchor(null); setLooksAnchorLabel(null); }}
-          onOpenLook={(look) => { setSelectedLook(look); goto("look"); }}
-          shoppingListCount={shoppingList.length}
-          onOpenShoppingList={() => { goto("shopping"); }}
-        />
-      );
-      break;
-    }
+    case "looks":
     case "look": {
-      content = selectedLook != null ? (
-        <CompleteTheLook
-          look={selectedLook}
-          shoppingListCount={shoppingList.length}
-          shoppingListSuggestionIds={new Set(shoppingList.map((s) => s.suggestionId))}
-          onBack={() => { setNavTab("looks"); goto("looks"); }}
-          onViewWardrobeItem={() => { setNavTab("wardrobe"); goto(wardrobe.length === 0 ? "11" : "16"); }}
-          onAddSuggestion={(suggestion, ctx) => {
-            setShoppingList((prev) => {
-              if (prev.length >= 10) return prev;
-              const suggestionId = `look-item-${suggestion.itemId}`;
-              if (prev.find((it) => it.suggestionId === suggestionId)) return prev;
-              const isGenerated = suggestion.source === "generated";
-              return [...prev, {
-                id: `shop-${Date.now()}-${suggestion.itemId}`,
-                suggestionId,
-                name: suggestion.name,
-                category: suggestion.slot.toLowerCase(),
-                colour: suggestion.colour,
-                imageUrl: suggestion.imageUrl,
-                imageDataUrl: isGenerated ? suggestion.imageUrl : undefined,
-                pinterestUrl: suggestion.pinterestUrl,
-                inspirationName: `look ${ctx.lookId}`,
-                anchorName: `look ${ctx.lookId}`,
-                anchorItemId: `look-${ctx.lookId}`,
-                isIllustration: isGenerated,
-              }];
-            });
-          }}
-        />
-      ) : (
-        <div style={{ minHeight: "100vh", background: "#0D0D0D", color: "#F0F0EB", padding: 24 }}>
-          <button onClick={() => { setNavTab("looks"); goto("looks"); }} style={{ background: "transparent", border: "none", color: "#C8E600", fontFamily: '"Space Mono", monospace', fontSize: 11, letterSpacing: "0.1em", textTransform: "uppercase", cursor: "pointer", padding: 0 }}>
-            ← {tStatic("looks.detail.back")}
-          </button>
-        </div>
-      );
+      content = <ComingSoonScreen onBack={() => { setNavTab("wardrobe"); goto(wardrobe.length === 0 ? "11" : "16"); }} />;
       break;
     }
     case "shopping": {
       content = (
         <ScreenShoppingList
           items={shoppingList}
-          onBack={() => { setNavTab("looks"); goto("looks"); }}
+          onBack={() => { setNavTab("wardrobe"); goto(wardrobe.length === 0 ? "11" : "16"); }}
           onRemove={(id: string) => setShoppingList((prev) => prev.filter((it) => it.id !== id))}
         />
       );
@@ -2206,13 +2149,16 @@ function App() {
         <BottomNav
           tab={navTab}
           locked={!hasCompletedOnboarding}
-          setTab={(t) => {
-            if (!hasCompletedOnboarding && (t === "looks" || t === "results")) return;
-            setNavTab(t);
-            if (t === "wardrobe") goto(wardrobe.length === 0 ? "11" : "16");
-            else if (t === "results") goto("results");
-            else if (t === "profile") goto("17");
-            else if (t === "looks") goto("looks");
+          setTab={(tab) => {
+            if (!hasCompletedOnboarding && (tab === "looks" || tab === "results")) return;
+            if (tab === "looks") {
+              toast(t("looks.comingSoon"), { description: t("looks.comingSoonBody") });
+              return;
+            }
+            setNavTab(tab);
+            if (tab === "wardrobe") goto(wardrobe.length === 0 ? "11" : "16");
+            else if (tab === "results") goto("results");
+            else if (tab === "profile") goto("17");
           }}
 
         />
@@ -2266,6 +2212,22 @@ function updateUploadVariant(c: boolean, k: boolean, goto: (s: Screen) => void) 
 
 // ──────────────────────────────────────────────────────────────────────────
 // Screens
+
+function ComingSoonScreen({ onBack }: { onBack: () => void }) {
+  const t = useT();
+  return (
+    <div className="screen dark" style={{ justifyContent: "center", textAlign: "center", gap: 18, padding: 24 }}>
+      <div className="eyebrow" style={{ color: "#C8E600" }}>{t("looks.comingSoon")}</div>
+      <h1 className="h1" style={{ maxWidth: 320, margin: 0 }}>{t("looks.comingSoonBody")}</h1>
+      <button
+        className="btn btn-primary-dark"
+        onClick={onBack}
+      >
+        {t("common.back")}
+      </button>
+    </div>
+  );
+}
 
 function Screen01({ onStart, onSkipToWardrobe }: { onStart: () => void; onSkipToWardrobe: () => void }) {
   const { lang, setLang, t } = useI18n();
@@ -7243,23 +7205,23 @@ function BottomNav({
   locked?: boolean;
 }) {
   const t = useT();
-  const tabs: { k: "wardrobe" | "looks" | "results" | "profile"; i: string; l: string; lockable: boolean; soonBadge?: "soon" | "locked" }[] = [
+  const tabs: { k: "wardrobe" | "looks" | "results" | "profile"; i: string; l: string; lockable: boolean; soonBadge?: "soon" | "locked"; comingSoon?: boolean }[] = [
     { k: "wardrobe", i: "ti-hanger", l: t("nav.wardrobe"), lockable: false },
-    { k: "looks", i: "ti-photo", l: t("nav.looks"), lockable: true, soonBadge: "locked" },
+    { k: "looks", i: "ti-photo", l: t("nav.looks"), lockable: false, soonBadge: "soon", comingSoon: true },
     { k: "results", i: "ti-sparkles", l: t("nav.results"), lockable: true, soonBadge: "locked" },
     { k: "profile", i: "ti-user", l: t("nav.profile"), lockable: false },
   ];
 
   return (
     <div className="bottom-nav">
-      {tabs.map(({ k, i, l, lockable, soonBadge }) => {
+      {tabs.map(({ k, i, l, lockable, soonBadge, comingSoon }) => {
         const isLocked = locked && lockable;
         const badgeLabel = soonBadge === "locked" ? t("nav.locked") : t("nav.soon");
         return (
           <button key={k} className={tab === k ? "active" : ""} onClick={() => { if (!isLocked) setTab(k); }} style={{ opacity: isLocked ? 0.5 : 1, cursor: isLocked ? "not-allowed" : "pointer", position: "relative" }}>
             <i className={`ti ${i}`} />
             <div>{l}</div>
-            {isLocked && soonBadge && (
+            {(isLocked || comingSoon) && soonBadge && (
               <span style={{ position: "absolute", bottom: 2, left: "50%", transform: "translateX(-50%)", fontFamily: "var(--font-mono)", fontSize: 10, letterSpacing: "0.08em", textTransform: "uppercase", background: "#E8E8E2", color: "#aaa", padding: "1px 4px", borderRadius: 2 }}>{badgeLabel}</span>
             )}
           </button>
