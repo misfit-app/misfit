@@ -7243,9 +7243,9 @@ function BottomNav({
   locked?: boolean;
 }) {
   const t = useT();
-  const tabs: { k: "wardrobe" | "looks" | "results" | "profile"; i: string; l: string; lockable: boolean; soonBadge?: "soon" | "locked" }[] = [
+  const tabs: { k: "wardrobe" | "looks" | "results" | "profile"; i: string; l: string; lockable: boolean; soonBadge?: "soon" | "locked"; comingSoon?: boolean }[] = [
     { k: "wardrobe", i: "ti-hanger", l: t("nav.wardrobe"), lockable: false },
-    { k: "looks", i: "ti-photo", l: t("nav.looks"), lockable: true, soonBadge: "locked" },
+    { k: "looks", i: "ti-photo", l: t("nav.looks"), lockable: false, soonBadge: "soon", comingSoon: true },
     { k: "results", i: "ti-sparkles", l: t("nav.results"), lockable: true, soonBadge: "locked" },
     { k: "profile", i: "ti-user", l: t("nav.profile"), lockable: false },
   ];
