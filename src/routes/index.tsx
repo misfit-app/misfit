@@ -1978,69 +1978,16 @@ function App() {
       break;
 
 
-    case "looks": {
-      const userKibbeFamily = kibbe?.type ? getKibbeFamily(kibbe.type) : null;
-      const userSeason = (meaning?.finalSeason || colour?.season || null) as string | null;
-      content = (
-        <LooksFeed
-          wardrobeItems={wardrobe}
-          userSeason={userSeason}
-          userKibbeFamily={userKibbeFamily}
-          anchorItem={looksAnchor}
-          anchorLabel={looksAnchorLabel}
-          onClearAnchor={() => { setLooksAnchor(null); setLooksAnchorLabel(null); }}
-          onOpenLook={(look) => { setSelectedLook(look); goto("look"); }}
-          shoppingListCount={shoppingList.length}
-          onOpenShoppingList={() => { goto("shopping"); }}
-        />
-      );
-      break;
-    }
+    case "looks":
     case "look": {
-      content = selectedLook != null ? (
-        <CompleteTheLook
-          look={selectedLook}
-          shoppingListCount={shoppingList.length}
-          shoppingListSuggestionIds={new Set(shoppingList.map((s) => s.suggestionId))}
-          onBack={() => { setNavTab("looks"); goto("looks"); }}
-          onViewWardrobeItem={() => { setNavTab("wardrobe"); goto(wardrobe.length === 0 ? "11" : "16"); }}
-          onAddSuggestion={(suggestion, ctx) => {
-            setShoppingList((prev) => {
-              if (prev.length >= 10) return prev;
-              const suggestionId = `look-item-${suggestion.itemId}`;
-              if (prev.find((it) => it.suggestionId === suggestionId)) return prev;
-              const isGenerated = suggestion.source === "generated";
-              return [...prev, {
-                id: `shop-${Date.now()}-${suggestion.itemId}`,
-                suggestionId,
-                name: suggestion.name,
-                category: suggestion.slot.toLowerCase(),
-                colour: suggestion.colour,
-                imageUrl: suggestion.imageUrl,
-                imageDataUrl: isGenerated ? suggestion.imageUrl : undefined,
-                pinterestUrl: suggestion.pinterestUrl,
-                inspirationName: `look ${ctx.lookId}`,
-                anchorName: `look ${ctx.lookId}`,
-                anchorItemId: `look-${ctx.lookId}`,
-                isIllustration: isGenerated,
-              }];
-            });
-          }}
-        />
-      ) : (
-        <div style={{ minHeight: "100vh", background: "#0D0D0D", color: "#F0F0EB", padding: 24 }}>
-          <button onClick={() => { setNavTab("looks"); goto("looks"); }} style={{ background: "transparent", border: "none", color: "#C8E600", fontFamily: '"Space Mono", monospace', fontSize: 11, letterSpacing: "0.1em", textTransform: "uppercase", cursor: "pointer", padding: 0 }}>
-            ← {tStatic("looks.detail.back")}
-          </button>
-        </div>
-      );
+      content = <ComingSoonScreen onBack={() => { setNavTab("wardrobe"); goto(wardrobe.length === 0 ? "11" : "16"); }} />;
       break;
     }
     case "shopping": {
       content = (
         <ScreenShoppingList
           items={shoppingList}
-          onBack={() => { setNavTab("looks"); goto("looks"); }}
+          onBack={() => { setNavTab("wardrobe"); goto(wardrobe.length === 0 ? "11" : "16"); }}
           onRemove={(id: string) => setShoppingList((prev) => prev.filter((it) => it.id !== id))}
         />
       );
