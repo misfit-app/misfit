@@ -5491,23 +5491,6 @@ function ItemDetailSheet({ item, userKibbeType, onClose, onDelete, onStyleThis }
   );
 }
 
-function StyleThisHint({ enabled, label }: { enabled: boolean; label: string }) {
-  const [dismissed, setDismissed] = useState<boolean>(() => {
-    if (typeof window === "undefined") return true;
-    try { return window.localStorage.getItem("misfit-style-hint-seen") === "1"; } catch { return false; }
-  });
-  if (!enabled || dismissed) return null;
-  return (
-    <div style={{ marginTop: 10, padding: "10px 12px", background: "#0D0D0D", color: "#F0F0EB", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, borderLeft: "4px solid #C8E600" }}>
-      <span style={{ fontFamily: '"Space Mono", monospace', fontSize: 11, letterSpacing: "0.06em", textTransform: "lowercase", lineHeight: 1.4 }}>{label}</span>
-      <button
-        onClick={() => { try { window.localStorage.setItem("misfit-style-hint-seen", "1"); } catch {}; setDismissed(true); }}
-        aria-label="dismiss"
-        style={{ background: "transparent", border: "none", color: "#C8E600", cursor: "pointer", fontFamily: '"Space Mono", monospace', fontSize: 14, padding: 0, lineHeight: 1 }}
-      >×</button>
-    </div>
-  );
-}
 
 function ScreenShoppingList({ items, onBack, onRemove }: { items: ShoppingItem[]; onBack: () => void; onRemove: (id: string) => void }) {
   const tr = useT();
@@ -5701,7 +5684,6 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, onSty
         </div>
       )}
 
-      <StyleThisHint enabled={!editMode && Boolean(onStyleThis) && items.length > 0} label={tr("wardrobe.styleHint")} />
 
 
       {searchEnabled && searchOpen && !editMode && (
@@ -6062,31 +6044,6 @@ function ItemCard({ item, onRemove, userKibbeType, onCategoryChange, onRefresh, 
             }}
           >
             <i className="ti ti-refresh" style={{ fontSize: 12, color: "#F0F0EB" }} />
-          </button>
-        )}
-        {onStyleThis && !editMode && (
-          <button
-            onClick={(e) => { e.stopPropagation(); onStyleThis(); }}
-            aria-label={styleThisLabel || "style this"}
-            style={{
-              position: "absolute",
-              left: 6,
-              bottom: 6,
-              background: "#C8E600",
-              color: "#0D0D0D",
-              border: "1px solid #0D0D0D",
-              fontFamily: '"Space Mono", monospace',
-              fontSize: 9,
-              letterSpacing: "0.08em",
-              textTransform: "uppercase",
-              fontWeight: 700,
-              padding: "4px 7px",
-              borderRadius: 0,
-              cursor: "pointer",
-              lineHeight: 1,
-            }}
-          >
-            {styleThisLabel || "style this →"}
           </button>
         )}
       </div>
