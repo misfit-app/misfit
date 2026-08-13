@@ -5701,7 +5701,6 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, onSty
         </div>
       )}
 
-      <StyleThisHint enabled={!editMode && Boolean(onStyleThis) && items.length > 0} label={tr("wardrobe.styleHint")} />
 
 
       {searchEnabled && searchOpen && !editMode && (
@@ -6062,31 +6061,6 @@ function ItemCard({ item, onRemove, userKibbeType, onCategoryChange, onRefresh, 
             }}
           >
             <i className="ti ti-refresh" style={{ fontSize: 12, color: "#F0F0EB" }} />
-          </button>
-        )}
-        {onStyleThis && !editMode && (
-          <button
-            onClick={(e) => { e.stopPropagation(); onStyleThis(); }}
-            aria-label={styleThisLabel || "style this"}
-            style={{
-              position: "absolute",
-              left: 6,
-              bottom: 6,
-              background: "#C8E600",
-              color: "#0D0D0D",
-              border: "1px solid #0D0D0D",
-              fontFamily: '"Space Mono", monospace',
-              fontSize: 9,
-              letterSpacing: "0.08em",
-              textTransform: "uppercase",
-              fontWeight: 700,
-              padding: "4px 7px",
-              borderRadius: 0,
-              cursor: "pointer",
-              lineHeight: 1,
-            }}
-          >
-            {styleThisLabel || "style this →"}
           </button>
         )}
       </div>
