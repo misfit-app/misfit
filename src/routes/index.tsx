@@ -5491,23 +5491,6 @@ function ItemDetailSheet({ item, userKibbeType, onClose, onDelete, onStyleThis }
   );
 }
 
-function StyleThisHint({ enabled, label }: { enabled: boolean; label: string }) {
-  const [dismissed, setDismissed] = useState<boolean>(() => {
-    if (typeof window === "undefined") return true;
-    try { return window.localStorage.getItem("misfit-style-hint-seen") === "1"; } catch { return false; }
-  });
-  if (!enabled || dismissed) return null;
-  return (
-    <div style={{ marginTop: 10, padding: "10px 12px", background: "#0D0D0D", color: "#F0F0EB", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, borderLeft: "4px solid #C8E600" }}>
-      <span style={{ fontFamily: '"Space Mono", monospace', fontSize: 11, letterSpacing: "0.06em", textTransform: "lowercase", lineHeight: 1.4 }}>{label}</span>
-      <button
-        onClick={() => { try { window.localStorage.setItem("misfit-style-hint-seen", "1"); } catch {}; setDismissed(true); }}
-        aria-label="dismiss"
-        style={{ background: "transparent", border: "none", color: "#C8E600", cursor: "pointer", fontFamily: '"Space Mono", monospace', fontSize: 14, padding: 0, lineHeight: 1 }}
-      >×</button>
-    </div>
-  );
-}
 
 function ScreenShoppingList({ items, onBack, onRemove }: { items: ShoppingItem[]; onBack: () => void; onRemove: (id: string) => void }) {
   const tr = useT();
