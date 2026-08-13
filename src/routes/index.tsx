@@ -23,7 +23,15 @@ export const Route = createFileRoute("/")({
     meta: [
       { title: "misfit — dress like yourself" },
       { name: "description", content: "Two photos. Real answers. Score every item against your colour season and Kibbe type." },
+      { property: "og:title", content: "misfit — dress like yourself" },
+      { property: "og:description", content: "Two photos. Real answers. Score every item against your colour season and Kibbe type." },
+      { property: "og:type", content: "website" },
+      { property: "og:url", content: "https://misfitapp.com/" },
+      { name: "twitter:card", content: "summary" },
+      { name: "twitter:title", content: "misfit — dress like yourself" },
+      { name: "twitter:description", content: "Two photos. Real answers. Score every item against your colour season and Kibbe type." },
     ],
+    links: [{ rel: "canonical", href: "https://misfitapp.com/" }],
   }),
 });
 
@@ -2334,6 +2342,7 @@ function Screen01({ onStart, onSkipToWardrobe }: { onStart: () => void; onSkipTo
         >
           <span style={{ color: "#FFFFFF" }}>mis</span>
           <span style={{ color: "#C8E600" }}>fit</span>
+          <span className="sr-only"> — dress like yourself</span>
         </h1>
         <p
           style={{
@@ -7048,7 +7057,7 @@ function Screen17({
       <div style={{ marginTop: 20, display: "flex", flexDirection: "column", gap: 12 }}>
         <div style={{ background: "#fff", padding: 14, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div>
-            <div className="eyebrow light">{t("profile.colourSeason")}</div>
+            <h2 className="eyebrow light" style={{ margin: 0 }}>{t("profile.colourSeason")}</h2>
             <div style={{ fontWeight: 700, marginTop: 4 }}>{profileSeason || colour.season}</div>
             {profilePalette.length > 0 && (
               <div style={{ marginTop: 10 }}>
@@ -7060,7 +7069,7 @@ function Screen17({
         </div>
         <div style={{ background: "#fff", padding: 14, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div>
-            <div className="eyebrow light">{t("profile.kibbeType")}</div>
+            <h2 className="eyebrow light" style={{ margin: 0 }}>{t("profile.kibbeType")}</h2>
             <div style={{ fontWeight: 700, marginTop: 4 }}>{kibbe.type}</div>
           </div>
           <ConfBadge c={kibbe.confidence} />
@@ -7079,7 +7088,7 @@ function Screen17({
       </div>
 
       <div style={{ background: "#fff", padding: 14, marginTop: 22 }}>
-        <div className="eyebrow light" style={{ marginBottom: 8 }}>{t("profile.language")}</div>
+        <h2 className="eyebrow light" style={{ margin: "0 0 8px" }}>{t("profile.language")}</h2>
         <div style={{ display: "flex", gap: 8 }}>
           {(["en", "pt-BR"] as Lang[]).map((code) => {
             const active = lang === code;
@@ -7195,6 +7204,7 @@ function EmailCaptureSheet({ onClose }: { onClose: () => void }) {
   const [email, setEmail] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState(false);
   useEffect(() => {
     const r = requestAnimationFrame(() => setOpen(true));
     return () => cancelAnimationFrame(r);
@@ -7207,6 +7217,7 @@ function EmailCaptureSheet({ onClose }: { onClose: () => void }) {
   const submit = async () => {
     if (!validEmail || isSubmitting) return;
     setIsSubmitting(true);
+    setSubmitError(false);
     try {
       const response = await fetch("/api/save-email", {
         method: "POST",
@@ -7214,14 +7225,15 @@ function EmailCaptureSheet({ onClose }: { onClose: () => void }) {
         body: JSON.stringify({ email: email.trim().toLowerCase() }),
       });
       if (!response.ok) {
-        console.error("[email-capture] Brevo save failed silently");
+        throw new Error(`Email save failed with status ${response.status}`);
       }
-    } catch (error) {
-      console.error("[email-capture] Network error:", error);
-    } finally {
-      setIsSubmitting(false);
       setSubmitted(true);
       setTimeout(close, 2000);
+    } catch (error) {
+      console.error("[email-capture] Network error:", error);
+      setSubmitError(true);
+    } finally {
+      setIsSubmitting(false);
     }
   };
   return (
@@ -7318,6 +7330,11 @@ function EmailCaptureSheet({ onClose }: { onClose: () => void }) {
             <div style={{ fontFamily: "Space Grotesk", fontSize: 11, color: "#888", marginBottom: 14 }}>
               {t("email.sub")}
             </div>
+            {submitError && (
+              <div role="alert" style={{ fontFamily: "Space Grotesk", fontSize: 11, color: "#F0F0EB", marginBottom: 14 }}>
+                {t("email.error")}
+              </div>
+            )}
             <input
               type="email"
               value={email}

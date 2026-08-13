@@ -77,7 +77,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { title: "misfit" },
       { name: "description", content: "Dress like yourself. AI colour season and body type analysis that's honest about uncertainty — plus a wardrobe that scores every item against your results." },
       { name: "author", content: "Lovable" },
-      { property: "og:title", content: "misfit" },
+      { property: "og:title", content: "misfit — dress like yourself" },
       { property: "og:description", content: "Dress like yourself. AI colour season and body type analysis that's honest about uncertainty — plus a wardrobe that scores every item against your results." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -87,7 +87,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
       { name: "apple-mobile-web-app-title", content: "misfit" },
-      { name: "twitter:title", content: "misfit" },
+      { name: "twitter:title", content: "misfit — dress like yourself" },
       { name: "twitter:description", content: "Dress like yourself. AI colour season and body type analysis that's honest about uncertainty — plus a wardrobe that scores every item against your results." },
       { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/9e313d0a-0947-469f-a611-86ccb59da570" },
       { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/9e313d0a-0947-469f-a611-86ccb59da570" },
@@ -115,6 +115,26 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "apple-touch-icon", href: "/icon-192.png" },
     ],
     scripts: [
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "WebSite",
+          name: "misfit",
+          url: "https://misfitapp.com",
+          description: "AI colour season and body type analysis with personalised wardrobe guidance.",
+        }),
+      },
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "Organization",
+          name: "misfit",
+          url: "https://misfitapp.com",
+          description: "misfit provides AI styling, colour season analysis, body type analysis, and personalised wardrobe guidance.",
+        }),
+      },
       {
         children: `(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window, document, "clarity", "script", "wyks7mp0it");`,
       },
