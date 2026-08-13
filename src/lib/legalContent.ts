@@ -104,7 +104,6 @@ const privacyEN: LegalDoc = {
         "Supabase (backend, database, authentication and file storage, hosted in the EU) — stores your account, wardrobe items, photos and analysis results.",
         "Microsoft Clarity — anonymised product analytics used to understand how the app is used.",
       ],
-      body2: undefined as never,
     },
     {
       heading: "4. International transfers",
@@ -166,7 +165,7 @@ const privacyEN: LegalDoc = {
         `We may update this policy as misfit evolves; the date above always reflects the current version. For any data protection matter, contact ${CONTACT_EMAIL}.`,
       ],
     },
-  ] as LegalSection[],
+  ],
 };
 
 const privacyPT: LegalDoc = {
