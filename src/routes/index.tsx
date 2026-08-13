@@ -2342,21 +2342,22 @@ function Screen01({ onStart, onSkipToWardrobe }: { onStart: () => void; onSkipTo
         >
           <span style={{ color: "#FFFFFF" }}>mis</span>
           <span style={{ color: "#C8E600" }}>fit</span>
-          <span className="sr-only"> — dress like yourself</span>
+          <span style={{ color: "#FFFFFF" }}> — {t("splash.title")}</span>
         </h1>
         <p
           style={{
             marginTop: 16,
             marginBottom: 0,
-            color: "#555",
-            fontFamily: '"Space Mono", monospace',
-            fontSize: 11,
-            letterSpacing: "0.16em",
-            textTransform: "lowercase",
+            color: "#888",
+            fontFamily: '"Space Grotesk", sans-serif',
+            fontSize: 14,
+            letterSpacing: "0.02em",
+            lineHeight: 1.5,
             textAlign: "left",
+            maxWidth: 320,
           }}
         >
-          dress like yourself.
+          {t("splash.body")}
         </p>
       </div>
 
