@@ -247,6 +247,9 @@ class ScreenErrorBoundary extends Component<{
   }
 }
 
+// Maximum number of wardrobe items a user can store.
+const MAX_WARDROBE_ITEMS = 30;
+
 // Constant lists
 const SEASONS_BY_GROUP: Record<string, string[]> = {
   Spring: ["Light Spring", "Bright Spring", "Warm Spring", "True Spring"],
@@ -1902,9 +1905,9 @@ function App() {
             onTimeout={() => { setPhotoInterstitialDone(true); }}
             onSkip={() => { setPhotoInterstitialDone(true); setDetectedItems([]); }}
             onAdd={() => {
-              const toAdd = detectedItems.slice(0, 10).map((it) => ({ ...it, rendering: !it.thumb && !it.imageFailed }));
+              const toAdd = detectedItems.slice(0, MAX_WARDROBE_ITEMS).map((it) => ({ ...it, rendering: !it.thumb && !it.imageFailed }));
               if (toAdd.length === 0) { setPhotoInterstitialDone(true); return; }
-              setWardrobe((w) => [...toAdd, ...w].slice(0, 10));
+              setWardrobe((w) => [...toAdd, ...w].slice(0, MAX_WARDROBE_ITEMS));
               setPhotoInterstitialDone(true);
               setDetectedItems([]);
               toast(`${toAdd.length} item${toAdd.length === 1 ? "" : "s"} added from your photo. Add more anytime.`, { duration: 3000 });
@@ -1925,21 +1928,21 @@ function App() {
       userKibbeType={kibbe?.type}
       onCancel={() => goto("12")}
       onAdded={(items) => {
-        const remaining = Math.max(0, 10 - wardrobe.length);
+        const remaining = Math.max(0, MAX_WARDROBE_ITEMS - wardrobe.length);
         const toAdd = items.slice(0, remaining).map((it) => ({ ...it, rendering: !it.thumb && !it.imageFailed }));
         if (toAdd.length === 0) { goto("16"); return; }
-        setWardrobe((w) => [...toAdd, ...w].slice(0, 10));
+        setWardrobe((w) => [...toAdd, ...w].slice(0, MAX_WARDROBE_ITEMS));
         toast(`${toAdd.length} item${toAdd.length === 1 ? "" : "s"} added from your photo. Add more anytime.`, { duration: 3000 });
         goto("16");
       }}
     />; break;
     case "12s": content = <Screen12Single colour={colour} kibbe={kibbe} onAdd={(item) => {
-      setWardrobe((w) => [item, ...w].slice(0, 10));
+      setWardrobe((w) => [item, ...w].slice(0, MAX_WARDROBE_ITEMS));
       goto("16");
     }} patchItem={patchItemById} onCancel={() => goto("12")} />; break;
     case "13": content = <Screen13 onBack={() => goto("12")} onPhoto={(img) => { setFlatlayImage(img); goto("14"); }} />; break;
     case "14": content = <Screen14 image={flatlayImage} items={pendingItems} setItems={setPendingItems} colour={colour} kibbe={kibbe} onBack={() => goto("12")} onAddToWardrobe={() => {
-      const remaining = Math.max(0, 10 - wardrobe.length);
+      const remaining = Math.max(0, MAX_WARDROBE_ITEMS - wardrobe.length);
       const toAdd = pendingItems.slice(0, remaining);
       setWardrobe((w) => [...toAdd, ...w]);
       setPendingItems([]);
@@ -5625,7 +5628,7 @@ function ScreenWardrobe({ items, onAdd, userKibbeType, onUpdate, onDelete, onSty
     return true;
   });
 
-  const isFull = items.length >= 10;
+  const isFull = items.length >= MAX_WARDROBE_ITEMS;
   const canAddItems = hasCompletedOnboarding || skipMode;
   const addDisabled = isFull || !canAddItems;
   const searchEnabled = items.length > 0 && hasCompletedOnboarding;
@@ -6310,7 +6313,7 @@ function Screen12({ onFlatlay, onSingle, onPhotoOfSelf, onBack, wardrobeCount }:
       <span style={{ fontFamily: "var(--font-main)", fontSize: 13, color: "#0D0D0D" }}>{t("common.back")}</span>
     </button>
   );
-  if (wardrobeCount >= 10) {
+  if (wardrobeCount >= MAX_WARDROBE_ITEMS) {
     return (
       <div className="screen">
         {BackBtn}
@@ -6588,7 +6591,7 @@ function Screen12Photo({
 
   // Upload screen
   if (phase === "upload") {
-    if (wardrobeCount >= 10) {
+    if (wardrobeCount >= MAX_WARDROBE_ITEMS) {
       return (
         <div className="screen">
           {BackBtn}

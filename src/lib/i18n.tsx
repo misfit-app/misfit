@@ -323,7 +323,7 @@ const en: Dict = {
   "s12.url.sub": "Paste a shop link",
   "s12.enough": "Even 10 items is enough to start.",
   "s12.full.title": "Wardrobe full",
-  "s12.full.body": "The beta is limited to 10 items. Full version coming soon.",
+  "s12.full.body": "The beta is limited to 30 items. Full version coming soon.",
   "s12.full.cta": "Back to wardrobe",
 
   // Screen13
@@ -433,7 +433,7 @@ const en: Dict = {
   "wardrobe.legend.yours": "yours",
   "wardrobe.legend.neutral": "neutral",
   "wardrobe.legend.notForYou": "not for you",
-  "wardrobe.fullLimit": "You've reached the 10 item limit for the beta.",
+  "wardrobe.fullLimit": "You've reached the 30 item limit for the beta.",
   "wardrobe.noMatch.filter": "No {filter} matching \"{q}\"",
   "wardrobe.noMatch.any": "Nothing found for \"{q}\"",
   "wardrobe.clearSearch": "Clear search",
@@ -862,7 +862,7 @@ const pt: Dict = {
   "s12.url.sub": "Cole o link de uma loja",
   "s12.enough": "Mesmo 10 peças já bastam para começar.",
   "s12.full.title": "Guarda-roupa cheio",
-  "s12.full.body": "O beta é limitado a 10 peças. Versão completa em breve.",
+  "s12.full.body": "O beta é limitado a 30 peças. Versão completa em breve.",
   "s12.full.cta": "Voltar ao guarda-roupa",
 
   "s13.title": "Antes de fotografar",
@@ -962,7 +962,7 @@ const pt: Dict = {
   "wardrobe.legend.yours": "seu",
   "wardrobe.legend.neutral": "neutro",
   "wardrobe.legend.notForYou": "não combina",
-  "wardrobe.fullLimit": "Você atingiu o limite de 10 peças do beta.",
+  "wardrobe.fullLimit": "Você atingiu o limite de 30 peças do beta.",
   "wardrobe.noMatch.filter": "Nenhum item de {filter} para \"{q}\"",
   "wardrobe.noMatch.any": "Nada encontrado para \"{q}\"",
   "wardrobe.clearSearch": "Limpar busca",
