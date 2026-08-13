@@ -74,8 +74,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "misfit" },
-      { name: "description", content: "Dress like yourself. AI colour season and body type analysis that's honest about uncertainty — plus a wardrobe that scores every item against your results." },
+      { title: "misfit — AI Color Season & Kibbe Analysis" },
       { name: "author", content: "Lovable" },
       { property: "og:title", content: "misfit — dress like yourself" },
       { property: "og:description", content: "Dress like yourself. AI colour season and body type analysis that's honest about uncertainty — plus a wardrobe that scores every item against your results." },
