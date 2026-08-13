@@ -814,6 +814,7 @@ function fileToBase64Original(file: File): Promise<{ data: string; mime: string;
 
 // ──────────────────────────────────────────────────────────────────────────
 function App() {
+  const t = useT();
   const hydrated = useHydrated();
   const [screen, setScreen] = useState<Screen>("01");
   const [navTab, setNavTab] = useState<"wardrobe" | "looks" | "results" | "profile">("wardrobe");
