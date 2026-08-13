@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ImpressumRouteImport } from './routes/impressum'
@@ -18,6 +19,11 @@ import { Route as ApiGenerateProductImageRouteImport } from './routes/api/genera
 import { Route as ApiGenerateInspirationItemRouteImport } from './routes/api/generate-inspiration-item'
 import { Route as ApiClaudeRouteImport } from './routes/api/claude'
 
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
@@ -65,6 +71,7 @@ export interface FileRoutesByFullPath {
   '/impressum': typeof ImpressumRoute
   '/privacy': typeof PrivacyRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/terms': typeof TermsRoute
   '/api/claude': typeof ApiClaudeRoute
   '/api/generate-inspiration-item': typeof ApiGenerateInspirationItemRoute
   '/api/generate-product-image': typeof ApiGenerateProductImageRoute
@@ -75,6 +82,7 @@ export interface FileRoutesByTo {
   '/impressum': typeof ImpressumRoute
   '/privacy': typeof PrivacyRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/terms': typeof TermsRoute
   '/api/claude': typeof ApiClaudeRoute
   '/api/generate-inspiration-item': typeof ApiGenerateInspirationItemRoute
   '/api/generate-product-image': typeof ApiGenerateProductImageRoute
@@ -86,6 +94,7 @@ export interface FileRoutesById {
   '/impressum': typeof ImpressumRoute
   '/privacy': typeof PrivacyRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/terms': typeof TermsRoute
   '/api/claude': typeof ApiClaudeRoute
   '/api/generate-inspiration-item': typeof ApiGenerateInspirationItemRoute
   '/api/generate-product-image': typeof ApiGenerateProductImageRoute
@@ -98,6 +107,7 @@ export interface FileRouteTypes {
     | '/impressum'
     | '/privacy'
     | '/sitemap.xml'
+    | '/terms'
     | '/api/claude'
     | '/api/generate-inspiration-item'
     | '/api/generate-product-image'
@@ -108,6 +118,7 @@ export interface FileRouteTypes {
     | '/impressum'
     | '/privacy'
     | '/sitemap.xml'
+    | '/terms'
     | '/api/claude'
     | '/api/generate-inspiration-item'
     | '/api/generate-product-image'
@@ -118,6 +129,7 @@ export interface FileRouteTypes {
     | '/impressum'
     | '/privacy'
     | '/sitemap.xml'
+    | '/terms'
     | '/api/claude'
     | '/api/generate-inspiration-item'
     | '/api/generate-product-image'
@@ -129,6 +141,7 @@ export interface RootRouteChildren {
   ImpressumRoute: typeof ImpressumRoute
   PrivacyRoute: typeof PrivacyRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  TermsRoute: typeof TermsRoute
   ApiClaudeRoute: typeof ApiClaudeRoute
   ApiGenerateInspirationItemRoute: typeof ApiGenerateInspirationItemRoute
   ApiGenerateProductImageRoute: typeof ApiGenerateProductImageRoute
@@ -137,6 +150,13 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sitemap.xml': {
       id: '/sitemap.xml'
       path: '/sitemap.xml'
@@ -201,6 +221,7 @@ const rootRouteChildren: RootRouteChildren = {
   ImpressumRoute: ImpressumRoute,
   PrivacyRoute: PrivacyRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  TermsRoute: TermsRoute,
   ApiClaudeRoute: ApiClaudeRoute,
   ApiGenerateInspirationItemRoute: ApiGenerateInspirationItemRoute,
   ApiGenerateProductImageRoute: ApiGenerateProductImageRoute,
