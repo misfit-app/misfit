@@ -816,9 +816,6 @@ function App() {
   const hydrated = useHydrated();
   const [screen, setScreen] = useState<Screen>("01");
   const [navTab, setNavTab] = useState<"wardrobe" | "looks" | "results" | "profile">("wardrobe");
-  const [selectedLook, setSelectedLook] = useState<import("@/lib/inspiration/types").ResolvedLook | null>(null);
-  const [looksAnchor, setLooksAnchor] = useState<import("@/lib/inspiration/types").WardrobeLike | null>(null);
-  const [looksAnchorLabel, setLooksAnchorLabel] = useState<string | null>(null);
   const [hasCompletedOnboarding, setHasCompletedOnboarding] = useState(false);
   const [userGender, setUserGender] = useState<UserGender | null>(null);
 
