@@ -2213,6 +2213,22 @@ function updateUploadVariant(c: boolean, k: boolean, goto: (s: Screen) => void) 
 // ──────────────────────────────────────────────────────────────────────────
 // Screens
 
+function ComingSoonScreen({ onBack }: { onBack: () => void }) {
+  const t = useT();
+  return (
+    <div className="screen dark" style={{ justifyContent: "center", textAlign: "center", gap: 18, padding: 24 }}>
+      <div className="eyebrow" style={{ color: "#C8E600" }}>{t("looks.comingSoon")}</div>
+      <h1 className="h1" style={{ maxWidth: 320, margin: 0 }}>{t("looks.comingSoonBody")}</h1>
+      <button
+        className="btn btn-primary-dark"
+        onClick={onBack}
+      >
+        {t("common.back")}
+      </button>
+    </div>
+  );
+}
+
 function Screen01({ onStart, onSkipToWardrobe }: { onStart: () => void; onSkipToWardrobe: () => void }) {
   const { lang, setLang, t } = useI18n();
 
