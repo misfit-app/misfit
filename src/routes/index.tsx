@@ -2208,11 +2208,14 @@ function App() {
           locked={!hasCompletedOnboarding}
           setTab={(t) => {
             if (!hasCompletedOnboarding && (t === "looks" || t === "results")) return;
+            if (t === "looks") {
+              toast(t("looks.comingSoon"), { description: t("looks.comingSoonBody") });
+              return;
+            }
             setNavTab(t);
             if (t === "wardrobe") goto(wardrobe.length === 0 ? "11" : "16");
             else if (t === "results") goto("results");
             else if (t === "profile") goto("17");
-            else if (t === "looks") goto("looks");
           }}
 
         />
