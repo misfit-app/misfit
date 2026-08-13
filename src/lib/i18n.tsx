@@ -527,6 +527,7 @@ const en: Dict = {
   "email.saving": "Saving...",
   "email.notify": "Notify me",
   "email.skip": "Skip for now",
+  "email.error": "We couldn't save your email. Please try again.",
 
   "err.wardrobe.eyebrow": "Wardrobe upload",
   "err.wardrobe.title": "Something interrupted this upload.",
@@ -1050,6 +1051,7 @@ const pt: Dict = {
   "email.saving": "Salvando...",
   "email.notify": "Me avise",
   "email.skip": "Pular por enquanto",
+  "email.error": "Não foi possível salvar seu e-mail. Tente novamente.",
 
   "err.wardrobe.eyebrow": "Upload do guarda-roupa",
   "err.wardrobe.title": "Algo interrompeu este upload.",
