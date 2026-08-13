@@ -147,6 +147,8 @@ const en: Dict = {
   "common.done": "Done",
 
   // splash
+  "splash.title": "dress like yourself",
+  "splash.body": "AI colour season and Kibbe body type analysis. Upload two photos and score every wardrobe item against your results.",
   "splash.getStarted": "Get started",
   "splash.haveAccount": "I already have an account",
 
@@ -697,6 +699,9 @@ const pt: Dict = {
   "common.remove": "Remover",
   "common.done": "Pronto",
 
+  // splash
+  "splash.title": "vestir-se como você",
+  "splash.body": "Análise de estação de cores e tipo de corpo Kibbe com IA. Envie duas fotos e avalie cada peça do seu guarda-roupa contra seus resultados.",
   "splash.getStarted": "Começar",
   "splash.haveAccount": "Já tenho uma conta",
 
