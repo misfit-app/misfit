@@ -48,7 +48,10 @@ export function StylingApp() {
   latest.current = { profile, items };
   useEffect(() => {
     let active = true;
+    let restoring = false;
     async function restore(claim = false) {
+      if (restoring) return;
+      restoring = true;
       setReady(false);
       const { data } = await supabase.auth.getSession();
       if (claim) await claimGuestDataNow();
@@ -59,17 +62,15 @@ export function StylingApp() {
       const cloud = await hydrateFromCloud();
       if (!active) return;
       const cloudProfile = cloud?.profile?.data?.styling;
-      const nextProfile = mergeProfile(cached.profile || cloudProfile);
+      const nextProfile = mergeProfile(cloudProfile || cached.profile);
       if (!cached.profile && !cloudProfile && (cloud?.profile?.has_completed_onboarding || cloud?.wardrobe.length)) nextProfile.completed = true;
-      const nextItems = (cached.items || cloud?.wardrobe || []).map(normalizeGarment);
+      const nextItems = (cloud?.wardrobe.length ? cloud.wardrobe : cached.items || []).map(normalizeGarment);
       setProfile(nextProfile); setItems(nextItems); setSignedIn(Boolean(data.session)); setReady(true);
+      restoring = false;
     }
     void restore();
     const { data: listener } = supabase.auth.onAuthStateChange((event) => {
       if (event === 'SIGNED_IN') {
-        const guest = latest.current;
-        // Save the guest's new styling fields before claiming the existing guest rows.
-        savePersistedProfile({ data: { styling: guest.profile }, has_completed_onboarding: guest.profile.completed });
         void restore(true);
       }
       if (event === 'SIGNED_OUT') void restore();
