@@ -80,8 +80,8 @@ const privacyEN: LegalDoc = {
       bullets: [
         "Account data: your email address and authentication data (a hashed password and session tokens) when you choose to save your progress.",
         "Anonymous session identifier: a random ID stored on your device so guests can keep their wardrobe and results.",
-        "Uploaded photos: selfies used for the colour season and Kibbe analysis, and photos of garments you add to your wardrobe.",
-        "Derived analysis data: your colour season, Kibbe style family, confidence scores, feature descriptions and wardrobe scoring — all derived from your input and images.",
+        "Uploaded photos: style references and photos of garments you add to your wardrobe; previously stored analysis photos remain until deleted.",
+        "Derived analysis data: style preferences, garment attributes, category proportions, manual outfit analyses and previously saved analysis data.",
         "Preferences: language, onboarding state, shopping list and app settings.",
         "Basic technical data: device/browser information and error logs needed to keep the service running.",
       ],
@@ -98,7 +98,7 @@ const privacyEN: LegalDoc = {
         "misfit cannot produce your analysis without sending your images and text input to specialist providers. They act as data processors on our behalf, under data processing agreements, and may only use the data to deliver the requested service.",
       ],
       bullets: [
-        "Anthropic (Claude) — styling, colour season and Kibbe analysis. Receives your uploaded images and the descriptions you enter.",
+        "Anthropic — previously used for styling analysis. The current manual outfit flow uses local attribute-based rules and does not send selected garments to this provider.",
         "OpenAI — image generation for illustrated garment suggestions. Receives text prompts describing pieces; it does not receive your selfies for this purpose.",
         "Lovable AI Gateway — routes AI requests to the model providers above and to Google Gemini for text-based styling responses.",
         "Supabase (backend, database, authentication and file storage, hosted in the EU) — stores your account, wardrobe items, photos and analysis results.",
@@ -181,8 +181,8 @@ const privacyPT: LegalDoc = {
       bullets: [
         "Dados da conta: seu e-mail e dados de autenticação (senha com hash e tokens de sessão) quando você escolhe salvar seu progresso.",
         "Identificador de sessão anônima: um ID aleatório salvo no seu dispositivo para que visitantes mantenham guarda-roupa e resultados.",
-        "Fotos enviadas: selfies usadas na análise de estação cromática e Kibbe, e fotos das peças que você adiciona ao guarda-roupa.",
-        "Dados derivados: sua estação cromática, família Kibbe, níveis de confiança, descrições de características e pontuação das peças.",
+        "Fotos enviadas: referências de estilo e fotos das peças do guarda-roupa; fotos de análises anteriores são mantidas até serem excluídas.",
+        "Dados derivados: preferências de estilo, atributos das peças, proporções das categorias, análises de combinações manuais e dados de análises anteriores.",
         "Preferências: idioma, progresso de onboarding, lista de compras e configurações.",
         "Dados técnicos básicos: informações do dispositivo/navegador e logs de erro necessários para manter o serviço no ar.",
       ],
@@ -199,7 +199,7 @@ const privacyPT: LegalDoc = {
         "O misfit não consegue gerar sua análise sem enviar suas imagens e textos a provedores especializados. Eles atuam como operadores em nosso nome, sob contratos de processamento de dados, e só podem usar os dados para prestar o serviço solicitado.",
       ],
       bullets: [
-        "Anthropic (Claude) — análise de estilo, estação cromática e Kibbe. Recebe suas imagens e descrições.",
+        "Anthropic — usado anteriormente para análise de estilo. O fluxo manual atual usa regras locais sobre os atributos e não envia as peças selecionadas a esse provedor.",
         "OpenAI — geração de imagens para sugestões ilustradas de peças. Recebe apenas descrições em texto, não suas selfies.",
         "Lovable AI Gateway — encaminha as requisições de IA aos provedores acima e ao Google Gemini para respostas de texto.",
         "Supabase (backend, banco de dados, autenticação e armazenamento de arquivos, hospedado na UE) — guarda sua conta, peças, fotos e resultados.",
@@ -283,7 +283,7 @@ const termsEN: LegalDoc = {
     {
       heading: "1. The service",
       body: [
-        "misfit is a personal styling tool that analyses photos and answers to suggest a colour season, a Kibbe style family and wardrobe guidance. It is currently in beta and is offered free of charge.",
+        "misfit is a personal styling tool for style references, garment organization and manual outfit assembly. It is currently in beta and is offered free of charge.",
       ],
     },
     {
@@ -295,7 +295,7 @@ const termsEN: LegalDoc = {
     {
       heading: "3. Guidance only — no guarantees",
       body: [
-        "Colour season results, Kibbe style analysis, wardrobe scoring and outfit suggestions are subjective guidance generated in part by AI. They are opinions, not professional, medical, psychological or financial advice, and they are not guaranteed to be accurate, complete or suitable for you. Always use your own judgement before making purchases or other decisions based on misfit's output.",
+        "Style preferences, organization targets and outfit analysis are subjective guidance based on your selections and garment attributes. They are opinions, not professional, medical, psychological or financial advice, and they are not guaranteed to be accurate, complete or suitable for you. Always use your own judgement before making purchases or other decisions based on misfit's output.",
       ],
     },
     {
@@ -350,7 +350,7 @@ const termsPT: LegalDoc = {
     {
       heading: "1. O serviço",
       body: [
-        "O misfit é uma ferramenta de estilo pessoal que analisa fotos e respostas para sugerir estação cromática, família Kibbe e orientações de guarda-roupa. Está em beta e é oferecido gratuitamente.",
+        "O misfit é uma ferramenta de estilo pessoal para referências, organização de peças e montagem manual de looks. Está em beta e é oferecido gratuitamente.",
       ],
     },
     {
@@ -362,7 +362,7 @@ const termsPT: LegalDoc = {
     {
       heading: "3. Apenas orientação — sem garantias",
       body: [
-        "Estação cromática, análise Kibbe, pontuação de peças e sugestões de looks são orientações subjetivas geradas em parte por IA. São opiniões, não aconselhamento profissional, médico, psicológico ou financeiro, e não há garantia de precisão ou adequação. Use seu próprio julgamento antes de comprar algo.",
+        "Preferências de estilo, metas de organização e análises de looks são orientações subjetivas baseadas nas suas escolhas e nos atributos das peças. São opiniões, não aconselhamento profissional, médico, psicológico ou financeiro, e não há garantia de precisão ou adequação. Use seu próprio julgamento antes de comprar algo.",
       ],
     },
     {

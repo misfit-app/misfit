@@ -1,5 +1,4 @@
 import { Link } from "@tanstack/react-router";
-import { SiteFooter } from "@/components/SiteFooter";
 import type { LegalDoc } from "@/lib/legalContent";
 import { useI18n } from "@/lib/i18n";
 
@@ -69,7 +68,6 @@ export function LegalPage({ doc }: { doc: LegalDoc }) {
           </section>
         ))}
       </main>
-      <SiteFooter />
     </div>
   );
 }

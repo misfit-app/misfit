@@ -38,8 +38,8 @@ export function SiteFooter() {
         }}
       >
         {pt
-          ? "análise de estação cromática e Kibbe com IA. em beta."
-          : "AI colour season and Kibbe style analysis. currently in beta."}
+          ? "seu estilo. suas peças. novas possibilidades. em beta."
+          : "your style. your pieces. new possibilities. currently in beta."}
       </p>
 
       <nav
