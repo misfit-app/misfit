@@ -53,10 +53,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "misfit — AI Color Season & Kibbe Analysis" },
+      { title: "misfit — personal styling & wardrobe" },
       { name: "author", content: "Lovable" },
       { property: "og:title", content: "misfit — dress like yourself" },
-      { property: "og:description", content: "Dress like yourself. AI colour season and body type analysis that's honest about uncertainty — plus a wardrobe that scores every item against your results." },
+      { property: "og:description", content: "Find your style, organize what you own, and put thoughtful outfits together." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "twitter:site", content: "@Lovable" },
@@ -66,9 +66,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
       { name: "apple-mobile-web-app-title", content: "misfit" },
       { name: "twitter:title", content: "misfit — dress like yourself" },
-      { name: "twitter:description", content: "Dress like yourself. AI colour season and body type analysis that's honest about uncertainty — plus a wardrobe that scores every item against your results." },
-      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/9e313d0a-0947-469f-a611-86ccb59da570" },
-      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/9e313d0a-0947-469f-a611-86ccb59da570" },
+      { name: "twitter:description", content: "Find your style, organize what you own, and put thoughtful outfits together." },
     ],
     links: [
       {
@@ -83,7 +81,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&family=DM+Serif+Display:ital@1&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,700;1,500;1,700&family=Caveat:wght@400;500&family=Space+Mono:wght@400;700&display=swap",
       },
       {
         rel: "stylesheet",
@@ -100,7 +98,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "@type": "WebSite",
           name: "misfit",
           url: "https://misfitapp.com",
-          description: "AI colour season and body type analysis with personalised wardrobe guidance.",
+           description: "Personal styling, wardrobe organization and manual outfit assembly.",
         }),
       },
       {
@@ -110,7 +108,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "@type": "Organization",
           name: "misfit",
           url: "https://misfitapp.com",
-          description: "misfit provides AI styling, colour season analysis, body type analysis, and personalised wardrobe guidance.",
+           description: "misfit helps people understand their style, organize their wardrobe and assemble thoughtful outfits.",
         }),
       },
       {
