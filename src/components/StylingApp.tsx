@@ -8,7 +8,7 @@ import { useI18n } from '@/lib/i18n';
 import { supabase } from '@/integrations/supabase/client';
 import { hydrateFromCloud, savePersistedProfile, savePersistedWardrobeItem, deletePersistedWardrobeItem, claimGuestDataNow } from '@/lib/persistence';
 import { getSessionId } from '@/lib/session';
-import { CATEGORIES, EMPTY_PROFILE, normalizeGarment, organization, withUsage, analyzeLook, type Garment, type Category, type StyleProfile } from '@/lib/styling';
+import { CATEGORIES, EMPTY_PROFILE, normalizeGarment, organization, withUsage, analyzeLook, canFinishReferences, referenceAttributes, type Garment, type Category, type StyleProfile } from '@/lib/styling';
 import referenceSheet from '@/assets/style-reference-sheet.jpg';
 
 type Tab = 'wardrobe' | 'organization' | 'looks' | 'profile';
@@ -162,7 +162,7 @@ function ReferenceOnboarding({ profile, pt, editing, onFinish, onCancel }: { pro
   function finishDuel(winner: number) {
     const next = [...winners, winner]; setWinners(next);
     if (round >= Math.floor(refs.length / 2) - 1) {
-      onFinish({ ...profile, references: [...next, ...refs.filter(x => !next.includes(x))], customReferences: custom });
+      onFinish({ ...profile, references: [...next, ...refs.filter(x => !next.includes(x))], customReferences: custom, attributes: referenceAttributes(next) });
     } else setRound(r => r + 1);
   }
   return <div className="styling-app onboarding-app"><header className="brand-bar"><span className="wordmark">misfit<span>✳</span></span><span className="onboarding-step">{phase === 'select' ? text('01 / YOUR EYE', '01 / SEU OLHAR') : text('02 / YOUR INSTINCT', '02 / SEU INSTINTO')}</span></header><main className="onboarding-main"><p className="section-kicker">{text('LET’S START WITH WHAT YOU LOVE', 'VAMOS COMEÇAR PELO QUE VOCÊ AMA')}</p><h1>{phase === 'select' ? <>{text('A style that’s', 'Um estilo que é')}<br/><em>{text('already yours.', 'só seu.')}</em></> : <>{text('Trust your', 'Confie no seu')}<br/><em>{text('first instinct.', 'primeiro olhar.')}</em></>}</h1><p className="handwritten">{text('Follow your eye. We’ll find the thread.', 'Siga seu olhar. A gente encontra o fio.')}</p><p className="onboarding-description">{phase === 'select' ? text('Choose 15–20 looks you’d love to wear. No labels, no right answers. Just what feels like you.', 'Escolha de 15 a 20 looks que você adoraria usar. Sem rótulos, sem respostas certas. Só o que é a sua cara.') : text('Which would you reach for? Pick the look that feels more like you.', 'Qual você escolheria? Vá no look que tem mais a sua cara.')}</p>

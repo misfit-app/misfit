@@ -11,6 +11,13 @@ export type StyleProfile = { name: string; references: number[]; customReference
 // Editable starter settings, not universal wardrobe-health claims.
 export const STARTER_TARGETS: Record<Category, number> = { top: 30, bottom: 25, shoe: 15, accessory: 10, standalone: 10 };
 export const EMPTY_PROFILE: StyleProfile = { name: '', references: [], customReferences: [], targets: STARTER_TARGETS, looks: [], attributes: { colour: 'neutral tones', fit: 'relaxed', texture: 'mixed', styling: 'everyday' }, completed: false };
+export function canFinishReferences(count: number) { return count >= 15 && count <= 20; }
+export function referenceAttributes(preferred: number[]): Record<string, string> {
+  const colourful = preferred.filter(i => [3, 5, 9, 10, 14, 17].includes(i)).length;
+  const tailored = preferred.filter(i => [0, 7, 8, 10, 12, 17, 18].includes(i)).length;
+  const linen = preferred.filter(i => [1, 5, 6, 8, 14].includes(i)).length;
+  return { colour: colourful > preferred.length / 3 ? 'expressive colour' : 'neutral tones', fit: tailored > preferred.length / 2 ? 'tailored' : 'relaxed', texture: linen > preferred.length / 3 ? 'natural fabrics' : 'mixed textures', styling: tailored > preferred.length / 2 ? 'polished everyday' : 'easy everyday' };
+}
 export function normalizeGarment(raw: Record<string, unknown>): Garment {
   const kind = String(raw.silhouette || raw.garmentType || raw.category || 'shirt').toLowerCase();
   let category: Category = 'top';
@@ -45,9 +52,10 @@ export function analyzeLook(items: Garment[], pt = false) {
   const top = items.some(x => x.category === 'top');
   const bottom = items.some(x => x.category === 'bottom');
   const complete = (top && bottom) || items.some(x => x.category === 'standalone');
-  const reasons = [colours.size <= 2 ? (pt ? 'Paleta coesa' : 'Cohesive palette') : (pt ? 'Contraste de cor' : 'Colour contrast'), texture.size > 1 ? (pt ? 'Texturas em diálogo' : 'Texture contrast') : (pt ? 'Textura consistente' : 'Consistent texture'), complete ? (pt ? 'Silhueta completa' : 'Complete silhouette') : (pt ? 'Falta uma base' : 'Needs a base piece')];
+  const allWide = items.filter(x => x.category === 'top' || x.category === 'bottom').length >= 2 && items.filter(x => x.category === 'top' || x.category === 'bottom').every(x => x.fit === 'oversized' || x.proportion === 'wide');
+  const reasons = [colours.size <= 2 ? (pt ? 'Paleta coesa' : 'Cohesive palette') : (pt ? 'Contraste de cor' : 'Colour contrast'), texture.size > 1 ? (pt ? 'Texturas em diálogo' : 'Texture contrast') : (pt ? 'Textura consistente' : 'Consistent texture'), !complete ? (pt ? 'Falta uma base' : 'Needs a base piece') : allWide ? (pt ? 'Volume amplo' : 'Generous proportions') : (pt ? 'Silhueta completa' : 'Complete silhouette')];
   const analysis = pt
     ? `${colours.size <= 2 ? 'As cores criam uma combinação coesa' : 'As cores criam contraste; deixe uma delas ser o destaque'}. ${complete ? 'A base está pronta' : 'Adicione uma parte de cima e de baixo, ou um vestido'}, ${texture.size > 1 ? 'com texturas que dão profundidade ao look.' : 'com uma textura consistente para um resultado limpo.'}`
     : `${colours.size <= 2 ? 'Your colours make a considered, cohesive pairing' : 'Your colours create contrast; let one take the lead'}. ${complete ? 'The silhouette has a complete foundation' : 'Add a top and bottom, or a dress, to complete the foundation'}, ${texture.size > 1 ? 'with contrasting textures adding depth.' : 'with consistent textures keeping it clean.'}`;
-  return { analysis, reasons };
+  return { analysis: allWide ? analysis + (pt ? ' Um detalhe marcado na cintura pode equilibrar o volume.' : ' A defined waist detail could balance the generous volume.') : analysis, reasons };
 }
