@@ -51,7 +51,7 @@ export const Route = createFileRoute("/api/generate-product-image")({
               "Content-Type": "application/json",
             },
             body: JSON.stringify({
-              model: "gpt-image-1",
+              model: "gpt-image-1.5",
               prompt,
               n: 1,
               size: "1024x1024",
