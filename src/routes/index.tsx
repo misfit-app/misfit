@@ -4,7 +4,6 @@ import { toast } from "sonner";
 import { useI18n, useT, aiLanguageInstruction, tStatic, localizeFeatureValue, translateAnalysisPhrase, type Lang } from "@/lib/i18n";
 import { InstallPromptSheet, hasSeenInstallPrompt } from "@/components/InstallPrompt";
 import { SaveProgressSheet } from "@/components/SaveProgressSheet";
-import { StylingApp } from "@/components/StylingApp";
 // Looks/outfit generation is temporarily deactivated — see ComingSoonScreen.
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -19,18 +18,18 @@ import {
 } from "@/lib/persistence";
 
 export const Route = createFileRoute("/")({
-  component: StylingApp,
+  component: App,
   head: () => ({
     meta: [
-      { title: "misfit — your wardrobe, reconsidered" },
-      { name: "description", content: "Find your personal style, organize the pieces you own, and put thoughtful outfits together with misfit." },
-      { property: "og:title", content: "misfit — your wardrobe, reconsidered" },
-      { property: "og:description", content: "A personal styling tool for your real wardrobe: style references, garment organization and manual outfit assembly." },
+      { title: "misfit — dress like yourself" },
+      { name: "description", content: "Two photos. Real answers. Score every item against your colour season and Kibbe type." },
+      { property: "og:title", content: "misfit — dress like yourself" },
+      { property: "og:description", content: "Two photos. Real answers. Score every item against your colour season and Kibbe type." },
       { property: "og:type", content: "website" },
       { property: "og:url", content: "https://misfitapp.com/" },
       { name: "twitter:card", content: "summary" },
-      { name: "twitter:title", content: "misfit — your wardrobe, reconsidered" },
-      { name: "twitter:description", content: "Find your style, organize your wardrobe and assemble outfits from the pieces you own." },
+      { name: "twitter:title", content: "misfit — dress like yourself" },
+      { name: "twitter:description", content: "Two photos. Real answers. Score every item against your colour season and Kibbe type." },
     ],
     links: [{ rel: "canonical", href: "https://misfitapp.com/" }],
   }),

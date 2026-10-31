@@ -9,7 +9,7 @@ export const Route = createFileRoute("/impressum")({
       {
         name: "description",
         content:
-          "Impressum und Anbieterkennzeichnung gemäß § 5 DDG für misfit — persönliche Stilberatung und Garderobenorganisation von Ana Soares, Hamburg.",
+          "Impressum und Anbieterkennzeichnung gemäß § 5 DDG für misfit — AI Farbtyp- und Kibbe-Stilanalyse von Ana Soares, Hamburg.",
       },
       { property: "og:title", content: "Impressum — misfit" },
       {

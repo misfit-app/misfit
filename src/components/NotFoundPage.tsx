@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { SiteFooter } from "@/components/SiteFooter";
 import { useI18n } from "@/lib/i18n";
 
 export function NotFoundPage() {
@@ -36,6 +37,7 @@ export function NotFoundPage() {
           {pt ? "voltar ao misfit" : "back to misfit"}
         </Link>
       </main>
+      <SiteFooter />
     </div>
   );
 }
