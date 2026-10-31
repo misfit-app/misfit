@@ -9,29 +9,19 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as TermsRouteImport } from './routes/terms'
-import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
-import { Route as PrivacyRouteImport } from './routes/privacy'
-import { Route as ImpressumRouteImport } from './routes/impressum'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as ApiSaveEmailRouteImport } from './routes/api/save-email'
-import { Route as ApiGenerateProductImageRouteImport } from './routes/api/generate-product-image'
-import { Route as ApiGenerateInspirationItemRouteImport } from './routes/api/generate-inspiration-item'
+import { Route as ImpressumRouteImport } from './routes/impressum'
+import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as ApiClaudeRouteImport } from './routes/api/claude'
+import { Route as ApiGenerateInspirationItemRouteImport } from './routes/api/generate-inspiration-item'
+import { Route as ApiGenerateProductImageRouteImport } from './routes/api/generate-product-image'
+import { Route as ApiSaveEmailRouteImport } from './routes/api/save-email'
 
-const TermsRoute = TermsRouteImport.update({
-  id: '/terms',
-  path: '/terms',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
-  id: '/sitemap.xml',
-  path: '/sitemap.xml',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PrivacyRoute = PrivacyRouteImport.update({
-  id: '/privacy',
-  path: '/privacy',
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ImpressumRoute = ImpressumRouteImport.update({
@@ -39,19 +29,24 @@ const ImpressumRoute = ImpressumRouteImport.update({
   path: '/impressum',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiSaveEmailRoute = ApiSaveEmailRouteImport.update({
-  id: '/api/save-email',
-  path: '/api/save-email',
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiGenerateProductImageRoute = ApiGenerateProductImageRouteImport.update({
-  id: '/api/generate-product-image',
-  path: '/api/generate-product-image',
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiClaudeRoute = ApiClaudeRouteImport.update({
+  id: '/api/claude',
+  path: '/api/claude',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiGenerateInspirationItemRoute =
@@ -60,9 +55,14 @@ const ApiGenerateInspirationItemRoute =
     path: '/api/generate-inspiration-item',
     getParentRoute: () => rootRouteImport,
   } as any)
-const ApiClaudeRoute = ApiClaudeRouteImport.update({
-  id: '/api/claude',
-  path: '/api/claude',
+const ApiGenerateProductImageRoute = ApiGenerateProductImageRouteImport.update({
+  id: '/api/generate-product-image',
+  path: '/api/generate-product-image',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiSaveEmailRoute = ApiSaveEmailRouteImport.update({
+  id: '/api/save-email',
+  path: '/api/save-email',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -150,25 +150,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/terms': {
-      id: '/terms'
-      path: '/terms'
-      fullPath: '/terms'
-      preLoaderRoute: typeof TermsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/sitemap.xml': {
-      id: '/sitemap.xml'
-      path: '/sitemap.xml'
-      fullPath: '/sitemap.xml'
-      preLoaderRoute: typeof SitemapDotxmlRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/privacy': {
-      id: '/privacy'
-      path: '/privacy'
-      fullPath: '/privacy'
-      preLoaderRoute: typeof PrivacyRouteImport
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/impressum': {
@@ -178,25 +164,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ImpressumRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/save-email': {
-      id: '/api/save-email'
-      path: '/api/save-email'
-      fullPath: '/api/save-email'
-      preLoaderRoute: typeof ApiSaveEmailRouteImport
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/generate-product-image': {
-      id: '/api/generate-product-image'
-      path: '/api/generate-product-image'
-      fullPath: '/api/generate-product-image'
-      preLoaderRoute: typeof ApiGenerateProductImageRouteImport
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/claude': {
+      id: '/api/claude'
+      path: '/api/claude'
+      fullPath: '/api/claude'
+      preLoaderRoute: typeof ApiClaudeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/generate-inspiration-item': {
@@ -206,11 +199,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiGenerateInspirationItemRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/claude': {
-      id: '/api/claude'
-      path: '/api/claude'
-      fullPath: '/api/claude'
-      preLoaderRoute: typeof ApiClaudeRouteImport
+    '/api/generate-product-image': {
+      id: '/api/generate-product-image'
+      path: '/api/generate-product-image'
+      fullPath: '/api/generate-product-image'
+      preLoaderRoute: typeof ApiGenerateProductImageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/save-email': {
+      id: '/api/save-email'
+      path: '/api/save-email'
+      fullPath: '/api/save-email'
+      preLoaderRoute: typeof ApiSaveEmailRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
