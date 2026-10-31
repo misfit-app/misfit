@@ -5,6 +5,7 @@ import {
   useRouter,
   HeadContent,
   Scripts,
+  type ErrorComponentProps,
 } from "@tanstack/react-router";
 
 import appCss from "../styles.css?url";
@@ -13,7 +14,7 @@ import { LanguageProvider } from "@/lib/i18n";
 import { NotFoundPage } from "@/components/NotFoundPage";
 import { SiteFooter } from "@/components/SiteFooter";
 
-function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
+function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
 
